@@ -376,6 +376,7 @@ def run_repeated_leaderboard(
     *,
     split_file: Path | None = None,
     repetitions: int = 2,
+    include_ensemble: bool = False,
 ) -> dict:
     """Run isolated benchmark processes and compare scores, not noisy timings."""
     if type(repetitions) is not int or repetitions < 2:
@@ -384,6 +385,15 @@ def run_repeated_leaderboard(
         raise ValueError("baseline is required for the reference leaderboard")
     if len(set(providers)) != len(providers):
         raise ValueError("providers must be unique")
+    if include_ensemble and set(providers) != {
+        "baseline",
+        "ets",
+        "theta",
+        "autoarima",
+    }:
+        raise ValueError(
+            "the Phase 1 statistical ablation requires exactly baseline, ets, theta, and autoarima"
+        )
 
     manifest = Path(manifest).resolve()
     output = Path(output).resolve()
@@ -471,13 +481,62 @@ def run_repeated_leaderboard(
         ],
     }
     write_json(stability_path, stability)
-    return {
+    result = {
         "leaderboard": leaderboard_path,
         "reference_models": reference_path,
         "stability_file": stability_path,
         "stability": stability,
         "run_directory": batch,
     }
+    if include_ensemble:
+        from .ensemble import evaluate_ablation
+
+        ablations = []
+        for report_path in report_paths:
+            run_output = report_path.parent / "phase1-ensemble"
+            ablations.append(
+                evaluate_ablation(
+                    report_path.parent,
+                    manifest,
+                    split_file or REPOSITORY_ROOT / "benchmarks/splits/phase0.json",
+                    run_output,
+                )
+            )
+        ablation_hashes = [item["score_projection_sha256"] for item in ablations]
+        ensemble_stable = all(
+            value == ablation_hashes[0] for value in ablation_hashes[1:]
+        )
+        first_ablation_dir = report_paths[0].parent / "phase1-ensemble"
+        ablation_path = output / "ablation.csv"
+        ablation_report_path = output / "ablation_report.json"
+        ensemble_stability_path = output / "ensemble_stability.json"
+        shutil.copyfile(first_ablation_dir / "ablation.csv", ablation_path)
+        write_json(ablation_report_path, ablations[0])
+        ensemble_stability = {
+            "schema_version": 1,
+            "status": "stable" if ensemble_stable else "unstable",
+            "repetitions": repetitions,
+            "score_projection_sha256": ablation_hashes[0],
+            "runs": [
+                {
+                    "report": str(
+                        report_paths[index].parent / "phase1-ensemble/report.json"
+                    ),
+                    "score_projection_sha256": value,
+                }
+                for index, value in enumerate(ablation_hashes)
+            ],
+            "criterion_success": ablations[0]["criterion"]["success"],
+            "holdout": ablations[0]["holdout"],
+        }
+        write_json(ensemble_stability_path, ensemble_stability)
+        result.update(
+            ablation=ablation_path,
+            ablation_report=ablation_report_path,
+            ensemble_stability_file=ensemble_stability_path,
+            ensemble_stability=ensemble_stability,
+        )
+    return result
 
 
 def main() -> None:
@@ -500,6 +559,11 @@ def main() -> None:
         ],
     )
     parser.add_argument("--repetitions", type=int, default=2)
+    parser.add_argument(
+        "--include-ensemble",
+        action="store_true",
+        help="run the matched-origin Phase 1 statistical ensemble ablation",
+    )
     args = parser.parse_args()
     try:
         result = run_repeated_leaderboard(
@@ -508,6 +572,7 @@ def main() -> None:
             tuple(args.providers),
             split_file=args.split_file,
             repetitions=args.repetitions,
+            include_ensemble=args.include_ensemble,
         )
     except (OSError, RuntimeError, ValueError) as error:
         print(str(error), file=sys.stderr)
@@ -520,10 +585,24 @@ def main() -> None:
                 "reference_models": str(result["reference_models"]),
                 "stability": str(result["stability_file"]),
                 "runs": str(result["run_directory"]),
+                **(
+                    {
+                        "ablation": str(result["ablation"]),
+                        "ablation_report": str(result["ablation_report"]),
+                        "ensemble_stability": str(result["ensemble_stability_file"]),
+                        "criterion_success": result["ensemble_stability"][
+                            "criterion_success"
+                        ],
+                    }
+                    if args.include_ensemble
+                    else {}
+                ),
             }
         )
     )
-    if result["stability"]["status"] != "stable":
+    if result["stability"]["status"] != "stable" or (
+        args.include_ensemble and result["ensemble_stability"]["status"] != "stable"
+    ):
         raise SystemExit(1)
 
 

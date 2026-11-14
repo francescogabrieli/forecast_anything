@@ -28,7 +28,14 @@ def cli(*args):
 
 def test_required_timestral_provider_registers_lazily_by_default(monkeypatch):
     monkeypatch.delenv("FORECAST_ANYTHING_TIMESTRAL_ENABLED", raising=False)
-    assert set(configured_providers()) == {"seasonal_naive", "timestral"}
+    assert set(configured_providers()) == {
+        "seasonal_naive",
+        "timestral",
+        "ets",
+        "theta",
+        "autoarima",
+        "ensemble",
+    }
 
 
 def test_required_timestral_provider_rejects_unpinned_configuration(monkeypatch):

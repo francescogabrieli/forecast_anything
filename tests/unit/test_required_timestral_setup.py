@@ -24,7 +24,14 @@ def clean_configuration(monkeypatch):
 
 def test_default_registration_keeps_timestral_primary_and_baseline_comparator():
     providers = configured_providers()
-    assert set(providers) == {"timestral", "seasonal_naive"}
+    assert set(providers) == {
+        "timestral",
+        "seasonal_naive",
+        "ets",
+        "theta",
+        "autoarima",
+        "ensemble",
+    }
     assert providers["timestral"].capabilities().provider_revision == (
         f"{CHECKPOINT}@{REVISION};code={CODE}"
     )
