@@ -339,6 +339,7 @@ def run_suite(
     *,
     split_file: Path | None = None,
     score_splits: tuple[str, ...] = SCORABLE_PARTITIONS,
+    datasets: tuple[str, ...] | None = None,
     allow_synthetic_final_for_legacy_experiment: bool = False,
 ) -> Path:
     """Run the benchmark, keeping real holdouts reserved.
@@ -388,6 +389,14 @@ def run_suite(
         if split_file
         else freeze_calendar(manifest, directory)
     )
+    if datasets is not None:
+        if not datasets or len(set(datasets)) != len(datasets):
+            raise ValueError("benchmark datasets must be nonempty and unique")
+        if set(datasets) - specification["datasets"].keys():
+            raise ValueError("unknown benchmark dataset")
+        specification["datasets"] = {
+            name: specification["datasets"][name] for name in datasets
+        }
     assumptions = {
         "datasets": {
             name: {
@@ -934,6 +943,7 @@ def main():
             "timestral_123m",
         ],
     )
+    parser.add_argument("--datasets", nargs="+")
     args = parser.parse_args()
     try:
         print(
@@ -942,6 +952,7 @@ def main():
                 args.output,
                 tuple(args.providers),
                 split_file=args.split_file,
+                datasets=tuple(args.datasets) if args.datasets else None,
             )
         )
     except DomainError as error:

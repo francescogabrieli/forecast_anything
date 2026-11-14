@@ -1,0 +1,156 @@
+"""Point residual correction pooled across forecast windows and leads."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from statistics import fmean, pstdev
+
+import numpy as np
+from numpy.typing import NDArray
+
+FeatureVector = tuple[float, ...]
+
+
+def _require_aware(*times: datetime) -> None:
+    if any(time.utcoffset() is None for time in times):
+        raise ValueError("availability checks require timezone-aware timestamps")
+
+
+@dataclass(frozen=True)
+class Covariate:
+    target: datetime
+    available_at: datetime
+    values: FeatureVector
+
+
+def as_of(covariate: Covariate, origin: datetime, target: datetime) -> FeatureVector:
+    """Require target alignment and the same inclusive availability as known_future."""
+    _require_aware(covariate.target, covariate.available_at, origin, target)
+    if covariate.target != target:
+        raise ValueError("covariate target does not align with forecast target")
+    if covariate.available_at > origin:
+        raise ValueError("unavailable covariate at forecast origin")
+    return covariate.values
+
+
+@dataclass(frozen=True)
+class Residual:
+    series_id: str
+    origin: datetime
+    target: datetime
+    available_at: datetime
+    error: float
+
+    def __post_init__(self) -> None:
+        _require_aware(self.origin, self.target, self.available_at)
+        if not self.origin < self.target <= self.available_at:
+            raise ValueError("invalid residual chronology")
+
+
+def residual_features(
+    residuals: Sequence[Residual], *, series_id: str, origin: datetime, step: timedelta
+) -> FeatureVector:
+    """Use one residual per target on the historical grid, with explicit coverage."""
+    _require_aware(origin)
+    if step <= timedelta(0):
+        raise ValueError("residual step must be positive")
+    grid = [origin - lag * step for lag in range(28)]
+    by_target: dict[datetime, Residual] = {}
+    oldest = grid[-1]
+    for row in residuals:
+        if (
+            row.series_id != series_id
+            or row.available_at > origin
+            or row.target < oldest
+        ):
+            continue
+        previous = by_target.get(row.target)
+        if previous is None or row.origin > previous.origin:
+            by_target[row.target] = row
+        elif row.origin == previous.origin and row.error != previous.error:
+            raise ValueError("conflicting available residuals for the same forecast")
+    errors = [by_target[time].error if time in by_target else None for time in grid]
+    lags = tuple(errors[lag] or 0.0 for lag in (0, 6, 13))
+    recent = [error for error in errors[:7] if error is not None]
+    month = [error for error in errors if error is not None]
+    return (
+        *lags,
+        fmean(recent) if recent else 0.0,
+        pstdev(recent) if recent else 0.0,
+        fmean(month) if month else 0.0,
+        pstdev(month) if month else 0.0,
+        len(recent) / 7,
+        len(month) / 28,
+    )
+
+
+@dataclass(frozen=True)
+class TrainingWindow:
+    split: str
+    origin: datetime
+    available_at: datetime
+    features: tuple[FeatureVector, ...]
+    errors: tuple[float, ...]
+
+    def __post_init__(self) -> None:
+        _require_aware(self.origin, self.available_at)
+        if self.available_at <= self.origin or not self.errors:
+            raise ValueError("training requires a completed forecast window")
+        if len(self.features) != len(self.errors):
+            raise ValueError("features must align with residual labels")
+
+
+@dataclass(frozen=True)
+class RidgeCorrection:
+    center: NDArray[np.float64]
+    scale: NDArray[np.float64]
+    coefficients: NDArray[np.float64]
+    intercept: float
+
+    def predict(self, features: Sequence[FeatureVector]) -> NDArray[np.float64]:
+        matrix = np.asarray(features, dtype=np.float64)
+        if matrix.ndim != 2 or matrix.shape[1:] != self.center.shape:
+            raise ValueError("features must match the fitted ridge columns")
+        if not np.isfinite(matrix).all():
+            raise ValueError("ridge features must be finite")
+        prediction: NDArray[np.float64] = (
+            matrix - self.center
+        ) / self.scale @ self.coefficients + self.intercept
+        return prediction
+
+
+def fit_ridge(
+    windows: Sequence[TrainingWindow], *, cutoff: datetime, alpha: float
+) -> RidgeCorrection:
+    """Fit standardized ridge using only completed development windows.
+
+    Alpha weights the squared coefficient norm against mean squared error.
+    The intercept is unpenalized. One row is a forecast origin and lead.
+    """
+    _require_aware(cutoff)
+    if not np.isfinite(alpha) or alpha <= 0:
+        raise ValueError("ridge alpha must be finite and positive")
+    eligible = [
+        row
+        for row in windows
+        if row.split == "exploration" and row.available_at <= cutoff
+    ]
+    if not eligible:
+        raise ValueError("no mature development windows at fit cutoff")
+    matrix = np.asarray([x for row in eligible for x in row.features], dtype=np.float64)
+    labels = np.asarray([y for row in eligible for y in row.errors], dtype=np.float64)
+    if (
+        matrix.ndim != 2
+        or not np.isfinite(matrix).all()
+        or not np.isfinite(labels).all()
+    ):
+        raise ValueError("ridge training features and residuals must be finite")
+    center, scale = matrix.mean(axis=0), matrix.std(axis=0)
+    scale[scale == 0] = 1.0
+    normalized = (matrix - center) / scale
+    intercept = float(labels.mean())
+    coefficients = np.linalg.solve(
+        normalized.T @ normalized + len(labels) * alpha * np.eye(matrix.shape[1]),
+        normalized.T @ (labels - intercept),
+    )
+    return RidgeCorrection(center, scale, coefficients, intercept)
