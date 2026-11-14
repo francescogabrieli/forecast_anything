@@ -7,7 +7,10 @@ The seasonal provider is retained for explicitly declared comparisons.
 import os
 
 from ..contracts import DomainError
+from .base import ForecastProvider
 from .baseline import SeasonalNaiveProvider
+from .classical import AutoARIMAProvider, ETSProvider, ThetaProvider
+from .ensemble import EnsembleProvider
 from .timestral import TimestralProvider
 
 TIMESTRAL_CHECKPOINT = "mistralai/Timestral-28M"
@@ -61,7 +64,14 @@ def configured_providers(model: str | None = None):
                 "invalid_provider_configuration",
                 {"variable": name, "expected": value, "required_provider": "timestral"},
             )
+    statistical: dict[str, ForecastProvider] = {
+        "seasonal_naive": SeasonalNaiveProvider(1),
+        "ets": ETSProvider(),
+        "theta": ThetaProvider(),
+        "autoarima": AutoARIMAProvider(),
+    }
     return {
         "timestral": provider,
-        "seasonal_naive": SeasonalNaiveProvider(1),
+        **statistical,
+        "ensemble": EnsembleProvider(statistical),
     }

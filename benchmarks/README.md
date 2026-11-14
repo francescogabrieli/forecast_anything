@@ -20,6 +20,53 @@ uv run --locked --extra dev --extra mcp python -m benchmarks.frozen_splits --man
 FORECAST_ANYTHING_TIMESTRAL_WEIGHTS_APPROVED=1 FORECAST_ANYTHING_TIMESTRAL_123M_WEIGHTS_APPROVED=1 uv run --locked --extra dev --extra mcp --extra timestral python -m benchmarks.leaderboard --manifest benchmarks/manifest.yaml --split-file benchmarks/splits/phase0.json --output .local/phase0 --repetitions 2 --providers baseline ets theta autoarima timestral timestral_123m
 ```
 
+## Phase 1 — Ensemble
+
+Run the Phase 1 ablation from the repository root after Phase 0 inputs have been
+prepared. This uses the committed Phase 0 split unchanged and runs two isolated
+development/validation repetitions. It deliberately evaluates the four
+statistical Phase 0 providers; it does not add another foundation model.
+
+```sh
+uv run --locked --extra dev --extra mcp python -m benchmarks.leaderboard --manifest benchmarks/manifest.yaml --split-file benchmarks/splits/phase0.json --output .local/phase1 --repetitions 2 --providers baseline ets theta autoarima --include-ensemble
+```
+
+The command writes `leaderboard.csv`, `ablation.csv`, `ablation_report.json`,
+`stability.json`, and `ensemble_stability.json` under `.local/phase1/`. Each
+repetition also has `forecasts.jsonl` and a `phase1-ensemble/` directory with
+its matched-origin table, origin scores, and report. The forecast artifact
+contains only scored development/validation point forecasts and targets; the
+baseline record also carries the history used for MASE.
+
+The ablation contains seasonal-naive, ETS, Theta, AutoARIMA, simple mean,
+simple median, inverse-error weights, and ridge stacking. Every row for a given
+dataset uses the same intersection of eligible origins. Learned variants use
+out-of-sample development forecast errors separately for each series and lead.
+Development predictions use only earlier development windows whose target end
+is no later than the issuance origin. Validation uses development rows only,
+with the same target-availability cutoff. At most the latest 32 eligible
+development origins are used for calibration. The table reports MAE, MASE,
+sMAPE, relative MAE, overlap-corrected Diebold–Mariano results, and paired
+moving-block bootstrap intervals. Holm correction covers all validation
+ensemble-versus-single-model comparisons (128 tests across the eight datasets,
+four ensemble variants, and four individual models). The acceptance flag is
+true only when an ensemble improves validation MAE over the best single model
+and the adjusted two-sided DM p-value is below 0.05.
+
+The MCP `ForecastSelection` provider is `ensemble`. Set
+`selection.options.strategy` to `mean`, `median`, `error_weighted`, or
+`stacking`; `members` and `member_options` choose and configure its statistical
+components. For learned strategies, `max_training_origins` defaults to the same
+32-origin cap used by the benchmark and can be set from 1 to 32. The MCP
+provider creates examples through causal rolling-origin backtests from the
+request snapshot; caller-supplied `training_examples` are not an accepted
+public option. The benchmark passes temporally filtered examples directly to
+the internal forecast combiner. The current Timestral default and both local
+checkpoint approval gates remain unchanged. Statistical-only members emit
+point forecasts, so this Phase 1 benchmark reports no quantile score; the
+existing `ForecastResult` contract remains capable of point and marginal-
+quantile representations.
+
 The split command prepares the pinned inputs and freezes calendar hashes, target-window boundaries, and origin assignments before provider evaluation. It compares every final target label with [`historical_targets.json`](splits/historical_targets.json), an exact timestamp-only union built from all available evaluated origin and score artifacts. The leaderboard command starts two isolated processes against that frozen file. It writes `leaderboard.csv`, `reference_models.csv`, and `stability.json` at `.local/phase0/`; detailed reports, per-origin scores, origins, performance records, residual panels and ledgers are under `.local/phase0/runs/<run-id>/run-01/` and `run-02/`. Intermediate repetition ledgers are kept as `ledger.sqlite.gz`; the last repetition keeps `ledger.sqlite` directly.
 
 `exploration` is reported as **development**, `selection` as **validation**, and `final` as **holdout**. The default command scores only development and validation. The runner refuses a request to score `final`; its origin timestamps are recorded with status `reserved`, with no forecasts, actuals, residuals, or metrics. Use a new output directory for each independent reproduction if you want to retain earlier run artifacts.

@@ -258,6 +258,13 @@ def _write_origin_scores(path, rows):
             )
 
 
+def _write_forecasts(path, rows):
+    """Persist scored point forecasts for the Phase 1 matched-origin ablation."""
+    with path.open("w") as stream:
+        for row in rows:
+            stream.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
+
+
 def _add_to_split(aggregate, core, benchmark):
     count = core["count"]
     aggregate["origin_count"] += 1
@@ -618,6 +625,7 @@ def run_suite(
     write_json(output / "frozen_calendar.json", frozen_calendar_output)
     panels = []
     origin_scores = []
+    forecast_records = []
     timings = defaultdict(list)
     ledger = Ledger(output / "ledger.sqlite")
     graphs = {}
@@ -698,6 +706,33 @@ def run_suite(
             period=config["period"],
             core_metrics=core,
         )
+        if forecast.point is not None:
+            forecast_records.append(
+                {
+                    "dataset": name,
+                    "provider": provider,
+                    "split": partition,
+                    "origin": origin.isoformat(),
+                    "target_times": [o.event_time.isoformat() for o in targets],
+                    "series_ids": list(forecast.series_ids),
+                    "units": list(forecast.units),
+                    "forecast": forecast.model_dump(mode="json"),
+                    "actual": [
+                        [o.value for o in targets if o.series_id == series_id]
+                        for series_id in forecast.series_ids
+                    ],
+                    **(
+                        {
+                            "history": [
+                                [o.value for o in history if o.series_id == series_id]
+                                for series_id in forecast.series_ids
+                            ]
+                        }
+                        if provider == "baseline"
+                        else {}
+                    ),
+                }
+            )
         aggregate = provider_report["splits"][partition]
         _add_to_split(aggregate, core, benchmark)
         provider_report["status"] = "evaluated"
@@ -854,6 +889,7 @@ def run_suite(
                     )
     _write_origins(output / "origins.csv", origins)
     _write_origin_scores(output / "origin_scores.csv", origin_scores)
+    _write_forecasts(output / "forecasts.jsonl", forecast_records)
     usage = resource.getrusage(resource.RUSAGE_SELF)
     performance = {
         "execution_device": "cpu",

@@ -13,7 +13,7 @@ def fixture_main():
     from forecast_anything.api.app import create_app
     from forecast_anything.jobs import JobQueue
     from forecast_anything.operators import register_builtin_operators
-    from forecast_anything.providers.baseline import SeasonalNaiveProvider
+    from forecast_anything.providers.configuration import configured_providers
     from forecast_anything.runtime import Runtime
     from forecast_anything.store import Ledger
     from forecast_anything.worker import Worker
@@ -30,7 +30,7 @@ def fixture_main():
     ledger = Ledger(root / "state.db", clock=clock)
     runtime = Runtime(
         ledger,
-        {"seasonal_naive": SeasonalNaiveProvider(1)},
+        configured_providers(),
         register_builtin_operators(),
         clock,
     )
