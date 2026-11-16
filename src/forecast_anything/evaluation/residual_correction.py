@@ -8,6 +8,8 @@ from statistics import fmean, pstdev
 import numpy as np
 from numpy.typing import NDArray
 
+from ..contracts import ForecastResult
+
 FeatureVector = tuple[float, ...]
 
 
@@ -117,6 +119,51 @@ class RidgeCorrection:
             matrix - self.center
         ) / self.scale @ self.coefficients + self.intercept
         return prediction
+
+
+def correct_forecast(
+    forecast: ForecastResult,
+    correction: RidgeCorrection,
+    features: Sequence[FeatureVector],
+) -> ForecastResult:
+    """Shift point and marginal quantiles while retaining their representation."""
+    if forecast.point is None:
+        raise ValueError("residual correction requires a point forecast")
+    cells = len(forecast.series_ids) * len(forecast.timestamps)
+    if len(features) != cells:
+        raise ValueError("features must align with forecast series and horizon cells")
+    offsets = correction.predict(features)
+    if offsets.shape != (cells,):
+        raise ValueError(
+            "residual correction must predict one offset per forecast cell"
+        )
+    shifts = offsets.reshape(len(forecast.series_ids), len(forecast.timestamps))
+    points = np.asarray(forecast.point, dtype=np.float64) + shifts
+    quantiles = None
+    if forecast.quantiles is not None:
+        levels = sorted(forecast.quantiles, key=float)
+        if levels:
+            matrices = [
+                np.asarray(forecast.quantiles[level], dtype=np.float64) + shifts
+                for level in levels
+            ]
+            repaired = np.maximum.accumulate(np.stack(matrices, axis=-1), axis=-1)
+            quantiles = {
+                level: tuple(
+                    tuple(float(value) for value in row) for row in repaired[:, :, i]
+                )
+                for i, level in enumerate(levels)
+            }
+        else:
+            quantiles = {}
+    return forecast.model_copy(
+        update={
+            "provider_revision": f"{forecast.provider_revision};residual=ridge-v1",
+            "point": tuple(tuple(float(value) for value in row) for row in points),
+            "quantiles": quantiles,
+            "assumptions": (*forecast.assumptions, "global ridge residual correction"),
+        }
+    )
 
 
 def fit_ridge(
