@@ -1,6 +1,5 @@
 from datetime import UTC, datetime, timedelta
 
-import numpy as np
 import pytest
 
 from forecast_anything.contracts import DomainError, ForecastRequest, Observation
@@ -39,6 +38,7 @@ def _request(values, *, horizon=4, known_future=None):
     (ETSProvider, ThetaProvider, AutoARIMAProvider),
 )
 def test_classical_provider_emits_finite_point_forecast(provider_type):
+    pytest.importorskip("statsforecast")
     provider = provider_type()
     result = provider.forecast(_request(tuple(20 + i * 0.5 for i in range(24))))
 
@@ -52,36 +52,22 @@ def test_classical_provider_emits_finite_point_forecast(provider_type):
 
 
 def test_ets_level_forecast_preserves_a_constant_series():
+    pytest.importorskip("statsforecast")
     result = ETSProvider().forecast(_request((7.0,) * 12, horizon=3))
     assert result.point == ((7.0, 7.0, 7.0),)
-    assert "ETS(A,N,N)" in result.assumptions[-1]
+    assert "AutoETS" in result.assumptions[-1]
 
 
 def test_autoarima_order_search_is_reproducible():
+    pytest.importorskip("statsforecast")
     values = tuple(20 + 0.25 * i + (i % 4) for i in range(36))
     provider = AutoARIMAProvider()
     first = provider.forecast(_request(values))
     second = provider.forecast(_request(values))
 
     assert first.point == second.point
-    assert "AIC" in first.assumptions[-1]
-    assert "q0" in first.provider_revision
-
-
-def test_autoarima_aic_candidates_share_a_common_response_window():
-    values = np.asarray(tuple(10 + i * 0.2 + (i % 3) for i in range(30)))
-    candidate_counts = []
-    for difference_order in (0, 1):
-        transformed = np.diff(values, n=difference_order)
-        response_start = 4 - difference_order
-        candidate_counts.append(
-            [
-                AutoARIMAProvider._fit_ar(transformed, order, response_start)[2]
-                for order in range(4)
-            ]
-        )
-
-    assert candidate_counts == [[26] * 4, [26] * 4]
+    assert "AICc" in first.assumptions[-1]
+    assert first.provider_revision == "autoarima-seasonal-aicc-v2"
 
 
 @pytest.mark.parametrize(
