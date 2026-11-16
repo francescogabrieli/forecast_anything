@@ -93,6 +93,10 @@ The `.yaml` manifests deliberately use JSON syntax, a valid YAML subset, so the 
 
 [Reproduction, feature availability, and M5 ablation](phase2.md).
 
+## Phase 3 — Quantile calibration
+
+[Reproduction, reliability diagrams and validation results](phase3.md).
+
 ## Frozen choices and source rights
 
 The public manifest fixes series, coverage, transformations, context, horizon and seasonal period before provider evaluation. Online Retail II uses positive non-cancelled daily quantities with a five-day horizon and seven-day seasonality. M5 uses daily total units across all item-store rows, a 28-day horizon, and seven-day seasonality. Energy retains hourly `Global_active_power` in **kW** for development/validation and separately benchmarks `Global_reactive_power` in **kW** for fresh final windows; neither is an integrated kWh series. Activity uses daily English Wikipedia project totals, `all-access` and `user`, from 2016 through 2026-11-12. M4 uses daily IDs D1–D3 in source-ID order, validates their Macro category, and uses the official 14-step horizon without score-based series filtering.
