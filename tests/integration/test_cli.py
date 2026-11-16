@@ -35,6 +35,7 @@ def test_required_timestral_provider_registers_lazily_by_default(monkeypatch):
         "theta",
         "autoarima",
         "ensemble",
+        "pipeline",
     }
 
 

@@ -31,6 +31,7 @@ def test_default_registration_keeps_timestral_primary_and_baseline_comparator():
         "theta",
         "autoarima",
         "ensemble",
+        "pipeline",
     }
     assert providers["timestral"].capabilities().provider_revision == (
         f"{CHECKPOINT}@{REVISION};code={CODE}"

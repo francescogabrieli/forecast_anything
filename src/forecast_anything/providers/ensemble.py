@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping, Sequence
-from datetime import UTC
+from datetime import UTC, datetime
 from math import isfinite
 from statistics import median
 from typing import Literal
@@ -20,6 +21,11 @@ from ..contracts import (
 from ..temporal import freeze
 from .base import ForecastProvider, observation_grid
 from .ensemble_weights import uniform_weights, weights_for
+
+TIMESTRAL_APPROVALS = {
+    "timestral_28m": "FORECAST_ANYTHING_TIMESTRAL_WEIGHTS_APPROVED",
+    "timestral_123m": "FORECAST_ANYTHING_TIMESTRAL_123M_WEIGHTS_APPROVED",
+}
 
 STRATEGIES = ("mean", "median", "error_weighted", "stacking")
 ENSEMBLE_REVISION = "statistical-ensemble-constrained-simplex-v2"
@@ -188,28 +194,43 @@ def combine_forecasts(
 class EnsembleProvider:
     """Configurable provider with causal rolling backtests for learned variants."""
 
-    def __init__(self, members: Mapping[str, ForecastProvider]):
+    def __init__(
+        self,
+        members: Mapping[str, ForecastProvider],
+        *,
+        default_members: Sequence[str] | None = None,
+    ):
         if not members:
             raise ValueError("ensemble needs at least one provider")
         self.members = dict(members)
+        self.default_members = tuple(default_members or self.members)
+        if not self.default_members or set(self.default_members) - self.members.keys():
+            raise ValueError("ensemble defaults must identify registered members")
 
     def capabilities(self) -> Capabilities:
         member_capabilities = [
             member.capabilities() for member in self.members.values()
         ]
-        representations: tuple[Literal["point", "marginal_quantiles"], ...] = ("point",)
-        if any(
-            "marginal_quantiles" in item.representations for item in member_capabilities
-        ):
-            representations = ("point", "marginal_quantiles")
         return Capabilities(
             provider_id="ensemble",
             provider_revision=ENSEMBLE_REVISION,
-            representations=representations,
-            supports_known_future=False,
+            # Members are selected per request, so point is the guaranteed output.
+            representations=("point",),
+            supports_known_future=any(
+                item.supports_known_future for item in member_capabilities
+            ),
         )
 
-    def _backtest_examples(self, request, names, member_options, max_origins):
+    def _backtest_examples(
+        self,
+        request,
+        names,
+        member_options,
+        max_origins,
+        *,
+        strategy="mean",
+        weight_scope="series",
+    ):
         groups, calendar = observation_grid(request.snapshot, request.frequency)
         target_groups = {name: tuple(groups[name]) for name in sorted(groups)}
         min_history = max(
@@ -280,26 +301,65 @@ class EnsembleProvider:
                 for item in forecasts.values()
             ):
                 continue
-            examples.append(
-                {
-                    "origin": origin.isoformat(),
-                    "series_ids": list(first.series_ids),
-                    "predictions": {
-                        name: [list(row) for row in point_forecasts[name]]
-                        for name in names
-                    },
-                    "actual": [
-                        [item.value for item in targets[series_id]]
-                        for series_id in first.series_ids
-                    ],
-                }
+            available_at = max(
+                item.available_at
+                for target_rows in targets.values()
+                for item in target_rows
             )
+            example = {
+                "origin": origin.isoformat(),
+                "available_at": available_at.isoformat(),
+                "series_ids": list(first.series_ids),
+                "predictions": {
+                    name: [list(row) for row in point_forecasts[name]] for name in names
+                },
+                "quantiles": {
+                    name: (
+                        {
+                            level: [
+                                list(row) for row in forecasts[name].quantiles[level]
+                            ]
+                            for level in forecasts[name].quantiles
+                        }
+                        if forecasts[name].quantiles is not None
+                        else None
+                    )
+                    for name in names
+                },
+                "actual": [
+                    [item.value for item in targets[series_id]]
+                    for series_id in first.series_ids
+                ],
+                "actual_available_at": [
+                    [item.available_at.isoformat() for item in targets[series_id]]
+                    for series_id in first.series_ids
+                ],
+            }
+            prior = [
+                item
+                for item in examples
+                if datetime.fromisoformat(item["available_at"]) <= origin
+            ]
+            combined = combine_forecasts(
+                forecasts,
+                strategy=strategy,
+                training_examples=prior,
+                weight_scope=weight_scope,
+            )
+            example["combined"] = [list(row) for row in combined.point]
+            example["combined_quantiles"] = (
+                {
+                    level: [list(row) for row in combined.quantiles[level]]
+                    for level in combined.quantiles
+                }
+                if combined.quantiles is not None
+                else None
+            )
+            examples.append(example)
         return examples
 
     def forecast(self, request: ForecastRequest) -> ForecastResult:
         request = ForecastRequest.model_validate(request.model_dump())
-        if request.known_future is not None:
-            raise DomainError("unsupported_known_future", {})
         unsupported = set(request.options) - _OPTION_NAMES
         if unsupported:
             raise DomainError("unsupported_options", {"options": sorted(unsupported)})
@@ -312,7 +372,7 @@ class EnsembleProvider:
             "global",
         }:
             raise DomainError("invalid_ensemble_weight_scope", {})
-        raw_names = request.options.get("members", list(self.members))
+        raw_names = request.options.get("members", list(self.default_members))
         if (
             not isinstance(raw_names, list)
             or not raw_names
@@ -322,6 +382,13 @@ class EnsembleProvider:
         ):
             raise DomainError("invalid_ensemble_members", {})
         names = tuple(raw_names)
+        for name in names:
+            approval = TIMESTRAL_APPROVALS.get(name)
+            if approval and os.environ.get(approval) != "1":
+                raise DomainError(
+                    "timestral_weights_not_approved",
+                    {"provider_id": name, "required_environment_variable": approval},
+                )
         member_options = request.options.get("member_options", {})
         if not isinstance(member_options, dict) or set(member_options) - set(names):
             raise DomainError("invalid_ensemble_member_options", {})
@@ -329,7 +396,16 @@ class EnsembleProvider:
             raise DomainError("invalid_ensemble_member_options", {})
         component_forecasts = {
             name: self.members[name].forecast(
-                request.model_copy(update={"options": member_options.get(name, {})})
+                request.model_copy(
+                    update={
+                        "options": member_options.get(name, {}),
+                        "known_future": (
+                            request.known_future
+                            if self.members[name].capabilities().supports_known_future
+                            else None
+                        ),
+                    }
+                )
             )
             for name in names
         }
@@ -340,7 +416,14 @@ class EnsembleProvider:
             )
             if type(limit) is not int or not 1 <= limit <= DEFAULT_MAX_TRAINING_ORIGINS:
                 raise DomainError("invalid_ensemble_calibration_limit", {})
-            examples = self._backtest_examples(request, names, member_options, limit)
+            examples = self._backtest_examples(
+                request,
+                names,
+                member_options,
+                limit,
+                strategy=strategy,
+                weight_scope=weight_scope,
+            )
         try:
             result = combine_forecasts(
                 component_forecasts,

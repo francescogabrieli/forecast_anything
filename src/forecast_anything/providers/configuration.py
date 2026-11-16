@@ -11,6 +11,7 @@ from .base import ForecastProvider
 from .baseline import SeasonalNaiveProvider
 from .classical import AutoARIMAProvider, ETSProvider, ThetaProvider
 from .ensemble import EnsembleProvider
+from .pipeline import ForecastPipelineProvider
 from .timestral import TimestralProvider
 
 TIMESTRAL_CHECKPOINT = "mistralai/Timestral-28M"
@@ -70,8 +71,14 @@ def configured_providers(model: str | None = None):
         "theta": ThetaProvider(),
         "autoarima": AutoARIMAProvider(),
     }
+    members: dict[str, ForecastProvider] = {
+        **statistical,
+        "timestral_28m": pinned_timestral_provider("28m"),
+        "timestral_123m": pinned_timestral_provider("123m"),
+    }
     return {
         "timestral": provider,
         **statistical,
-        "ensemble": EnsembleProvider(statistical),
+        "ensemble": EnsembleProvider(members, default_members=tuple(statistical)),
+        "pipeline": ForecastPipelineProvider(members),
     }
