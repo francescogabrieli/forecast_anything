@@ -19,82 +19,18 @@ from ..contracts import (
 )
 from ..temporal import freeze
 from .base import ForecastProvider, observation_grid
+from .ensemble_weights import uniform_weights, weights_for
 
 STRATEGIES = ("mean", "median", "error_weighted", "stacking")
-ENSEMBLE_REVISION = "statistical-ensemble-v1"
+ENSEMBLE_REVISION = "statistical-ensemble-constrained-simplex-v2"
 DEFAULT_MAX_TRAINING_ORIGINS = 32
 _OPTION_NAMES = {
     "strategy",
     "members",
     "member_options",
     "max_training_origins",
+    "weight_scope",
 }
-
-
-def _training_cells(examples, member_names, series_ids, series_index, lead):
-    values = []
-    actuals = []
-    for example in examples:
-        if tuple(example.get("series_ids", ())) != series_ids:
-            continue
-        predictions = example.get("predictions", {})
-        actual = example.get("actual", ())
-        try:
-            target = float(actual[series_index][lead])
-            prediction = [
-                float(predictions[name][series_index][lead]) for name in member_names
-            ]
-        except (KeyError, IndexError, TypeError, ValueError):
-            continue
-        if not isfinite(target) or any(not isfinite(value) for value in prediction):
-            continue
-        values.append(prediction)
-        actuals.append(target)
-    return np.asarray(values, dtype=np.float64), np.asarray(actuals, dtype=np.float64)
-
-
-def _inverse_error_weights(predictions, actuals, member_count):
-    if not len(actuals):
-        return np.full(member_count, 1.0 / member_count)
-    errors = np.mean(np.abs(predictions - actuals[:, None]), axis=0)
-    exact = np.flatnonzero(errors == 0)
-    if len(exact):
-        weights = np.zeros(member_count, dtype=np.float64)
-        weights[exact] = 1.0 / len(exact)
-        return weights
-    scale = max(1.0, float(np.median(errors)))
-    inverse = 1.0 / (errors + scale * 1e-12)
-    return inverse / inverse.sum()
-
-
-def _stacking_parameters(predictions, actuals, member_count):
-    if len(actuals) < max(5, member_count + 2):
-        return None
-    center = predictions.mean(axis=0)
-    scale = predictions.std(axis=0)
-    scale[scale < 1e-12] = 1.0
-    normalized = (predictions - center) / scale
-    target_center = actuals.mean()
-    centered_target = actuals - target_center
-    regularized = normalized.T @ normalized + np.eye(member_count) * 1e-8
-    coefficients = np.linalg.solve(regularized, normalized.T @ centered_target)
-    weights = coefficients / scale
-    intercept = float(target_center - center @ weights)
-    return weights, intercept
-
-
-def _weights_for(strategy, examples, member_names, series_ids, series_index, lead):
-    predictions, actuals = _training_cells(
-        examples, member_names, series_ids, series_index, lead
-    )
-    weights = _inverse_error_weights(predictions, actuals, len(member_names))
-    if strategy != "stacking":
-        return weights, 0.0, len(actuals), None
-    fitted = _stacking_parameters(predictions, actuals, len(member_names))
-    if fitted is None:
-        return weights, 0.0, len(actuals), "insufficient_stacking_history"
-    coefficients, intercept = fitted
-    return coefficients, intercept, len(actuals), None
 
 
 def combine_forecasts(
@@ -102,12 +38,15 @@ def combine_forecasts(
     *,
     strategy: str,
     training_examples: Sequence[dict] = (),
+    weight_scope: Literal["series", "global"] = "series",
     provider_id: str = "ensemble",
     provider_revision: str = ENSEMBLE_REVISION,
 ) -> ForecastResult:
     """Combine aligned forecasts; calibration records contain prior OOS runs only."""
     if strategy not in STRATEGIES:
         raise ValueError("unsupported ensemble strategy")
+    if not isinstance(weight_scope, str) or weight_scope not in {"series", "global"}:
+        raise ValueError("unsupported ensemble weight scope")
     if not forecasts:
         raise ValueError("ensemble requires at least one member")
     names = tuple(forecasts)
@@ -132,6 +71,29 @@ def combine_forecasts(
     output = []
     calibration_counts = []
     fallbacks = set()
+    learned_weights: dict[tuple[int, int], np.ndarray] = {}
+
+    def get_weights(series_index: int, lead: int) -> np.ndarray:
+        if strategy in {"mean", "median"}:
+            return uniform_weights(len(names))
+        cache_series = series_index if weight_scope == "series" else 0
+        key = (cache_series, lead)
+        if key not in learned_weights:
+            weights, count, fallback = weights_for(
+                strategy,
+                training_examples,
+                names,
+                reference.series_ids,
+                series_index,
+                lead,
+                weight_scope,
+            )
+            learned_weights[key] = weights
+            calibration_counts.append(count)
+            if fallback:
+                fallbacks.add(fallback)
+        return learned_weights[key]
+
     for series_index, _ in enumerate(reference.series_ids):
         row = []
         for lead in range(len(reference.timestamps)):
@@ -139,68 +101,74 @@ def combine_forecasts(
                 [point[series_index][lead] for point in point_matrices],
                 dtype=np.float64,
             )
-            intercept = 0.0
             if strategy in {"mean", "median"}:
                 value = float(values.mean() if strategy == "mean" else median(values))
             else:
-                weights, intercept, count, fallback = _weights_for(
-                    strategy,
-                    training_examples,
-                    names,
-                    reference.series_ids,
-                    series_index,
-                    lead,
-                )
-                calibration_counts.append(count)
-                if fallback:
-                    fallbacks.add(fallback)
-                value = float(values @ weights + intercept)
+                value = float(values @ get_weights(series_index, lead))
             if not isfinite(value):
                 raise ValueError("ensemble produced a non-finite point")
             row.append(value)
         output.append(tuple(row))
 
+    quantile_members = [
+        index for index, member in enumerate(members) if member.quantiles is not None
+    ]
     quantiles: dict[str, Matrix] | None = None
-    quantile_matrices: list[dict[str, Matrix]] = []
-    if strategy != "stacking":
-        for member in members:
-            if member.quantiles is None:
-                quantile_matrices.clear()
-                break
-            quantile_matrices.append(member.quantiles)
-    if quantile_matrices and len(quantile_matrices) == len(members):
-        common_levels = set.intersection(*(set(matrix) for matrix in quantile_matrices))
-        quantile_output: dict[str, Matrix] = {}
-        for level in sorted(common_levels, key=float):
-            matrix = []
-            for series_index, _ in enumerate(reference.series_ids):
-                row = []
-                for lead in range(len(reference.timestamps)):
-                    quantile_values = [
-                        item[level][series_index][lead] for item in quantile_matrices
-                    ]
-                    if strategy == "mean":
-                        value = float(np.mean(quantile_values))
-                    elif strategy == "median":
-                        value = float(median(quantile_values))
-                    else:
-                        weights, _, _, _ = _weights_for(
-                            strategy,
-                            training_examples,
-                            names,
-                            reference.series_ids,
-                            series_index,
-                            lead,
-                        )
-                        value = float(np.asarray(quantile_values) @ weights)
-                    row.append(value)
-                matrix.append(tuple(row))
-            quantile_output[level] = tuple(matrix)
-        quantiles = quantile_output or None
+    if quantile_members:
+        quantile_matrices = [members[index].quantiles for index in quantile_members]
+        common_levels = set.intersection(
+            *(set(matrix) for matrix in quantile_matrices if matrix is not None)
+        )
+        levels = sorted(common_levels, key=float)
+        quantile_rows = {level: [] for level in levels}
+        for series_index, _ in enumerate(reference.series_ids):
+            rows = {level: [] for level in levels}
+            for lead in range(len(reference.timestamps)):
+                point_weights = get_weights(series_index, lead)
+                q_weights = point_weights[quantile_members]
+                if q_weights.sum() <= 0:
+                    q_weights = uniform_weights(len(quantile_members))
+                else:
+                    q_weights = q_weights / q_weights.sum()
+                point_values = np.asarray(
+                    [
+                        point_matrices[index][series_index][lead]
+                        for index in quantile_members
+                    ],
+                    dtype=np.float64,
+                )
+                quantile_point = float(
+                    median(point_values)
+                    if strategy == "median"
+                    else point_values @ q_weights
+                )
+                shift = output[series_index][lead] - quantile_point
+                cell = []
+                for level in levels:
+                    values = np.asarray(
+                        [
+                            matrix[level][series_index][lead]
+                            for matrix in quantile_matrices
+                        ],
+                        dtype=np.float64,
+                    )
+                    aggregate = (
+                        median(values) if strategy == "median" else values @ q_weights
+                    )
+                    cell.append(float(aggregate + shift))
+                cell = np.maximum.accumulate(cell)
+                for level, value in zip(levels, cell, strict=True):
+                    rows[level].append(value)
+            for level in levels:
+                quantile_rows[level].append(tuple(rows[level]))
+        quantiles = {level: tuple(quantile_rows[level]) for level in levels} or None
 
     assumption = f"ensemble strategy={strategy}; members={','.join(names)}"
     if strategy in {"error_weighted", "stacking"}:
-        assumption += f"; calibration_origins={max(calibration_counts, default=0)}"
+        assumption += (
+            f"; weight_scope={weight_scope}; "
+            f"calibration_origins={max(calibration_counts, default=0)}"
+        )
     if fallbacks:
         assumption += f"; fallback={','.join(sorted(fallbacks))}"
     return ForecastResult(
@@ -230,7 +198,7 @@ class EnsembleProvider:
             member.capabilities() for member in self.members.values()
         ]
         representations: tuple[Literal["point", "marginal_quantiles"], ...] = ("point",)
-        if all(
+        if any(
             "marginal_quantiles" in item.representations for item in member_capabilities
         ):
             representations = ("point", "marginal_quantiles")
@@ -338,6 +306,12 @@ class EnsembleProvider:
         strategy = request.options.get("strategy", "mean")
         if strategy not in STRATEGIES:
             raise DomainError("invalid_ensemble_strategy", {})
+        weight_scope = request.options.get("weight_scope", "series")
+        if not isinstance(weight_scope, str) or weight_scope not in {
+            "series",
+            "global",
+        }:
+            raise DomainError("invalid_ensemble_weight_scope", {})
         raw_names = request.options.get("members", list(self.members))
         if (
             not isinstance(raw_names, list)
@@ -372,6 +346,7 @@ class EnsembleProvider:
                 component_forecasts,
                 strategy=strategy,
                 training_examples=examples,
+                weight_scope=weight_scope,
             )
         except (TypeError, ValueError, KeyError, np.linalg.LinAlgError) as error:
             raise DomainError("invalid_ensemble_training_data", {}) from error
