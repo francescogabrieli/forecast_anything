@@ -91,11 +91,11 @@ The `.yaml` manifests deliberately use JSON syntax, a valid YAML subset, so the 
 
 ## Phase 2 — Residual correction
 
-[Reproduction, feature availability, and M5 ablation](phase2.md).
+[Method, reproduction and feature availability](phase2.md).
 
 ## Phase 3 — Quantile calibration
 
-[Reproduction, reliability diagrams and validation results](phase3.md).
+[Method and reproduction](phase3.md).
 
 ## Frozen choices and source rights
 
@@ -151,28 +151,7 @@ python -m benchmarks.compare_timestral --data .local/gift-eval --model 123m --ou
 python -m benchmarks.compare_timestral --data .local/gift-eval --model 28m --recent-context 128 --output .local/gift-eval/28m-two-windows.json
 ```
 
-The local CPU fp32 run used four threads and 223 paired, non-overlapping target
-windows across seven datasets. The maximum input context was 512 steps. The
-two-window candidate averaged the point forecasts from 128 and 512 steps
-where both were available. Each model was scored on the same finite target
-cells as the seasonal reference. Seasonal scaling used only the context
-available at each origin. Lower MASE is better.
-
-| Reserved dataset | Windows | Seasonal reference | 28M | 123M | 28M, two windows |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Jena weather | 48 | 0.8607 | 0.7177 | 0.6566 | 0.8504 |
-| Saugeen daily flow | 4 | 1.9901 | 0.9566 | 0.9761 | 0.9570 |
-| US daily births | 4 | 1.7884 | 1.2833 | 1.1603 | 1.3145 |
-| Hourly solar | 48 | 0.7990 | 0.9454 | 1.0163 | 0.9266 |
-| Mean across datasets | 104 | 1.3596 | 0.9758 | 0.9524 | 1.0121 |
-
-The 123M reduced the reserved mean by 2.4% and improved two of four datasets.
-Median inference took 12.0 ms for the 28M and 37.6 ms for the 123M. Peak
-process RSS was 440 MiB and 1,166 MiB respectively. The 28M with two windows
-increased the reserved mean by 3.7%, with 21.5 ms median inference. These
-measurements describe a local sample and a custom protocol. Two reserved
-datasets contain one series each. The experiment used public series and
-did not independently establish their absence from checkpoint pretraining.
+Each model is scored on the same finite target cells as the seasonal reference, with seasonal scaling computed only from the context available at each origin. Outputs stay under ignored `.local/`.
 The product keeps the 28M as default and offers the 123M as an explicit choice.
 
 ## Phase 1c — Seasonal multi-series pipeline
@@ -229,4 +208,4 @@ Completed origins are checkpointed under each `.local/phase1c/run-*/` directory;
 rerunning the command resumes only when the split, prepared-data hashes, provider
 revisions, dependency lock, and benchmark source hashes still match.
 
-Results for the frozen `phase1c` split are recorded in [pipeline.md](pipeline.md).
+The method for the frozen `phase1c` split is described in [pipeline.md](pipeline.md); numeric results stay in the local run artifacts under `.local/phase1c/`.

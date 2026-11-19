@@ -72,41 +72,4 @@ mature. Validation observations never fit a coefficient, set a scale, or
 select alpha. The full pipeline is the prespecified candidate for the
 acceptance criterion.
 
-## Validation ablation
-
-Lower MAE is better, in items per day. Improvements are percentages,
-`1 - MAE_corrected / MAE_reference`. Brackets show paired 95% circular
-moving-block bootstrap intervals over the 338 origins with 2,000 replicates,
-28 consecutive origins per block and seed 0.
-
-| Forecast | Alpha | MAE | MASE | sMAPE | Improvement vs seasonal naive [95% CI] | Improvement vs Timestral 28M [95% CI] |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Seasonal naive | | 3,489.67 | 1.0954 | 9.97% | | |
-| Timestral 28M | | 2,420.15 | 0.7540 | 6.90% | | |
-| Ridge + history | 1 | 2,383.33 | 0.7425 | 6.78% | 31.70% [25.77%, 36.68%] | 1.52% [−0.92%, 3.93%] |
-| Ridge + history + calendar | 0.1 | 2,210.30 | 0.6835 | 6.36% | 36.66% [28.34%, 43.10%] | 8.67% [1.63%, 15.21%] |
-| Ridge + history + external | 0.1 | 2,422.09 | 0.7579 | 6.85% | 30.59% [21.77%, 38.61%] | −0.08% [−10.87%, 9.12%] |
-| Ridge + history + calendar + external | 0.1 | 2,232.17 | 0.6949 | 6.37% | 36.04% [28.08%, 43.26%] | 7.77% [−1.31%, 16.75%] |
-
-The full correction reduces MAE by **1,257.51 items/day** versus seasonal
-naive and **187.98 items/day** versus Timestral 28M. The plan criterion
-passes with a **+28.08%** lower bound against seasonal naive. The full
-pipeline improves the Timestral point estimate, with a confidence interval
-that includes zero.
-
-Adding the calendar to history reduces MAE by 173.03 items/day, corresponding
-to 7.26% [1.37%, 13.23%]. With the calendar already present, adding the
-external group raises MAE by 21.87 items/day, corresponding to −0.99%
-[−13.12%, 7.91%]. The calendar-only increment and the comparison to
-Timestral are validation ablations. The full specification evaluated by
-the criterion was chosen before validation.
-
-Two passes over the same local source replay produced byte-identical ablation
-tables and reports. An independent CPU replay of the two reference models
-also reproduced the table byte-for-byte and the report apart from run input
-fingerprints. All 1,916 M5 development and validation comparator
-rows reproduced the archived Phase 0 MAE, MASE and sMAPE exactly.
-The observed effects apply to this aggregate and
-validation period. Independent domains, original publication vintages and
-the reserved final evaluation remain open. The correction is exercised
-through the benchmark and can be used as a point residual model from Python.
+Numeric results stay in the local run artifacts under ignored `.local/`.

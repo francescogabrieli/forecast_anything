@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+from statistics import fmean
 
 import numpy as np
 
@@ -167,23 +168,27 @@ def recombined_examples(
     return result
 
 
-def scaled_mae(
+def scaled_losses(
     rows: Sequence[DevRow], forecast_of: ForecastOf, boundary: datetime
-) -> float | None:
-    """Mean seasonal-naive-scaled absolute error over cells targeted by the boundary."""
-    losses: list[float] = []
+) -> dict[tuple[str, str], float]:
+    """Mean seasonal-scaled absolute error per (series, origin), targets up to the boundary."""
+    losses: dict[tuple[str, str], float] = {}
     for row in rows:
         forecast = forecast_of(row)
-        point = require_point(forecast)
+        if forecast.point is None:
+            raise ValueError("development forecast has no point values")
+        point = forecast.point
+        origin_key = row["origin"].isoformat()
         for series_index, actual_row in enumerate(row["example"]["actual"]):
             scale = float(row["scales"][series_index])
-            for lead, actual in enumerate(actual_row):
-                if forecast.timestamps[lead] > boundary:
-                    continue
-                losses.append(
-                    abs(float(actual) - float(point[series_index][lead])) / scale
-                )
-    return float(np.mean(losses)) if losses else None
+            errors = [
+                abs(float(actual) - float(point[series_index][lead])) / scale
+                for lead, actual in enumerate(actual_row)
+                if forecast.timestamps[lead] <= boundary
+            ]
+            if errors:
+                losses[(forecast.series_ids[series_index], origin_key)] = fmean(errors)
+    return losses
 
 
 def calibration_history(

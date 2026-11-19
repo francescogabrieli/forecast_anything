@@ -6,14 +6,7 @@
 
 The assistant workflow used 731 daily observations available by the assumed cutoff of **2 December 2011, 00:00 UTC**. For the daily bucket ending **3 December 2011, 00:00 UTC**, Timestral 28M forecast **27,212 items** and the discovery candidate’s previous-day reference forecast **27,051 items**, both rounded. The later dataset observation was **28,825 items**. The replay recovered the same run and forecast values after reconnecting. The [machine-readable replay record](media/retail-replay.json) includes the exact values, run identity and provider revisions.
 
-The one-day replay illustrates the product workflow. In the separate frozen **five-day** historical comparison, the seven-day seasonal baseline had the lower error:
-
-| Provider | Final MAE, items per day |
-| --- | ---: |
-| Timestral 28M | 6,300.31 |
-| Seven-day seasonal naive | **6,039.84** |
-
-These scores cover **37 matched, non-overlapping final origins** and **185 target values**. Timestral's MAE was **4.31% higher** on this series and split. Lower MAE is better. The [benchmark report](research/timestral-benchmark/report.json), [environment record](research/timestral-benchmark/environment.json) and [benchmark guide](../benchmarks/README.md) give the scope and settings.
+The one-day replay illustrates the product workflow. The [benchmark guide](../benchmarks/README.md) describes how to run the frozen historical comparison locally.
 
 ## Reproduce the assistant workflow
 

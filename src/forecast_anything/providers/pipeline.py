@@ -14,8 +14,14 @@ from ..contracts import (
 )
 from ..evaluation.residual_correction import correct_forecast
 from .base import ForecastProvider
+from .calendar_member import CalendarCovariateMember
 from .ensemble import TIMESTRAL_APPROVALS, EnsembleProvider, combine_forecasts
-from .pipeline_auto import TIMESTRAL_123M, select_pipeline_candidate
+from .pipeline_auto import (
+    TIMESTRAL_28M,
+    TIMESTRAL_123M,
+    calendar_member_name,
+    select_pipeline_candidate,
+)
 from .pipeline_backtest import PIPELINE_REVISION, build_development_outputs
 from .pipeline_calibration import calibrate_forecast
 from .pipeline_candidates import calibration_history
@@ -84,6 +90,21 @@ class ForecastPipelineProvider:
             return options.members
         return (*options.members, TIMESTRAL_123M)
 
+    def _calendar_members(
+        self, options: PipelineOptions, members: tuple[str, ...]
+    ) -> dict[str, CalendarCovariateMember]:
+        """Calendar-covariate variants of the Timestral members, when enabled."""
+        if options.calendar_covariates != "auto":
+            return {}
+        found = {}
+        for base in (TIMESTRAL_28M, TIMESTRAL_123M):
+            if base in members:
+                name = calendar_member_name(base)
+                found[name] = CalendarCovariateMember(
+                    name, self.members[base], holiday_calendar=options.holiday_calendar
+                )
+        return found
+
     @staticmethod
     def _pipeline_output(result, assumptions):
         return result.model_copy(
@@ -145,7 +166,15 @@ class ForecastPipelineProvider:
         request = ForecastRequest.model_validate(request.model_dump())
         options = self._options(request)
         self._check_approval(options)
-        members = self._candidate_members(options)
+        base_members = self._candidate_members(options)
+        calendar = self._calendar_members(options, base_members)
+        members = (*base_members, *calendar)
+        registry = {**self.members, **calendar}
+        ensemble = (
+            self.ensemble
+            if not calendar
+            else EnsembleProvider(registry, default_members=members)
+        )
         member_options = {
             name: dict(options.member_options.get(name, {})) for name in members
         }
@@ -170,7 +199,7 @@ class ForecastPipelineProvider:
             or options.calibration != "none"
         )
         examples = (
-            self.ensemble._backtest_examples(
+            ensemble._backtest_examples(
                 request,
                 members,
                 member_options,
@@ -183,7 +212,7 @@ class ForecastPipelineProvider:
         )
         forecasts = {}
         for name in members:
-            member = self.members[name]
+            member = registry[name]
             member_request = request.model_copy(
                 update={
                     "options": member_options.get(name, {}),

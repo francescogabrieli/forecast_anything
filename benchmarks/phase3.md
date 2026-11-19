@@ -86,47 +86,4 @@ benchmark-derived data and stay under ignored `.local/`.
 Methods follow [Romano, Patterson and Candès](https://arxiv.org/abs/1905.03222)
 and [Gibbs and Candès](https://arxiv.org/abs/2106.00170).
 
-## Coverage on frozen validation
-
-Values are percentages in nominal order **50 / 80 / 90**. Counts are
-forecast–outcome cells per method and level. Domain coverage micro-averages
-eligible cells. The lead-level comparison micro-averages only the series
-in that domain that issue that lead. Counts include repeated target dates
-from overlapping windows.
-
-| Domain | Cells | Original | CQR | Adaptive |
-| --- | ---: | --- | --- | --- |
-| Retail | 10,369 | 57.02 / 86.86 / 93.65 | 51.54 / 82.38 / 91.07 | 50.04 / 80.31 / 89.91 |
-| Energy | 98,064 | 52.88 / 82.43 / 91.62 | 51.94 / 81.09 / 90.90 | 50.30 / 80.21 / 90.20 |
-| Macro | 7,098 | 49.14 / 78.71 / 88.33 | **46.63** / 79.01 / 89.91 | 48.80 / 79.88 / 89.18 |
-| Web traffic | 5,061 | 51.73 / 81.66 / 90.89 | 52.10 / 80.30 / 89.45 | 50.44 / 79.69 / 89.73 |
-
-Adaptive passes the ±3 percentage point criterion in all four domains at
-all three levels. It also passes in every aggregated domain–lead cell,
-with a maximum absolute deviation of 2.07 points. Series-level deviations
-remain, including M4 D3, with 23 origins and a maximum deviation of 20
-points. Split CQR misses the aggregate criterion at the macro 50% level
-and misses at least one individual lead in each domain. The original
-misses all three retail levels. The two energy series each contribute
-2,043 of the 3,601 frozen validation candidates, after the Phase 0
-eligibility filters. The other six series contribute every frozen
-validation origin.
-
-## CRPS on the same cells
-
-| Series | Cells | Original CRPS | CQR change | Adaptive change |
-| --- | ---: | ---: | ---: | ---: |
-| Online Retail II | 905 | 4,582.747 | +0.110% | +0.132% |
-| M5 retail | 9,464 | 1,787.011 | −1.002% | −0.676% |
-| Active power | 49,032 | 0.36682 | −0.068% | −0.007% |
-| Reactive power | 49,032 | 0.02818 | −0.036% | +0.174% |
-| M4 D1 | 3,388 | 7.39933 | +0.325% | +1.696% |
-| M4 D2 | 3,388 | 42.10948 | −0.224% | +2.655% |
-| M4 D3 | 322 | 1.60030 | +0.537% | −0.0004% |
-| Wikipedia | 5,061 | 3,779,082.085 | −0.302% | +0.275% |
-
-CQR worsens mean CRPS on three series. Adaptive worsens it on five.
-Both therefore miss the uniform CRPS non-degradation check.
-The 14,668 frozen final origins have zero scored cells. Two executions
-over the same source archive produced byte-identical CSV tables, report,
-and all eight compressed validation quantile exports.
+Numeric results stay in the local run artifacts under ignored `.local/`.
