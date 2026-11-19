@@ -229,4 +229,4 @@ Completed origins are checkpointed under each `.local/phase1c/run-*/` directory;
 rerunning the command resumes only when the split, prepared-data hashes, provider
 revisions, dependency lock, and benchmark source hashes still match.
 
-Results for the frozen `phase1c` split are recorded in [pipeline.md](pipeline.md).
+The method for the frozen `phase1c` split is described in [pipeline.md](pipeline.md); numeric results stay in the local run artifacts under `.local/phase1c/`.
