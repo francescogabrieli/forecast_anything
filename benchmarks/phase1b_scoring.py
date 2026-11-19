@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections import defaultdict
 from statistics import fmean
 
@@ -11,6 +10,10 @@ import numpy as np
 from forecast_anything.contracts import ForecastResult
 from forecast_anything.evaluation.conformal import quantile_crps
 from forecast_anything.evaluation.metrics import forecast_metrics
+from forecast_anything.evaluation.paired_bootstrap import (
+    BOOTSTRAP_SAMPLES,
+    block_bootstrap,
+)
 
 from .scoring import diebold_mariano, score_origin
 
@@ -116,32 +119,6 @@ def _paired_rows(rows, model, baseline, metric):
     return paired
 
 
-def _panel_improvement(series_samples, model, baseline):
-    if not series_samples:
-        return None, None
-    model_mean = float(
-        np.mean(
-            [
-                np.mean([item[1] for item in sample])
-                for sample in series_samples
-                if sample
-            ]
-        )
-    )
-    baseline_mean = float(
-        np.mean(
-            [
-                np.mean([item[2] for item in sample])
-                for sample in series_samples
-                if sample
-            ]
-        )
-    )
-    return baseline_mean - model_mean, (
-        1.0 - model_mean / baseline_mean if baseline_mean else None
-    )
-
-
 def panel_bootstrap(
     rows,
     model,
@@ -151,129 +128,16 @@ def panel_bootstrap(
     horizon,
     stride,
     seed,
-    samples=2000,
+    samples=BOOTSTRAP_SAMPLES,
 ):
     """Paired bootstrap over series clusters and contiguous origin blocks."""
-    paired = _paired_rows(rows, model, baseline, metric)
-    series = sorted(paired)
-    flattened = [pair for values in paired.values() for pair in values]
-    estimate, estimate_relative = _panel_improvement(
-        [paired[series_id] for series_id in series], model, baseline
+    return block_bootstrap(
+        _paired_rows(rows, model, baseline, metric),
+        horizon=horizon,
+        stride=stride,
+        seed=seed,
+        samples=samples,
     )
-    if not series:
-        return {"estimate": None, "lower": None, "upper": None, "count": 0}
-    block_size = max(1, math.ceil(horizon / stride))
-    rng = np.random.default_rng(seed)
-    draws = []
-    relative_draws = []
-    lengths = {len(paired[series_id]) for series_id in series}
-    if len(lengths) == 1:
-        origin_count = lengths.pop()
-        model_values = np.asarray(
-            [[item[1] for item in paired[series_id]] for series_id in series],
-            dtype=np.float64,
-        )
-        baseline_values = np.asarray(
-            [[item[2] for item in paired[series_id]] for series_id in series],
-            dtype=np.float64,
-        )
-        full_blocks, remainder = divmod(origin_count, block_size)
-        full_count = max(1, full_blocks)
-
-        def window_sums(values, width):
-            extended = np.concatenate((values, values[:, : width - 1]), axis=1)
-            cumulative = np.concatenate(
-                (np.zeros((len(values), 1)), np.cumsum(extended, axis=1)), axis=1
-            )
-            return cumulative[:, width:] - cumulative[:, :-width]
-
-        model_full = window_sums(model_values, block_size)
-        baseline_full = window_sums(baseline_values, block_size)
-        model_partial = window_sums(model_values, remainder) if remainder else None
-        baseline_partial = (
-            window_sums(baseline_values, remainder) if remainder else None
-        )
-        chosen_series = rng.integers(0, len(series), size=(samples, len(series)))
-        starts = rng.integers(
-            0,
-            origin_count,
-            size=(samples, len(series), full_count + int(bool(remainder))),
-        )
-        if full_blocks:
-            model_totals = np.take_along_axis(
-                model_full[chosen_series], starts[:, :, :full_blocks], axis=2
-            ).sum(axis=2)
-            baseline_totals = np.take_along_axis(
-                baseline_full[chosen_series], starts[:, :, :full_blocks], axis=2
-            ).sum(axis=2)
-        else:
-            model_totals = np.zeros((samples, len(series)), dtype=np.float64)
-            baseline_totals = np.zeros_like(model_totals)
-        if remainder:
-            model_totals += np.take_along_axis(
-                model_partial[chosen_series],
-                starts[:, :, full_blocks : full_blocks + 1],
-                axis=2,
-            )[:, :, 0]
-            baseline_totals += np.take_along_axis(
-                baseline_partial[chosen_series],
-                starts[:, :, full_blocks : full_blocks + 1],
-                axis=2,
-            )[:, :, 0]
-        sampled_model = model_totals / origin_count
-        sampled_baseline = baseline_totals / origin_count
-        model_means = sampled_model.mean(axis=1)
-        baseline_means = sampled_baseline.mean(axis=1)
-        draws = (baseline_means - model_means).tolist()
-        relative_draws = np.divide(
-            baseline_means - model_means,
-            baseline_means,
-            out=np.full_like(baseline_means, np.nan),
-            where=baseline_means != 0,
-        ).tolist()
-        relative_draws = [value for value in relative_draws if math.isfinite(value)]
-    else:
-        # Missing origins can make series panels ragged; retain the same
-        # contiguous-block scheme for this less common case.
-        for _ in range(samples):
-            chosen_series = [series[rng.integers(len(series))] for _ in series]
-            sample = []
-            for series_id in chosen_series:
-                pairs = paired[series_id]
-                indices = []
-                while len(indices) < len(pairs):
-                    start = int(rng.integers(len(pairs)))
-                    indices.extend(
-                        (start + offset) % len(pairs) for offset in range(block_size)
-                    )
-                sample.append([pairs[index] for index in indices[: len(pairs)]])
-            improvement, relative = _panel_improvement(sample, model, baseline)
-            if improvement is not None:
-                draws.append(improvement)
-            if relative is not None:
-                relative_draws.append(relative)
-    if not draws:
-        lower = upper = None
-    else:
-        lower, upper = np.quantile(draws, (0.025, 0.975)).tolist()
-    if relative_draws:
-        relative_lower, relative_upper = np.quantile(
-            relative_draws, (0.025, 0.975)
-        ).tolist()
-    else:
-        relative_lower = relative_upper = None
-    return {
-        "estimate": estimate,
-        "relative_skill": estimate_relative,
-        "relative_skill_lower": relative_lower,
-        "relative_skill_upper": relative_upper,
-        "lower": lower,
-        "upper": upper,
-        "count": len(flattened),
-        "series_count": len(series),
-        "block_size": block_size,
-        "samples": samples,
-    }
 
 
 def aggregate_origin_losses(rows, model, baseline, metric):

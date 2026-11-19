@@ -1,60 +1,152 @@
 """Shared, development-only rule for choosing among pipeline candidates.
 
-The product provider and the Phase 4 benchmark both call this rule so that the
-benchmark measures the same decision the product makes.
+The product provider and the benchmark both call this rule, so the benchmark
+measures the decision the product makes.
+
+Candidates have a complexity level: 1 single models, 2 ensembles and covariate
+variants, 3 full pipelines. The lowest-MAE level-1 candidate is the incumbent. A
+candidate of a higher level replaces the incumbent only when the paired block
+bootstrap over exploration origins gives a 95% lower bound above zero for the
+relative MASE improvement, and, when both have quantiles, its CRPS is at most
+0.5% worse. The CRPS compared is the raw development CRPS of every candidate, so
+calibration cannot favour one candidate over another. With fewer than
+MIN_DEVELOPMENT_ORIGINS origins, only level 1 is used.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-# Ordered from simplest to most complex. Ties and differences below the
-# tolerance keep the simpler candidate.
-CANDIDATE_ORDER = (
-    "timestral_28m",
-    "timestral_123m",
-    "ensemble_timestral_pair",
-    "pipeline_timestral_28m",
-    "pipeline_timestral_123m",
-)
-PARITY_TOLERANCE = 0.005
+from ..evaluation.paired_bootstrap import BOOTSTRAP_SAMPLES, block_bootstrap
+
+MIN_DEVELOPMENT_ORIGINS = 8
+CRPS_TOLERANCE = 0.005
+SELECTION_SEED = 20261119
+LossKey = tuple[str, str]
 
 
 @dataclass(frozen=True)
 class CandidateScore:
-    """Development scores for one candidate; crps is None for point-only candidates."""
+    """Development losses for one candidate, keyed by (series, origin)."""
 
     name: str
-    mae: float | None
+    level: int
+    losses: Mapping[LossKey, float]
     crps: float | None = None
 
+    @property
+    def mae(self) -> float | None:
+        if not self.losses:
+            return None
+        return sum(self.losses.values()) / len(self.losses)
 
-def _clearly_better(challenger: CandidateScore, incumbent: CandidateScore) -> bool:
-    if challenger.mae is None or incumbent.mae is None:
-        raise TypeError("candidate comparison requires development MAE")
-    if challenger.mae >= incumbent.mae * (1.0 - PARITY_TOLERANCE):
-        return False
+
+@dataclass(frozen=True)
+class Challenge:
+    """Outcome of one higher-level candidate tested against the incumbent."""
+
+    name: str
+    level: int
+    lower: float | None
+    crps_ok: bool
+    replaced: bool
+    reason: str
+
+
+@dataclass(frozen=True)
+class SelectionDecision:
+    chosen: CandidateScore
+    origins: int
+    challenges: tuple[Challenge, ...]
+    reason: str
+
+
+def _mae(candidate: CandidateScore) -> float:
+    value = candidate.mae
+    return float("inf") if value is None else value
+
+
+def _origins(candidates: Sequence[CandidateScore]) -> int:
+    return len({origin for item in candidates for _, origin in item.losses})
+
+
+def _paired(
+    challenger: CandidateScore, incumbent: CandidateScore
+) -> dict[str, list[tuple[str, float, float]]]:
+    paired: dict[str, list[tuple[str, float, float]]] = {}
+    for (series, origin), loss in challenger.losses.items():
+        reference = incumbent.losses.get((series, origin))
+        if reference is not None:
+            paired.setdefault(series, []).append((origin, loss, reference))
+    for values in paired.values():
+        values.sort(key=lambda item: item[0])
+    return paired
+
+
+def _challenge(
+    challenger: CandidateScore,
+    incumbent: CandidateScore,
+    *,
+    horizon: int,
+    stride: int,
+) -> Challenge:
+    paired = _paired(challenger, incumbent)
+    lower = None
+    if paired:
+        result = block_bootstrap(
+            paired,
+            horizon=horizon,
+            stride=stride,
+            seed=SELECTION_SEED,
+            samples=BOOTSTRAP_SAMPLES,
+        )
+        lower = result["relative_skill_lower"]
+    crps_ok = True
     if challenger.crps is not None and incumbent.crps is not None:
-        return challenger.crps < incumbent.crps * (1.0 - PARITY_TOLERANCE)
-    return True
-
-
-def choose_candidate(candidates: Sequence[CandidateScore]) -> CandidateScore | None:
-    """Return the simplest candidate unless a more complex one clearly improves it.
-
-    A challenger replaces the incumbent only when its scaled MAE is at least
-    0.5% lower and, if both have quantiles, its CRPS is at least 0.5% lower.
-    Candidates without a MAE are ignored; None means there was no evidence.
-    """
-    eligible = sorted(
-        (candidate for candidate in candidates if candidate.mae is not None),
-        key=lambda candidate: CANDIDATE_ORDER.index(candidate.name),
+        crps_ok = challenger.crps <= incumbent.crps * (1.0 + CRPS_TOLERANCE)
+    if lower is None or lower <= 0:
+        reason = "bootstrap_lower_not_above_zero"
+    elif not crps_ok:
+        reason = "crps_worse_than_tolerance"
+    else:
+        reason = "significant_improvement"
+    return Challenge(
+        name=challenger.name,
+        level=challenger.level,
+        lower=lower,
+        crps_ok=crps_ok,
+        replaced=reason == "significant_improvement",
+        reason=reason,
     )
-    if not eligible:
+
+
+def choose_candidate(
+    candidates: Sequence[CandidateScore], *, horizon: int, stride: int
+) -> SelectionDecision | None:
+    """Return the chosen candidate and the test record; None when nothing is scored."""
+    indexed = [(index, item) for index, item in enumerate(candidates) if item.losses]
+    if not indexed:
         return None
-    incumbent = eligible[0]
-    for challenger in eligible[1:]:
-        if _clearly_better(challenger, incumbent):
+    base_level = min(item.level for _, item in indexed)
+    base = [(index, item) for index, item in indexed if item.level == base_level]
+    _, incumbent = min(base, key=lambda pair: (_mae(pair[1]), pair[0]))
+    origins = _origins([item for _, item in indexed])
+    if origins < MIN_DEVELOPMENT_ORIGINS:
+        return SelectionDecision(incumbent, origins, (), "fewer_than_8_origins")
+    higher = sorted(
+        ((index, item) for index, item in indexed if item.level > base_level),
+        key=lambda pair: (pair[1].level, _mae(pair[1]), pair[0]),
+    )
+    challenges = []
+    for _, challenger in higher:
+        outcome = _challenge(challenger, incumbent, horizon=horizon, stride=stride)
+        challenges.append(outcome)
+        if outcome.replaced:
             incumbent = challenger
-    return incumbent
+    reason = (
+        "replaced_by_significant_candidate"
+        if incumbent.level > base_level
+        else "simplest_level_kept"
+    )
+    return SelectionDecision(incumbent, origins, tuple(challenges), reason)

@@ -7,6 +7,7 @@ from math import isfinite
 from typing import cast
 
 from ..contracts import DomainError
+from ..evaluation.holidays import HOLIDAY_CALENDARS
 from .ensemble_weights import WeightScope
 
 DEFAULT_PIPELINE_MEMBERS = ("timestral_28m", "ets", "theta", "autoarima")
@@ -24,6 +25,7 @@ PIPELINE_OPTION_NAMES = {
     "max_training_origins",
     "covariate_ids",
     "holiday_calendar",
+    "calendar_covariates",
 }
 
 
@@ -42,6 +44,7 @@ class PipelineOptions:
     max_training_origins: int
     covariate_ids: tuple[str, ...]
     holiday_calendar: str
+    calendar_covariates: str
 
     @classmethod
     def parse(cls, values: dict, available_members: set[str]) -> PipelineOptions:
@@ -129,11 +132,13 @@ class PipelineOptions:
         ):
             raise DomainError("invalid_pipeline_covariates", {})
         holiday_calendar = values.get("holiday_calendar", "none")
-        if not isinstance(holiday_calendar, str) or holiday_calendar not in {
-            "none",
-            "US",
-        }:
+        if not isinstance(holiday_calendar, str) or holiday_calendar not in (
+            HOLIDAY_CALENDARS
+        ):
             raise DomainError("invalid_pipeline_holiday_calendar", {})
+        calendar_covariates = values.get("calendar_covariates", "off")
+        if calendar_covariates not in {"off", "auto"}:
+            raise DomainError("invalid_pipeline_calendar_covariates", {})
         return cls(
             members=tuple(members),
             strategy=strategy,
@@ -148,6 +153,7 @@ class PipelineOptions:
             max_training_origins=origins,
             covariate_ids=tuple(covariates),
             holiday_calendar=holiday_calendar,
+            calendar_covariates=calendar_covariates,
         )
 
 

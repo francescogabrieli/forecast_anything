@@ -1,10 +1,10 @@
 """Automatic selection among pipeline candidates, decided on development origins only.
 
-Candidates: 28M alone, 123M alone, the 28M/123M pair, the full pipeline with
-28M, and the full pipeline with 123M. The choice uses exploration origins, cells
-whose target is at or before the development boundary, and the boundary-gated
-residual correction. Calibration is applied to the chosen candidate only when it
-improves development CRPS.
+Level 1: single Timestral members. Level 2: the 28M/123M pair and the calendar
+covariate variants. Level 3: the full pipelines with 28M and with 123M. The choice
+uses exploration origins, cells whose target is at or before the development
+boundary, and the boundary-gated residual correction. Calibration is applied to the
+chosen candidate only when it improves development CRPS.
 """
 
 from __future__ import annotations
@@ -29,21 +29,34 @@ from .pipeline_candidates import (
     member_rows,
     pair_rows,
     recombined_examples,
-    scaled_mae,
+    scaled_losses,
 )
 from .pipeline_options import PipelineOptions
-from .pipeline_selection import CandidateScore, choose_candidate
+from .pipeline_selection import (
+    CandidateScore,
+    Challenge,
+    SelectionDecision,
+    choose_candidate,
+)
 
 TIMESTRAL_28M = "timestral_28m"
 TIMESTRAL_123M = "timestral_123m"
+CALENDAR_SUFFIX = "_calendar"
 PAIR = PAIR_PROVIDER_ID
 PIPELINE_28M = "pipeline_timestral_28m"
 PIPELINE_123M = "pipeline_timestral_123m"
+# The backtest steps one origin at a time, so the block length is the horizon.
+DEVELOPMENT_STRIDE = 1
+
+
+def calendar_member_name(base: str) -> str:
+    return f"{base}{CALENDAR_SUFFIX}"
 
 
 @dataclass(frozen=True)
 class _Candidate:
     name: str
+    level: int
     final: ForecastResult
     rows: list[DevRow]
     choice_gate: bool
@@ -78,11 +91,12 @@ def _forecast_of(applied: bool):
 
 
 def _member_candidate(
-    name: str, forecasts: dict[str, ForecastResult], skeleton: list[DevRow]
+    name: str, level: int, forecasts: dict[str, ForecastResult], skeleton: list[DevRow]
 ) -> _Candidate:
     member = forecasts[name]
     return _Candidate(
         name=name,
+        level=level,
         final=member,
         rows=member_rows(skeleton, name, member.units),
         choice_gate=False,
@@ -106,6 +120,7 @@ def _pair_candidate(
     )
     return _Candidate(
         name=PAIR,
+        level=2,
         final=final,
         rows=pair_rows(skeleton, reference.units),
         choice_gate=False,
@@ -156,6 +171,7 @@ def _pipeline_candidate(
         final = correct_forecast(base, correction, features, scales)
     return _Candidate(
         name=label,
+        level=3,
         final=final,
         rows=rows,
         choice_gate=bool(gate_development["apply"]),
@@ -176,10 +192,13 @@ def _candidates(
     skeleton: list[DevRow],
 ) -> list[_Candidate]:
     found = []
-    if TIMESTRAL_28M in forecasts:
-        found.append(_member_candidate(TIMESTRAL_28M, forecasts, skeleton))
-    if TIMESTRAL_123M in forecasts:
-        found.append(_member_candidate(TIMESTRAL_123M, forecasts, skeleton))
+    for base in (TIMESTRAL_28M, TIMESTRAL_123M):
+        if base in forecasts:
+            found.append(_member_candidate(base, 1, forecasts, skeleton))
+    for base in (TIMESTRAL_28M, TIMESTRAL_123M):
+        name = calendar_member_name(base)
+        if name in forecasts:
+            found.append(_member_candidate(name, 2, forecasts, skeleton))
     if all(name in forecasts for name in PAIR_MEMBERS):
         found.append(_pair_candidate(request, options, forecasts, skeleton))
     without_123m = tuple(name for name in options.members if name != TIMESTRAL_123M)
@@ -207,7 +226,7 @@ def _evaluate(
     choice_of = _forecast_of(candidate.choice_gate)
     final_of = _forecast_of(candidate.final_gate)
     choice_rows = [row for row in candidate.rows if row["split"] == "exploration"]
-    mae = scaled_mae(choice_rows, choice_of, boundary)
+    losses = scaled_losses(choice_rows, choice_of, boundary)
     choice_history = calibration_history(choice_rows, choice_of)
     raw_crps = development_quantile_crps(choice_history, max_target=boundary)
     calibrated_crps = None
@@ -223,9 +242,8 @@ def _evaluate(
         and raw_crps is not None
         and calibrated_crps < raw_crps
     )
-    crps = calibrated_crps if calibrated else raw_crps
     return _Evaluation(
-        score=CandidateScore(candidate.name, mae, crps),
+        score=CandidateScore(candidate.name, candidate.level, losses, raw_crps),
         final=candidate.final,
         final_history=calibration_history(candidate.rows, final_of),
         calibrated=calibrated,
@@ -240,6 +258,17 @@ def _fmt(value: float | None) -> str:
     return "None" if value is None else f"{value:.6g}"
 
 
+def _challenges(decision: SelectionDecision) -> str:
+    items: tuple[Challenge, ...] = decision.challenges
+    if not items:
+        return "none"
+    return ",".join(
+        f"{item.name}:level={item.level}:lower={_fmt(item.lower)}:"
+        f"crps_ok={item.crps_ok}:replaced={item.replaced}:reason={item.reason}"
+        for item in items
+    )
+
+
 def select_pipeline_candidate(
     request: ForecastRequest,
     options: PipelineOptions,
@@ -252,16 +281,14 @@ def select_pipeline_candidate(
     evaluations = {}
     for candidate in _candidates(request, options, forecasts, examples, skeleton):
         evaluations[candidate.name] = _evaluate(candidate, options, boundary)
-    if not evaluations:
+    decision = choose_candidate(
+        [item.score for item in evaluations.values()],
+        horizon=request.horizon,
+        stride=DEVELOPMENT_STRIDE,
+    )
+    if decision is None:
         raise DomainError("pipeline_candidates_unavailable", {})
-    chosen = choose_candidate([item.score for item in evaluations.values()])
-    if chosen is not None:
-        name = chosen.name
-    else:
-        name = next(
-            (label for label in (TIMESTRAL_28M, PIPELINE_28M) if label in evaluations),
-            next(iter(evaluations)),
-        )
+    name = decision.chosen.name
     evaluation = evaluations[name]
     final = evaluation.final
     if evaluation.calibrated and final.quantiles is not None:
@@ -276,9 +303,12 @@ def select_pipeline_candidate(
         f"{item.score.name}:mae={_fmt(item.score.mae)}:crps={_fmt(item.score.crps)}"
         for item in evaluations.values()
     )
-    decision = (
-        f"pipeline_auto_selection={name}; rule=simplest_then_0.5pct; "
+    decision_text = (
+        f"pipeline_auto_selection={name}; level={decision.chosen.level}; "
+        f"rule=significance_block_bootstrap_then_crps; "
         f"development_split=exploration; development_boundary={boundary.isoformat()}; "
+        f"development_origins={decision.origins}; reason={decision.reason}; "
+        f"challenges={_challenges(decision)}; "
         f"candidate_scores={scores}; residual_applied={evaluation.residual_applied}; "
         f"residual_gate_final={evaluation.gate_reasons[0]}; "
         f"residual_gate_development={evaluation.gate_reasons[1]}; "
@@ -286,4 +316,4 @@ def select_pipeline_candidate(
         f"calibration_crps_raw={_fmt(evaluation.raw_crps)}; "
         f"calibration_crps_selected={_fmt(evaluation.calibrated_crps)}"
     )
-    return final, decision
+    return final, decision_text

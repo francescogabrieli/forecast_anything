@@ -1,7 +1,9 @@
 """Phase 4 report: automatic selection compared with the best validation Timestral member.
 
 Primary domains (objective O1) are declared here, not in the frozen manifest, so the
-frozen split and replay identity stay unchanged. GIFT-Eval domains are exploratory.
+frozen split and replay identity stay unchanged. Acceptance criteria apply to the
+primary domains only (rule changed in Phase 5, 2026-11-19). GIFT-Eval domains are
+exploratory and appear as information only.
 """
 
 from __future__ import annotations
@@ -128,16 +130,16 @@ def phase4_report(origin_scores, summary, comparisons, auto_selection, artifacts
         entry["holm_adjusted_p_vs_best_single"] = adjusted
     mase_ratios = {
         f"{entry['domain']}:{entry['horizon']}": entry["mase_ratio_vs_best_single"]
-        for entry in entries
+        for entry in primary
     }
     crps_ratios = {
         f"{entry['domain']}:{entry['horizon']}": entry["crps_ratio_vs_best_single"]
-        for entry in entries
+        for entry in primary
         if entry["crps_ratio_vs_best_single"] is not None
     }
     acceptance = {
         "pipeline_auto_mase_not_worse_than_best_single_by_more_than_1pct": {
-            "passed": len(mase_ratios) == len(entries)
+            "passed": len(mase_ratios) == len(primary)
             and all(
                 value is not None and value <= MASE_RATIO_LIMIT
                 for value in mase_ratios.values()

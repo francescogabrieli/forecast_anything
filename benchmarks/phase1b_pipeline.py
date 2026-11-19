@@ -26,7 +26,7 @@ from .phase1b_scoring import (
     score_window,
     summarize,
 )
-from .phase4_auto import apply_pipeline_auto_v4, build_pair_forecasts
+from .phase5_auto import apply_pipeline_auto, build_pair_forecasts
 
 BASE_VARIANTS = (
     "seasonal_naive",
@@ -68,8 +68,8 @@ def _metric_rows(rows):
     scored = []
     for row in rows:
         forecasts = {
-            name: ForecastResult.model_validate(row["forecasts"][name])
-            for name in BASE_VARIANTS
+            name: ForecastResult.model_validate(payload)
+            for name, payload in row["forecasts"].items()
         }
         for name, value in row.get("derived_forecasts", {}).items():
             forecasts[name] = ForecastResult.model_validate(value)
@@ -208,7 +208,7 @@ def build_ablation(rows):
     rows = build_pair_forecasts(rows)
     residual_tuning = build_residual_forecasts(rows)
     calibration_tuning = calibrate_pipeline_forecasts(rows)
-    auto_selection = apply_pipeline_auto_v4(rows, calibration_tuning)
+    auto_selection = apply_pipeline_auto(rows, calibration_tuning)
     scores = _metric_rows(rows)
     summary = summarize(scores)
     comparisons = _comparisons(scores, summary)

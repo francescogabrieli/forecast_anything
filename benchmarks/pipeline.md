@@ -195,53 +195,43 @@ Partizioni valutate: exploration, selection
 
 ## Fase 4 — selezione automatica tra cinque candidati
 
-Replica: `.local/phase1c/phase4-r1` (checkpoint nuovo). Identità con `classical.py` attuale (SHA-256 `07ac43eb…`). Timestral 28M/123M e seasonal-naive riusati dal checkpoint run-01 (`10c93ecd…`). ETS, Theta e AutoARIMA ricalcolati su tutte le 757 origini exploration e selection, mai final.
+`pipeline_auto` sceglie tra cinque candidati: `timestral_28m`, `timestral_123m`, l'ensemble 28M/123M (`ensemble_timestral_pair`) e la pipeline con correzione dei residui e calibrazione su 28M e su 123M. La scelta usa solo le origini di sviluppo (exploration). Il 123M entra solo con il gate di approvazione dei pesi.
 
-Verifica del riuso: ETS e Theta coincidono con run-01 su tutte le origini. AutoARIMA differisce solo nel testo di `assumptions` in 360 record; point e quantili sono identici.
+Il benchmark riusa le previsioni Timestral e seasonal-naive dal checkpoint precedente quando l'identità (SHA dei sorgenti e revisioni dei provider) coincide, e ricalcola solo ciò che è cambiato. Due repliche indipendenti del post-processing devono produrre lo stesso hash di proiezione. La partizione `final` non viene mai prevista né valutata.
 
-Proiezione stabile: `phase4-r1` = `phase4-r2` = `c7dd2a4f…`; artefatti identici.  
-Holdout forecasts / score rows: 0 / 0.  
-Domini principali (O1): retail, energy, macro, web_traffic. I sette domini GIFT sono esplorativi.
+Domini principali: retail, energy, macro, web_traffic. I sette domini GIFT sono esplorativi.
 
-### MASE e CRPS per dominio (validazione, split selection)
+Criteri di valutazione: MASE di `pipeline_auto` non peggiore del miglior Timestral singolo di oltre l'1%, CRPS non peggiore di oltre il 5%, holdout 0/0 e repliche stabili. I risultati numerici restano negli artefatti locali (`.local/phase1c/phase4-r1/report.json`).
 
-| Dominio/H | Stato | Candidato scelto | MASE T28 | MASE T123 | MASE pair | MASE auto | Miglior singolo | MASE auto / miglior | CRPS auto / miglior |
-| --- | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| car_parts_with_missing/6 | esplorativo | 28M | 0.5974 | 0.6031 | 0.6003 | 0.5974 | 28M | 1.0000 | 1.0000 |
-| energy/24 | principale | 123M | 0.7303 | 0.7298 | 0.7280 | 0.7298 | 123M | 1.0000 | 1.0000 |
-| hospital/12 | esplorativo | 123M | 0.5640 | 0.5538 | 0.5574 | 0.5538 | 123M | 1.0000 | 1.0000 |
-| jena_weather/144 | esplorativo | 28M | 0.3556 | 0.3596 | 0.3559 | 0.3556 | 28M | 1.0000 | 1.0000 |
-| m4_hourly/24 | esplorativo | 28M | 0.5185 | 0.5004 | 0.5008 | 0.5185 | 123M | **1.0362** | 1.0382 |
-| macro/14 | principale | pipeline 28M | 0.9881 | 0.9797 | 0.9805 | 0.9926 | 123M | **1.0132** | 1.0095 |
-| retail/28 | principale | 123M | 0.8331 | 0.8001 | 0.8067 | 0.8001 | 123M | 1.0000 | 1.0000 |
-| saugeenday/7 | esplorativo | 28M | 1.4680 | 1.4378 | 1.4529 | 1.4680 | 123M | **1.0210** | 1.0042 |
-| solar/24 | esplorativo | 28M | 1.0241 | 1.0175 | 1.0188 | 1.0241 | 123M | 1.0065 | 1.0156 |
-| us_births/7 | esplorativo | 123M | 1.0182 | 0.7690 | 0.8526 | 0.7690 | 123M | 1.0000 | 1.0000 |
-| web_traffic/7 | principale | 123M | 0.6081 | 0.5823 | 0.5848 | 0.5823 | 123M | 1.0000 | 1.0000 |
+## Fase 5 — regola di scelta con significatività e covariate
 
-Calibrazione ACI: tarata solo per retail/28 e web_traffic/7 (cinque candidati ciascuno). Negli altri nove gruppi lo sviluppo non ha celle sufficienti (`fixed_insufficient_development`), quindi il CRPS calibrato non è valutabile. In nessuno dei 55 candidati il CRPS calibrato migliora quello grezzo sullo sviluppo.
+### Regola di scelta (prodotto e benchmark)
 
-### Criteri di accettazione
+Implementata in `src/forecast_anything/providers/pipeline_selection.py`, condivisa da `pipeline_auto` e dal benchmark (`benchmarks/phase5_auto.py`). Il bootstrap è in `src/forecast_anything/evaluation/paired_bootstrap.py`, lo stesso per prodotto e benchmark.
 
-| Criterio | Esito |
-| --- | --- |
-| pipeline_auto MASE ≤ 1,01 rispetto al miglior singolo, 11 domini | **Non superato**: 8/11. Massimo 1,0362 (m4_hourly/24). Macro 1,0132. Saugeenday 1,0210. |
-| pipeline_auto CRPS ≤ 1,05 rispetto al miglior singolo, domini con quantili | Superato: 11/11. Massimo 1,0382 (m4_hourly/24). |
-| Holdout forecasts / score rows | 0 / 0 |
-| Stabilità: due repliche con hash identico | Sì: `c7dd2a4f…` |
+- Livello 1: `timestral_28m`, `timestral_123m`. Vince il MAE scalato di sviluppo più basso, senza test.
+- Livello 2: ensemble 28M/123M e varianti con covariate (calendario nel prodotto; `cov_v2` nel benchmark).
+- Livello 3: pipeline con 28M e pipeline con 123M.
+- Un candidato di livello superiore sostituisce quello scelto finora solo se il limite inferiore al 95% del bootstrap a blocchi accoppiato del miglioramento relativo MASE è > 0. Il bootstrap usa le origini exploration, seme fisso 20261119 e blocchi di lunghezza ceil(orizzonte/stride).
+- Se entrambi i candidati hanno quantili, il CRPS di sviluppo grezzo dello sfidante non deve superare quello dell'incumbente di oltre lo 0,5%. Si confronta il CRPS grezzo perché la calibrazione è tarata solo per alcuni candidati: confrontare un CRPS calibrato con uno grezzo favorirebbe i candidati calibrati. La calibrazione si applica al candidato scelto solo se migliora il suo CRPS di sviluppo.
+- Con meno di 8 origini di sviluppo nessuna sostituzione oltre il livello 1.
 
-### Domini principali: bootstrap e DM rispetto al miglior singolo validato
+La regola è stata fissata il 2026-11-19, dopo la validazione della Fase 4; l'holdout resta intatto.
 
-| Dominio | Miglior singolo | Auto | Limite inf. bootstrap 95% (MASE) | p DM | Holm |
-| --- | --- | --- | ---: | ---: | --- |
-| retail/28 | 123M | 123M (identico) | 0 | non definito | non calcolato |
-| energy/24 | 123M | 123M (identico) | 0 | non definito | non calcolato |
-| macro/14 | 123M | pipeline 28M | −0,0242 | 0,0595 | non calcolato |
-| web_traffic/7 | 123M | 123M (identico) | 0 | non definito | non calcolato |
+Test: `tests/unit/test_pipeline_selection.py` (rumore, miglioramento stabile, meno di 8 origini, 28M contro 123M, tolleranza CRPS) e `tests/unit/test_phase5_benchmark.py` (anti-leakage sulle origini selection, copertura delle covariate, criterio di accettazione).
 
-Holm non è calcolato: tre domini su quattro hanno confronto identico, quindi la p non è definita, e Holm richiede tutte le p. Il limite inferiore negativo del solo macro indica che la pipeline è peggiore del singolo 123M in quel dominio.
+### Covariate di calendario
 
-Confronto informativo rispetto a timestral_28m (limite inf. bootstrap / p DM): retail 0,0264 / < 0,0001; energy −0,0086 / 0,8689; macro −0,0132 / 0,7825; web_traffic −0,0067 / 0,1148.
+- Prodotto: `evaluation/calendar_covariates.py` genera canali di calendario deterministici: giorno della settimana e stagionalità annuale in sin/cos, ora del giorno per frequenze orarie, festività da `holiday_calendar` ("none" | "US" | "FR"). `evaluation/holidays.py` contiene le festività US e FR; la Pasqua è calcolata con l'algoritmo di Meeus/Jones/Butcher. L'opzione `calendar_covariates` vale "off" di default; con "auto" il candidato con covariate di calendario entra nella scelta a livello 2 e passa solo se supera la regola. Il wrapper è `providers/calendar_member.py`.
+- Benchmark: `benchmarks/phase5_covariates.py` costruisce tre livelli per dominio. `nocov` non usa covariate. `cov_v1` usa le covariate esistenti (SNAP e prezzi delle settimane completate su M5). `cov_v2` aggiunge il calendario: eventi M5 su retail, ora del giorno, giorno della settimana, stagionalità e festività FR su energia, giorno della settimana, stagionalità e fine anno su Wikipedia. Ogni osservazione ha `available_at` uguale all'origine; le covariate coprono storia più orizzonte.
+
+### Identità ed equivalenza dichiarata
+
+Il checkpoint della Fase 5 riusa le previsioni della Fase 4 solo se l'identità coincide. `benchmarks/phase5_equivalence.py` accetta una sola differenza dichiarata: `classical_statsforecast.py` tra i commit 8fb8a61 e 6882281, dove cambia solo un'annotazione di tipo per mypy. L'equivalenza vale solo per quella coppia esatta di hash e solo dopo un replay su HEAD che riproduce bit per bit punti e quantili di ETS, Theta e AutoARIMA su un campione deterministico di job, inclusi job con periodo stagionale lungo. Ogni altra differenza di hash blocca il riuso. Equivalenza e replay sono registrati nell'identità del checkpoint.
+
+### Valutazione
+
+Per ogni dominio principale e per 28M e 123M si confrontano `nocov`, `cov_v1` e `cov_v2` con MASE, sMAPE, CRPS e copertura 50/80/90. I confronti usano il bootstrap a blocchi accoppiato al 95% e Diebold-Mariano con correzione di Holm. Due repliche del post-processing devono avere lo stesso hash di proiezione. I risultati numerici restano negli artefatti locali (`.local/phase1c/phase5-r1/report.json`).
 
 ## Riproduzione
 

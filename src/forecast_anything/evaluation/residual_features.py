@@ -6,6 +6,8 @@ from math import cos, fsum, isfinite, pi, sin, sqrt
 from statistics import fmean
 
 from ..contracts import Observation, Snapshot
+from .calendar_covariates import weekday_annual_components
+from .holidays import HOLIDAY_CALENDARS, is_holiday
 from .residual_correction import FeatureVector, Residual, residual_features
 
 
@@ -58,42 +60,18 @@ def seasonal_naive_scale(
     return scale if isfinite(scale) and scale > 0 else 1.0
 
 
-def _nth_weekday(year: int, month: int, weekday: int, occurrence: int) -> int:
-    first = datetime(year, month, 1).weekday()
-    return 1 + (weekday - first) % 7 + 7 * (occurrence - 1)
-
-
-def _is_us_holiday(day: datetime) -> bool:
-    date = day.date()
-    fixed = {(1, 1), (7, 4), (11, 11), (12, 25)}
-    if (date.month, date.day) in fixed:
-        return True
-    if date.month == 1 and date.day == _nth_weekday(date.year, 1, 0, 3):
-        return True
-    if date.month == 2 and date.day == _nth_weekday(date.year, 2, 0, 3):
-        return True
-    if date.month == 5:
-        last_monday = 31 - datetime(date.year, 5, 31).weekday() % 7
-        if date.day == last_monday:
-            return True
-    if date.month == 9 and date.day == _nth_weekday(date.year, 9, 0, 1):
-        return True
-    return date.month == 11 and date.day == _nth_weekday(date.year, 11, 3, 4)
-
-
 def _calendar_features(target: datetime, holiday_calendar: str) -> tuple[float, ...]:
-    weekday = target.weekday()
-    year_day = target.timetuple().tm_yday - 1
+    week_sin, week_cos, year_sin, year_cos = weekday_annual_components(target)
     month = target.month - 1
     return (
-        sin(2 * pi * weekday / 7),
-        cos(2 * pi * weekday / 7),
-        sin(2 * pi * year_day / 365.25),
-        cos(2 * pi * year_day / 365.25),
+        week_sin,
+        week_cos,
+        year_sin,
+        year_cos,
         sin(2 * pi * month / 12),
         cos(2 * pi * month / 12),
-        float(weekday >= 5),
-        float(holiday_calendar == "US" and _is_us_holiday(target)),
+        float(target.weekday() >= 5),
+        float(is_holiday(target, holiday_calendar)),
     )
 
 
@@ -216,7 +194,7 @@ def build_residual_feature_grid(
         raise ValueError("series scale must be finite and positive")
     if type(horizon) is not int or horizon <= 0:
         raise ValueError("horizon must be a positive integer")
-    if holiday_calendar not in {"none", "US"}:
+    if holiday_calendar not in HOLIDAY_CALENDARS:
         raise ValueError("unsupported holiday calendar")
     history_values = _history_features(
         history,
