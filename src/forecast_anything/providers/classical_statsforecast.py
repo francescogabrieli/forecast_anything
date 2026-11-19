@@ -1,6 +1,7 @@
 """Lazy StatsForecast adapters for seasonal classical provider contracts."""
 
 import warnings
+from typing import Any
 
 import numpy as np
 
@@ -50,6 +51,8 @@ def _autoarima(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
     from statsforecast.models import AutoARIMA
 
     long_season = period > 24
+    # The statsforecast stub says bool, but the runtime takes an int window.
+    truncate: Any = 12 * period if long_season else None
     model = AutoARIMA(
         max_p=3,
         max_q=3,
@@ -63,7 +66,7 @@ def _autoarima(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
         approximation=True,
         method="CSS" if long_season else None,
         seasonal_test="ocsb" if long_season else "seas",
-        truncate=12 * period if long_season else None,  # type: ignore[arg-type]
+        truncate=truncate,
         season_length=period,
     )
     with warnings.catch_warnings():
