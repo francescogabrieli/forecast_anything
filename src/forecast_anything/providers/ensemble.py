@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from typing import cast
 
 import numpy as np
 
@@ -14,11 +15,19 @@ from ..contracts import (
     ForecastRequest,
     ForecastResult,
     Matrix,
+    Representation,
 )
 from ..evaluation.residual_features import seasonal_naive_scale
 from ..temporal import freeze
 from .base import ForecastProvider, frequency_step, observation_grid
-from .ensemble_combine import ENSEMBLE_REVISION, STRATEGIES, combine_forecasts
+from .ensemble_combine import (
+    ENSEMBLE_REVISION,
+    STRATEGIES,
+    combine_forecasts,
+    quantile_lists,
+    require_point,
+)
+from .ensemble_weights import WeightScope
 from .pipeline_backtest import known_future_at
 from .pipeline_options import seasonal_period_for_frequency
 
@@ -87,7 +96,7 @@ class EnsembleProvider:
         member_capabilities = [
             member.capabilities() for member in self.members.values()
         ]
-        representations = {"point"}
+        representations: set[Representation] = {"point"}
         # Runtime capabilities describe representations guaranteed for every
         # selectable member, not merely those that some member might emit.
         if member_capabilities and all(
@@ -152,7 +161,7 @@ class EnsembleProvider:
                 and item.available_at.astimezone(UTC) <= origin
             )
             candidates.append((origin, history, targets))
-        examples = []
+        examples: list[dict] = []
         for origin, history, targets in candidates[-max_origins:]:
             snapshot = freeze(history, origin, ("ensemble rolling-origin calibration",))
             forecasts = {}
@@ -220,17 +229,7 @@ class EnsembleProvider:
                     name: [list(row) for row in point_forecasts[name]] for name in names
                 },
                 "quantiles": {
-                    name: (
-                        {
-                            level: [
-                                list(row) for row in forecasts[name].quantiles[level]
-                            ]
-                            for level in forecasts[name].quantiles
-                        }
-                        if forecasts[name].quantiles is not None
-                        else None
-                    )
-                    for name in names
+                    name: quantile_lists(forecasts[name].quantiles) for name in names
                 },
                 "actual": [
                     [item.value for item in targets[series_id]]
@@ -253,15 +252,8 @@ class EnsembleProvider:
                 weight_scope=weight_scope,
                 series_scales=example["series_scales"],
             )
-            example["combined"] = [list(row) for row in combined.point]
-            example["combined_quantiles"] = (
-                {
-                    level: [list(row) for row in combined.quantiles[level]]
-                    for level in combined.quantiles
-                }
-                if combined.quantiles is not None
-                else None
-            )
+            example["combined"] = [list(row) for row in require_point(combined)]
+            example["combined_quantiles"] = quantile_lists(combined.quantiles)
             examples.append(example)
         return examples
 
@@ -279,6 +271,7 @@ class EnsembleProvider:
             "global",
         }:
             raise DomainError("invalid_ensemble_weight_scope", {})
+        weight_scope = cast(WeightScope, weight_scope)
         raw_names = request.options.get("members", list(self.default_members))
         if (
             not isinstance(raw_names, list)

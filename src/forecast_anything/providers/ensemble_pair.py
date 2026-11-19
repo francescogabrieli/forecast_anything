@@ -13,7 +13,7 @@ from math import isfinite
 import numpy as np
 
 from ..contracts import ForecastResult
-from .ensemble_combine import combine_forecasts
+from .ensemble_combine import combine_forecasts, require_point
 
 PAIR_MEMBERS = ("timestral_28m", "timestral_123m")
 PAIR_PROVIDER_ID = "ensemble_timestral_pair"
@@ -74,17 +74,15 @@ def _combined(example: dict, training: Sequence[dict], strategy: str) -> Forecas
 def _validation_mae(
     strategy: str, training: Sequence[dict], validation: Sequence[dict]
 ) -> float:
-    losses = []
+    losses: list[float] = []
     for example in validation:
-        combined = _combined(example, training, strategy)
+        combined = require_point(_combined(example, training, strategy))
         for series_index, actual_row in enumerate(example["actual"]):
             scale = float(example["series_scales"][series_index])
             if not isfinite(scale) or scale <= 0:
                 continue
             for lead, actual in enumerate(actual_row):
-                losses.append(
-                    abs(float(actual) - combined.point[series_index][lead]) / scale
-                )
+                losses.append(abs(float(actual) - combined[series_index][lead]) / scale)
     return float(np.mean(losses)) if losses else float("inf")
 
 

@@ -10,8 +10,9 @@ import numpy as np
 from ..contracts import ForecastRequest, ForecastResult
 from ..evaluation.conformal import CalibrationCell
 from ..providers.base import frequency_step
-from .ensemble_combine import combine_forecasts
+from .ensemble_combine import combine_forecasts, quantile_lists, require_point
 from .ensemble_pair import PAIR_MEMBERS, pair_forecast
+from .ensemble_weights import WeightScope
 from .pipeline_backtest import _quantile_cell, _series_scales, development_split_index
 from .pipeline_options import PipelineOptions
 
@@ -130,7 +131,7 @@ def recombined_examples(
     names: tuple[str, ...],
     *,
     strategy: str,
-    weight_scope: str,
+    weight_scope: WeightScope,
 ) -> list[dict]:
     """Recompute causal combined outputs for a subset of backtest members."""
     step = frequency_step(request.frequency)
@@ -159,15 +160,8 @@ def recombined_examples(
         result.append(
             {
                 **example,
-                "combined": [list(row) for row in combined.point],
-                "combined_quantiles": (
-                    {
-                        level: [list(row) for row in combined.quantiles[level]]
-                        for level in combined.quantiles
-                    }
-                    if combined.quantiles is not None
-                    else None
-                ),
+                "combined": [list(row) for row in require_point(combined)],
+                "combined_quantiles": quantile_lists(combined.quantiles),
             }
         )
     return result
@@ -177,17 +171,17 @@ def scaled_mae(
     rows: Sequence[DevRow], forecast_of: ForecastOf, boundary: datetime
 ) -> float | None:
     """Mean seasonal-naive-scaled absolute error over cells targeted by the boundary."""
-    losses = []
+    losses: list[float] = []
     for row in rows:
         forecast = forecast_of(row)
+        point = require_point(forecast)
         for series_index, actual_row in enumerate(row["example"]["actual"]):
             scale = float(row["scales"][series_index])
             for lead, actual in enumerate(actual_row):
                 if forecast.timestamps[lead] > boundary:
                     continue
                 losses.append(
-                    abs(float(actual) - float(forecast.point[series_index][lead]))
-                    / scale
+                    abs(float(actual) - float(point[series_index][lead])) / scale
                 )
     return float(np.mean(losses)) if losses else None
 

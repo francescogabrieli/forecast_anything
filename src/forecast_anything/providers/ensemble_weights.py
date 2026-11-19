@@ -8,6 +8,8 @@ from typing import Literal
 import numpy as np
 from numpy.typing import NDArray
 
+WeightScope = Literal["series", "global"]
+
 
 def training_cells(
     examples: Sequence[dict],
@@ -176,7 +178,7 @@ def tune_outlier_k(
         for index, row in enumerate(eligible)
         if str(row.get("origin", index)) in validation_origins
     ]
-    losses = {None: []}
+    losses: dict[float | None, list[float]] = {None: []}
     losses.update({value: [] for value in OUTLIER_K_GRID})
     for example in validation:
         series = tuple(example.get("series_ids", ()))
@@ -382,6 +384,7 @@ def weights_for(
     origin_count = _usable_origins(
         examples, member_names, series_ids, series_index, lead, weight_scope
     )
+    result: tuple[NDArray[np.float64], int, str | None, float]
     if origin_count < MIN_WEIGHT_ORIGINS:
         primary = _primary_member_index(member_names)
         if primary is None:

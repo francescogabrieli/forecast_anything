@@ -31,6 +31,8 @@ class CandidateScore:
 
 
 def _clearly_better(challenger: CandidateScore, incumbent: CandidateScore) -> bool:
+    if challenger.mae is None or incumbent.mae is None:
+        raise TypeError("candidate comparison requires development MAE")
     if challenger.mae >= incumbent.mae * (1.0 - PARITY_TOLERANCE):
         return False
     if challenger.crps is not None and incumbent.crps is not None:

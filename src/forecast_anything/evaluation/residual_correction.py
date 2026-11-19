@@ -295,8 +295,8 @@ def residual_safety_gate(
                 "failed_origin": origin.isoformat(),
                 "required_origins": origin_count,
             }
-        base_origin = []
-        corrected_origin = []
+        base_origin: list[float] = []
+        corrected_origin: list[float] = []
         for row in assessment:
             offsets = estimator.predict(row.features)
             base_origin.extend(

@@ -5,15 +5,30 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from math import isfinite
 from statistics import median
-from typing import Literal
 
 import numpy as np
 
 from ..contracts import ForecastResult, Matrix
-from .ensemble_weights import tune_outlier_k, uniform_weights, weights_for
+from .ensemble_weights import WeightScope, tune_outlier_k, uniform_weights, weights_for
 
 STRATEGIES = ("mean", "median", "error_weighted", "stacking")
 ENSEMBLE_REVISION = "statistical-ensemble-scaled-dev-shrinkage-v3"
+
+
+def require_point(result: ForecastResult) -> Matrix:
+    """Return the point matrix, failing as indexing a missing matrix would."""
+    if result.point is None:
+        raise TypeError("forecast has no point matrix")
+    return result.point
+
+
+def quantile_lists(
+    quantiles: Mapping[str, Matrix] | None,
+) -> dict[str, list[list[float]]] | None:
+    """Copy a quantile mapping into JSON-friendly nested lists."""
+    if quantiles is None:
+        return None
+    return {level: [list(row) for row in quantiles[level]] for level in quantiles}
 
 
 def combine_forecasts(
@@ -21,7 +36,7 @@ def combine_forecasts(
     *,
     strategy: str,
     training_examples: Sequence[dict] = (),
-    weight_scope: Literal["series", "global"] = "series",
+    weight_scope: WeightScope = "series",
     series_scales: Sequence[float] | None = None,
     outlier_k: float | None = None,
     provider_id: str = "ensemble",
@@ -146,14 +161,18 @@ def combine_forecasts(
     ]
     quantiles: dict[str, Matrix] | None = None
     if quantile_members:
-        quantile_matrices = [members[index].quantiles for index in quantile_members]
-        common_levels = set.intersection(
-            *(set(matrix) for matrix in quantile_matrices if matrix is not None)
-        )
+        quantile_matrices = [
+            matrix
+            for index in quantile_members
+            if (matrix := members[index].quantiles) is not None
+        ]
+        common_levels = set.intersection(*(set(matrix) for matrix in quantile_matrices))
         levels = sorted(common_levels, key=float)
-        quantile_rows = {level: [] for level in levels}
+        quantile_rows: dict[str, list[tuple[float, ...]]] = {
+            level: [] for level in levels
+        }
         for series_index, _ in enumerate(reference.series_ids):
-            rows = {level: [] for level in levels}
+            rows: dict[str, list[float]] = {level: [] for level in levels}
             for lead in range(len(reference.timestamps)):
                 point_weights = cell_weights[(series_index, lead)]
                 q_weights = point_weights[quantile_members]
@@ -183,7 +202,7 @@ def combine_forecasts(
                 else:
                     quantile_point = float(point_values @ q_weights)
                 shift = output[series_index][lead] - quantile_point
-                cell = []
+                raw_cell: list[float] = []
                 for level in levels:
                     values = np.asarray(
                         [
@@ -198,8 +217,8 @@ def combine_forecasts(
                         aggregate = median(values)
                     else:
                         aggregate = values @ q_weights
-                    cell.append(float(aggregate + shift))
-                cell = np.maximum.accumulate(cell)
+                    raw_cell.append(float(aggregate + shift))
+                cell = np.maximum.accumulate(raw_cell)
                 for level, value in zip(levels, cell, strict=True):
                     rows[level].append(value)
             for level in levels:

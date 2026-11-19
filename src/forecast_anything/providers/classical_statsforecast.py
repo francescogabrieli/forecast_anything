@@ -63,7 +63,7 @@ def _autoarima(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
         approximation=True,
         method="CSS" if long_season else None,
         seasonal_test="ocsb" if long_season else "seas",
-        truncate=12 * period if long_season else None,
+        truncate=12 * period if long_season else None,  # type: ignore[arg-type]
         season_length=period,
     )
     with warnings.catch_warnings():

@@ -114,7 +114,7 @@ def calibrate_forecast(
     origin = origin.astimezone(UTC)
     grid = QuantileGrid(ANCHORS)
     source_levels = sorted((float(level), level) for level in forecast.quantiles)
-    output = {level: [] for _, level in source_levels}
+    output: dict[str, list] = {level: [] for _, level in source_levels}
     calibrated_cells = 0
     uncalibrated_cells = 0
     for series_index in range(len(forecast.series_ids)):

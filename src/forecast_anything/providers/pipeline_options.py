@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from typing import cast
 
 from ..contracts import DomainError
+from .ensemble_weights import WeightScope
 
 DEFAULT_PIPELINE_MEMBERS = ("timestral_28m", "ets", "theta", "autoarima")
 PIPELINE_OPTION_NAMES = {
@@ -29,7 +31,7 @@ PIPELINE_OPTION_NAMES = {
 class PipelineOptions:
     members: tuple[str, ...]
     strategy: str
-    weight_scope: str
+    weight_scope: WeightScope
     member_options: dict
     auto_select: bool
     residual_correction: bool
@@ -135,7 +137,7 @@ class PipelineOptions:
         return cls(
             members=tuple(members),
             strategy=strategy,
-            weight_scope=weight_scope,
+            weight_scope=cast(WeightScope, weight_scope),
             member_options=member_options,
             auto_select=auto_select,
             residual_correction=residual,

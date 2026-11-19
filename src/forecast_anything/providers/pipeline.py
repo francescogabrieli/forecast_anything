@@ -5,7 +5,13 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from ..contracts import Capabilities, DomainError, ForecastRequest, ForecastResult
+from ..contracts import (
+    Capabilities,
+    DomainError,
+    ForecastRequest,
+    ForecastResult,
+    Representation,
+)
 from ..evaluation.residual_correction import correct_forecast
 from .base import ForecastProvider
 from .ensemble import TIMESTRAL_APPROVALS, EnsembleProvider, combine_forecasts
@@ -36,7 +42,7 @@ class ForecastPipelineProvider:
 
     def capabilities(self) -> Capabilities:
         capabilities = [member.capabilities() for member in self.members.values()]
-        representations = {"point"}
+        representations: set[Representation] = {"point"}
         # Capabilities are a guarantee to the runtime, which validates every
         # declared representation on each run. A mixed member registry can
         # select a point-only member, so quantiles are guaranteed only when

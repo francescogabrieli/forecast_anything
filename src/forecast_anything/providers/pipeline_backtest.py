@@ -57,7 +57,7 @@ def known_future_at(request: ForecastRequest, origin: datetime, targets):
         if observation.event_time.astimezone(UTC) in target_set
         and observation.available_at.astimezone(UTC) <= origin
     )
-    groups = {}
+    groups: dict[str, set[datetime]] = {}
     for observation in selected:
         groups.setdefault(observation.series_id, set()).add(
             observation.event_time.astimezone(UTC)
@@ -103,10 +103,10 @@ def _features_for_origin(
             assumptions=(),
         )
     step = frequency_step(request.frequency)
-    residuals_by_series = {}
+    residuals_by_series: dict[str, list] = {}
     for residual in residuals:
         residuals_by_series.setdefault(residual.series_id, []).append(residual)
-    result = []
+    result: list = []
     for series_id in series_ids:
         result.extend(
             build_residual_feature_grid(
@@ -263,14 +263,14 @@ def build_development_outputs(
         )
         if fit_candidate:
             try:
-                correction = fit_ridge(
+                origin_correction = fit_ridge(
                     training_windows, cutoff=origin, alpha=options.residual_alpha
                 )
             except ValueError:
-                correction = _fallback_correction(len(features[0]))
+                origin_correction = _fallback_correction(len(features[0]))
             corrected = correct_forecast(
                 base,
-                correction,
+                origin_correction,
                 features,
                 tuple(scales_by_series[key] for key in series_ids),
             )
