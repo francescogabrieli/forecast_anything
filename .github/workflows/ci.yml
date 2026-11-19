@@ -30,36 +30,36 @@ jobs:
           version: "0.12.3"
           python-version: ${{ matrix.python-version }}
       - name: Install locked dependencies
-        run: uv sync --locked --extra dev --extra mcp
+        run: uv sync --locked --extra dev --extra mcp --extra statistical
       - name: Check Python file lengths
-        run: uv run --locked --extra dev --extra mcp python scripts/check_python_file_lengths.py
+        run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_python_file_lengths.py
       - name: Lint Python
-        run: uv run --locked --extra dev --extra mcp ruff check src tests scripts
+        run: uv run --locked --extra dev --extra mcp --extra statistical ruff check src tests scripts
       - name: Check Python formatting
-        run: uv run --locked --extra dev --extra mcp ruff format --check src tests scripts
+        run: uv run --locked --extra dev --extra mcp --extra statistical ruff format --check src tests scripts
       - name: Check exported contract drift
-        run: uv run --locked --extra dev --extra mcp python scripts/export_contracts.py contracts/v1 --check
+        run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1 --check
       - name: Check exported console contract drift
-        run: uv run --locked --extra dev --extra mcp python scripts/export_contracts.py apps/console/src/api --check
+        run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api --check
       - name: Check Python types
-        run: uv run --locked --extra dev --extra mcp python scripts/check_types.py
+        run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_types.py
       - name: Check CPU forecast accuracy and frozen splits
         env:
           HF_HUB_OFFLINE: "1"
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: uv run --locked --extra dev --extra mcp pytest -q tests/unit/test_accuracy_gate.py
+        run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q tests/unit/test_accuracy_gate.py
       - name: Run tests with branch coverage
-        run: uv run --locked --extra dev --extra mcp coverage run -m pytest -q
+        run: uv run --locked --extra dev --extra mcp --extra statistical coverage run -m pytest -q
       - name: Publish Python branch coverage
         if: always()
         run: |
           if compgen -G '.coverage.*' > /dev/null; then
-            uv run --locked --extra dev --extra mcp coverage combine
+            uv run --locked --extra dev --extra mcp --extra statistical coverage combine
           fi
           if test -f .coverage; then
             echo "## Python ${{ matrix.python-version }} branch coverage" >> "$GITHUB_STEP_SUMMARY"
-            uv run --locked --extra dev --extra mcp coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+            uv run --locked --extra dev --extra mcp --extra statistical coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Audit locked Python dependencies (informational)
         if: always()
@@ -69,9 +69,9 @@ jobs:
           echo "The pinned Timestral Git revision is reviewed separately. Its PyPI dependencies are included." >> "$GITHUB_STEP_SUMMARY"
           requirements="$RUNNER_TEMP/forecast-audit-requirements.txt"
           report="$RUNNER_TEMP/forecast-audit.md"
-          uv export --locked --group dev --extra mcp --no-emit-project --no-emit-package timestral --no-hashes --output-file "$requirements" --quiet
+          uv export --locked --group dev --extra mcp --extra statistical --no-emit-project --no-emit-package timestral --no-hashes --output-file "$requirements" --quiet
           audit_status=0
-          uv run --locked --extra dev --extra mcp pip-audit --no-deps --disable-pip --progress-spinner off --format markdown --output "$report" --requirement "$requirements" || audit_status=$?
+          uv run --locked --extra dev --extra mcp --extra statistical pip-audit --no-deps --disable-pip --progress-spinner off --format markdown --output "$report" --requirement "$requirements" || audit_status=$?
           if test -s "$report"; then
             cat "$report" >> "$GITHUB_STEP_SUMMARY"
           elif test "$audit_status" -eq 0; then
@@ -86,7 +86,7 @@ jobs:
       - name: Build wheel and source distribution
         run: uv build
       - name: Verify installed artifact outside checkout (model execution separate)
-        run: uv run --locked --extra dev --extra mcp python scripts/check_release.py --dist dist --artifact-only
+        run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_release.py --dist dist --artifact-only
       - name: Report remaining disk space
         if: always()
         run: df -h / "$RUNNER_TEMP"

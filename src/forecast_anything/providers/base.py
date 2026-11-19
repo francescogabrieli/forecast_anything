@@ -20,12 +20,17 @@ class ForecastProvider(Protocol):
 
 
 def frequency_step(frequency: str) -> timedelta:
-    if not re.fullmatch(r"[1-9][0-9]*[hd]", frequency):
+    match = re.fullmatch(r"([1-9][0-9]*)(min|mo|[hdw])", frequency)
+    if match is None:
         raise DomainError("unsupported_frequency", {"frequency": frequency})
+    count, unit = int(match.group(1)), match.group(2)
+    if unit == "mo":
+        # The forecast contract uses a fixed grid; prepared monthly panels use 30 days.
+        unit, count = "days", count * 30
+    else:
+        unit = {"h": "hours", "d": "days", "w": "weeks", "min": "minutes"}[unit]
     try:
-        return timedelta(
-            **{"hours" if frequency[-1] == "h" else "days": int(frequency[:-1])}
-        )
+        return timedelta(**{unit: count})
     except OverflowError as error:
         raise DomainError("unsupported_frequency", {"frequency": frequency}) from error
 

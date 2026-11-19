@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping, Sequence
-from datetime import UTC
-from math import isfinite
-from statistics import median
-from typing import Literal
+from datetime import UTC, datetime
+from typing import cast
 
 import numpy as np
 
@@ -16,232 +15,113 @@ from ..contracts import (
     ForecastRequest,
     ForecastResult,
     Matrix,
+    Representation,
 )
+from ..evaluation.residual_features import seasonal_naive_scale
 from ..temporal import freeze
-from .base import ForecastProvider, observation_grid
+from .base import ForecastProvider, frequency_step, observation_grid
+from .ensemble_combine import (
+    ENSEMBLE_REVISION,
+    STRATEGIES,
+    combine_forecasts,
+    quantile_lists,
+    require_point,
+)
+from .ensemble_weights import WeightScope
+from .pipeline_backtest import known_future_at
+from .pipeline_options import seasonal_period_for_frequency
 
-STRATEGIES = ("mean", "median", "error_weighted", "stacking")
-ENSEMBLE_REVISION = "statistical-ensemble-v1"
+TIMESTRAL_APPROVALS = {
+    "timestral_28m": "FORECAST_ANYTHING_TIMESTRAL_WEIGHTS_APPROVED",
+    "timestral_123m": "FORECAST_ANYTHING_TIMESTRAL_123M_WEIGHTS_APPROVED",
+}
+
 DEFAULT_MAX_TRAINING_ORIGINS = 32
 _OPTION_NAMES = {
     "strategy",
     "members",
     "member_options",
     "max_training_origins",
+    "weight_scope",
 }
 
 
-def _training_cells(examples, member_names, series_ids, series_index, lead):
-    values = []
-    actuals = []
-    for example in examples:
-        if tuple(example.get("series_ids", ())) != series_ids:
-            continue
-        predictions = example.get("predictions", {})
-        actual = example.get("actual", ())
-        try:
-            target = float(actual[series_index][lead])
-            prediction = [
-                float(predictions[name][series_index][lead]) for name in member_names
-            ]
-        except (KeyError, IndexError, TypeError, ValueError):
-            continue
-        if not isfinite(target) or any(not isfinite(value) for value in prediction):
-            continue
-        values.append(prediction)
-        actuals.append(target)
-    return np.asarray(values, dtype=np.float64), np.asarray(actuals, dtype=np.float64)
-
-
-def _inverse_error_weights(predictions, actuals, member_count):
-    if not len(actuals):
-        return np.full(member_count, 1.0 / member_count)
-    errors = np.mean(np.abs(predictions - actuals[:, None]), axis=0)
-    exact = np.flatnonzero(errors == 0)
-    if len(exact):
-        weights = np.zeros(member_count, dtype=np.float64)
-        weights[exact] = 1.0 / len(exact)
-        return weights
-    scale = max(1.0, float(np.median(errors)))
-    inverse = 1.0 / (errors + scale * 1e-12)
-    return inverse / inverse.sum()
-
-
-def _stacking_parameters(predictions, actuals, member_count):
-    if len(actuals) < max(5, member_count + 2):
-        return None
-    center = predictions.mean(axis=0)
-    scale = predictions.std(axis=0)
-    scale[scale < 1e-12] = 1.0
-    normalized = (predictions - center) / scale
-    target_center = actuals.mean()
-    centered_target = actuals - target_center
-    regularized = normalized.T @ normalized + np.eye(member_count) * 1e-8
-    coefficients = np.linalg.solve(regularized, normalized.T @ centered_target)
-    weights = coefficients / scale
-    intercept = float(target_center - center @ weights)
-    return weights, intercept
-
-
-def _weights_for(strategy, examples, member_names, series_ids, series_index, lead):
-    predictions, actuals = _training_cells(
-        examples, member_names, series_ids, series_index, lead
+def _scale_period(request, names, member_options):
+    configured = [
+        member_options[name]["period"]
+        for name in names
+        if "period" in member_options.get(name, {})
+    ]
+    return (
+        max(configured)
+        if configured
+        else seasonal_period_for_frequency(request.frequency)
     )
-    weights = _inverse_error_weights(predictions, actuals, len(member_names))
-    if strategy != "stacking":
-        return weights, 0.0, len(actuals), None
-    fitted = _stacking_parameters(predictions, actuals, len(member_names))
-    if fitted is None:
-        return weights, 0.0, len(actuals), "insufficient_stacking_history"
-    coefficients, intercept = fitted
-    return coefficients, intercept, len(actuals), None
 
 
-def combine_forecasts(
-    forecasts: Mapping[str, ForecastResult],
-    *,
-    strategy: str,
-    training_examples: Sequence[dict] = (),
-    provider_id: str = "ensemble",
-    provider_revision: str = ENSEMBLE_REVISION,
-) -> ForecastResult:
-    """Combine aligned forecasts; calibration records contain prior OOS runs only."""
-    if strategy not in STRATEGIES:
-        raise ValueError("unsupported ensemble strategy")
-    if not forecasts:
-        raise ValueError("ensemble requires at least one member")
-    names = tuple(forecasts)
-    members = tuple(forecasts.values())
-    reference = members[0]
-    point_matrices: list[Matrix] = []
-    for member in members:
-        if member.point is None:
-            raise ValueError("ensemble members must provide point forecasts")
-        point_matrices.append(member.point)
-    reference_point = point_matrices[0]
-    if any(
-        member.series_ids != reference.series_ids
-        or member.timestamps != reference.timestamps
-        or member.units != reference.units
-        or len(point) != len(reference_point)
-        or any(len(row) != len(reference.timestamps) for row in point)
-        for member, point in zip(members, point_matrices, strict=True)
-    ):
-        raise ValueError("ensemble members must share the same target calendar")
-
-    output = []
-    calibration_counts = []
-    fallbacks = set()
-    for series_index, _ in enumerate(reference.series_ids):
-        row = []
-        for lead in range(len(reference.timestamps)):
-            values = np.asarray(
-                [point[series_index][lead] for point in point_matrices],
-                dtype=np.float64,
-            )
-            intercept = 0.0
-            if strategy in {"mean", "median"}:
-                value = float(values.mean() if strategy == "mean" else median(values))
-            else:
-                weights, intercept, count, fallback = _weights_for(
-                    strategy,
-                    training_examples,
-                    names,
-                    reference.series_ids,
-                    series_index,
-                    lead,
-                )
-                calibration_counts.append(count)
-                if fallback:
-                    fallbacks.add(fallback)
-                value = float(values @ weights + intercept)
-            if not isfinite(value):
-                raise ValueError("ensemble produced a non-finite point")
-            row.append(value)
-        output.append(tuple(row))
-
-    quantiles: dict[str, Matrix] | None = None
-    quantile_matrices: list[dict[str, Matrix]] = []
-    if strategy != "stacking":
-        for member in members:
-            if member.quantiles is None:
-                quantile_matrices.clear()
-                break
-            quantile_matrices.append(member.quantiles)
-    if quantile_matrices and len(quantile_matrices) == len(members):
-        common_levels = set.intersection(*(set(matrix) for matrix in quantile_matrices))
-        quantile_output: dict[str, Matrix] = {}
-        for level in sorted(common_levels, key=float):
-            matrix = []
-            for series_index, _ in enumerate(reference.series_ids):
-                row = []
-                for lead in range(len(reference.timestamps)):
-                    quantile_values = [
-                        item[level][series_index][lead] for item in quantile_matrices
-                    ]
-                    if strategy == "mean":
-                        value = float(np.mean(quantile_values))
-                    elif strategy == "median":
-                        value = float(median(quantile_values))
-                    else:
-                        weights, _, _, _ = _weights_for(
-                            strategy,
-                            training_examples,
-                            names,
-                            reference.series_ids,
-                            series_index,
-                            lead,
-                        )
-                        value = float(np.asarray(quantile_values) @ weights)
-                    row.append(value)
-                matrix.append(tuple(row))
-            quantile_output[level] = tuple(matrix)
-        quantiles = quantile_output or None
-
-    assumption = f"ensemble strategy={strategy}; members={','.join(names)}"
-    if strategy in {"error_weighted", "stacking"}:
-        assumption += f"; calibration_origins={max(calibration_counts, default=0)}"
-    if fallbacks:
-        assumption += f"; fallback={','.join(sorted(fallbacks))}"
-    return ForecastResult(
-        provider_id=provider_id,
-        provider_revision=provider_revision,
-        series_ids=reference.series_ids,
-        timestamps=reference.timestamps,
-        units=reference.units,
-        point=tuple(output),
-        quantiles=quantiles,
-        paths=None,
-        sample_group_id=None,
-        assumptions=(*reference.assumptions, assumption),
+def _request_series_scales(request, names, member_options):
+    groups, _ = observation_grid(request.snapshot, request.frequency)
+    origin = request.snapshot.as_of.astimezone(UTC)
+    step = frequency_step(request.frequency)
+    period = _scale_period(request, names, member_options)
+    return tuple(
+        seasonal_naive_scale(
+            request.snapshot.observations,
+            series_id=series_id,
+            origin=origin,
+            step=step,
+            period=period,
+        )
+        for series_id in sorted(groups)
     )
 
 
 class EnsembleProvider:
     """Configurable provider with causal rolling backtests for learned variants."""
 
-    def __init__(self, members: Mapping[str, ForecastProvider]):
+    def __init__(
+        self,
+        members: Mapping[str, ForecastProvider],
+        *,
+        default_members: Sequence[str] | None = None,
+    ):
         if not members:
             raise ValueError("ensemble needs at least one provider")
         self.members = dict(members)
+        self.default_members = tuple(default_members or self.members)
+        if not self.default_members or set(self.default_members) - self.members.keys():
+            raise ValueError("ensemble defaults must identify registered members")
 
     def capabilities(self) -> Capabilities:
         member_capabilities = [
             member.capabilities() for member in self.members.values()
         ]
-        representations: tuple[Literal["point", "marginal_quantiles"], ...] = ("point",)
-        if all(
+        representations: set[Representation] = {"point"}
+        # Runtime capabilities describe representations guaranteed for every
+        # selectable member, not merely those that some member might emit.
+        if member_capabilities and all(
             "marginal_quantiles" in item.representations for item in member_capabilities
         ):
-            representations = ("point", "marginal_quantiles")
+            representations.add("marginal_quantiles")
         return Capabilities(
             provider_id="ensemble",
             provider_revision=ENSEMBLE_REVISION,
-            representations=representations,
-            supports_known_future=False,
+            representations=tuple(sorted(representations)),
+            supports_known_future=any(
+                item.supports_known_future for item in member_capabilities
+            ),
         )
 
-    def _backtest_examples(self, request, names, member_options, max_origins):
+    def _backtest_examples(
+        self,
+        request,
+        names,
+        member_options,
+        max_origins,
+        *,
+        strategy="mean",
+        weight_scope="series",
+    ):
         groups, calendar = observation_grid(request.snapshot, request.frequency)
         target_groups = {name: tuple(groups[name]) for name in sorted(groups)}
         min_history = max(
@@ -251,6 +131,7 @@ class EnsembleProvider:
                 default=1,
             ),
         )
+        scale_period = _scale_period(request, names, member_options)
         candidates = []
         for index in range(min_history - 1, len(calendar) - request.horizon):
             origin = calendar[index]
@@ -280,16 +161,25 @@ class EnsembleProvider:
                 and item.available_at.astimezone(UTC) <= origin
             )
             candidates.append((origin, history, targets))
-        examples = []
+        examples: list[dict] = []
         for origin, history, targets in candidates[-max_origins:]:
             snapshot = freeze(history, origin, ("ensemble rolling-origin calibration",))
             forecasts = {}
+            target_times = tuple(
+                origin + (index + 1) * (calendar[1] - calendar[0])
+                for index in range(request.horizon)
+            )
+            known_future = known_future_at(request, origin, target_times)
             for name in names:
                 member_request = ForecastRequest(
                     snapshot=snapshot,
                     horizon=request.horizon,
                     frequency=request.frequency,
-                    known_future=None,
+                    known_future=(
+                        known_future
+                        if self.members[name].capabilities().supports_known_future
+                        else None
+                    ),
                     options=member_options.get(name, {}),
                 )
                 try:
@@ -312,33 +202,77 @@ class EnsembleProvider:
                 for item in forecasts.values()
             ):
                 continue
-            examples.append(
-                {
-                    "origin": origin.isoformat(),
-                    "series_ids": list(first.series_ids),
-                    "predictions": {
-                        name: [list(row) for row in point_forecasts[name]]
-                        for name in names
-                    },
-                    "actual": [
-                        [item.value for item in targets[series_id]]
-                        for series_id in first.series_ids
-                    ],
-                }
+            available_at = max(
+                item.available_at
+                for target_rows in targets.values()
+                for item in target_rows
             )
+            example = {
+                "origin": origin.isoformat(),
+                "weight_cache_key": (
+                    f"{request.snapshot.snapshot_id}|{origin.isoformat()}|"
+                    f"{','.join(first.series_ids)}"
+                ),
+                "available_at": available_at.isoformat(),
+                "series_ids": list(first.series_ids),
+                "series_scales": [
+                    seasonal_naive_scale(
+                        history,
+                        series_id=series_id,
+                        origin=origin,
+                        step=calendar[1] - calendar[0],
+                        period=scale_period,
+                    )
+                    for series_id in first.series_ids
+                ],
+                "predictions": {
+                    name: [list(row) for row in point_forecasts[name]] for name in names
+                },
+                "quantiles": {
+                    name: quantile_lists(forecasts[name].quantiles) for name in names
+                },
+                "actual": [
+                    [item.value for item in targets[series_id]]
+                    for series_id in first.series_ids
+                ],
+                "actual_available_at": [
+                    [item.available_at.isoformat() for item in targets[series_id]]
+                    for series_id in first.series_ids
+                ],
+            }
+            prior = [
+                item
+                for item in examples
+                if datetime.fromisoformat(item["available_at"]) <= origin
+            ]
+            combined = combine_forecasts(
+                forecasts,
+                strategy=strategy,
+                training_examples=prior,
+                weight_scope=weight_scope,
+                series_scales=example["series_scales"],
+            )
+            example["combined"] = [list(row) for row in require_point(combined)]
+            example["combined_quantiles"] = quantile_lists(combined.quantiles)
+            examples.append(example)
         return examples
 
     def forecast(self, request: ForecastRequest) -> ForecastResult:
         request = ForecastRequest.model_validate(request.model_dump())
-        if request.known_future is not None:
-            raise DomainError("unsupported_known_future", {})
         unsupported = set(request.options) - _OPTION_NAMES
         if unsupported:
             raise DomainError("unsupported_options", {"options": sorted(unsupported)})
         strategy = request.options.get("strategy", "mean")
         if strategy not in STRATEGIES:
             raise DomainError("invalid_ensemble_strategy", {})
-        raw_names = request.options.get("members", list(self.members))
+        weight_scope = request.options.get("weight_scope", "series")
+        if not isinstance(weight_scope, str) or weight_scope not in {
+            "series",
+            "global",
+        }:
+            raise DomainError("invalid_ensemble_weight_scope", {})
+        weight_scope = cast(WeightScope, weight_scope)
+        raw_names = request.options.get("members", list(self.default_members))
         if (
             not isinstance(raw_names, list)
             or not raw_names
@@ -348,6 +282,13 @@ class EnsembleProvider:
         ):
             raise DomainError("invalid_ensemble_members", {})
         names = tuple(raw_names)
+        for name in names:
+            approval = TIMESTRAL_APPROVALS.get(name)
+            if approval and os.environ.get(approval) != "1":
+                raise DomainError(
+                    "timestral_weights_not_approved",
+                    {"provider_id": name, "required_environment_variable": approval},
+                )
         member_options = request.options.get("member_options", {})
         if not isinstance(member_options, dict) or set(member_options) - set(names):
             raise DomainError("invalid_ensemble_member_options", {})
@@ -355,23 +296,39 @@ class EnsembleProvider:
             raise DomainError("invalid_ensemble_member_options", {})
         component_forecasts = {
             name: self.members[name].forecast(
-                request.model_copy(update={"options": member_options.get(name, {})})
+                request.model_copy(
+                    update={
+                        "options": member_options.get(name, {}),
+                        "known_future": (
+                            request.known_future
+                            if self.members[name].capabilities().supports_known_future
+                            else None
+                        ),
+                    }
+                )
             )
             for name in names
         }
-        examples = ()
-        if strategy in {"error_weighted", "stacking"}:
-            limit = request.options.get(
-                "max_training_origins", DEFAULT_MAX_TRAINING_ORIGINS
-            )
-            if type(limit) is not int or not 1 <= limit <= DEFAULT_MAX_TRAINING_ORIGINS:
-                raise DomainError("invalid_ensemble_calibration_limit", {})
-            examples = self._backtest_examples(request, names, member_options, limit)
+        limit = request.options.get(
+            "max_training_origins", DEFAULT_MAX_TRAINING_ORIGINS
+        )
+        if type(limit) is not int or not 1 <= limit <= DEFAULT_MAX_TRAINING_ORIGINS:
+            raise DomainError("invalid_ensemble_calibration_limit", {})
+        examples = self._backtest_examples(
+            request,
+            names,
+            member_options,
+            limit,
+            strategy=strategy,
+            weight_scope=weight_scope,
+        )
         try:
             result = combine_forecasts(
                 component_forecasts,
                 strategy=strategy,
                 training_examples=examples,
+                weight_scope=weight_scope,
+                series_scales=_request_series_scales(request, names, member_options),
             )
         except (TypeError, ValueError, KeyError, np.linalg.LinAlgError) as error:
             raise DomainError("invalid_ensemble_training_data", {}) from error

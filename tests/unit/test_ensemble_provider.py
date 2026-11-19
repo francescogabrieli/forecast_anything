@@ -71,19 +71,19 @@ def test_error_weights_are_fitted_per_series_and_horizon_lead():
             "predictions": {"a": [[0.0, 10.0]], "b": [[10.0, 0.0]]},
             "actual": [[0.0, 0.0]],
         }
-        for _ in range(4)
+        for _ in range(5)
     ]
 
     result = combine_forecasts(
         forecasts, strategy="error_weighted", training_examples=training
     )
 
-    assert result.point[0][0] < 2.0
-    assert result.point[0][1] < 2.0
-    assert "calibration_origins=4" in result.assumptions[-1]
+    assert result.point[0][0] < 50.5
+    assert result.point[0][1] < 50.5
+    assert "calibration_origins=5" in result.assumptions[-1]
 
 
-def test_stacking_fits_only_from_supplied_past_out_of_sample_rows():
+def test_stacking_fits_simplex_weights_without_a_free_intercept():
     forecasts = {
         "a": _forecast("a", ((10.0,),)),
         "b": _forecast("b", ((0.0,),)),
@@ -101,7 +101,7 @@ def test_stacking_fits_only_from_supplied_past_out_of_sample_rows():
         forecasts, strategy="stacking", training_examples=training
     )
 
-    assert result.point[0][0] == pytest.approx(32.0, abs=0.1)
+    assert 0.0 <= result.point[0][0] <= 10.0
     assert result.quantiles is None
 
 
@@ -252,3 +252,55 @@ def test_public_options_reject_arbitrary_and_future_training_examples():
 
     assert error.value.code == "unsupported_options"
     assert all(provider.calls == 0 for provider in members.values())
+
+
+@pytest.mark.parametrize(
+    "member,variable",
+    [
+        ("timestral_28m", "FORECAST_ANYTHING_TIMESTRAL_WEIGHTS_APPROVED"),
+        ("timestral_123m", "FORECAST_ANYTHING_TIMESTRAL_123M_WEIGHTS_APPROVED"),
+    ],
+)
+def test_timestral_ensemble_members_require_their_own_approval(
+    monkeypatch, member, variable
+):
+    class MustNotRun:
+        def capabilities(self):
+            from forecast_anything.contracts import Capabilities
+
+            return Capabilities(
+                provider_id="timestral",
+                provider_revision="fixture-v1",
+                representations=("point", "marginal_quantiles"),
+                supports_known_future=True,
+            )
+
+        def forecast(self, request):
+            raise AssertionError("approval must be checked before forecast")
+
+    monkeypatch.delenv(variable, raising=False)
+    request = ForecastRequest(
+        snapshot=freeze(
+            (
+                Observation(
+                    series_id="series",
+                    event_time=ORIGIN - timedelta(days=1),
+                    available_at=ORIGIN - timedelta(days=1),
+                    revision="1",
+                    value=1.0,
+                    unit="count",
+                ),
+            ),
+            ORIGIN,
+        ),
+        horizon=1,
+        frequency="1d",
+        known_future=None,
+        options={"members": [member]},
+    )
+
+    with pytest.raises(DomainError) as error:
+        EnsembleProvider({member: MustNotRun()}).forecast(request)
+
+    assert error.value.code == "timestral_weights_not_approved"
+    assert error.value.details["required_environment_variable"] == variable

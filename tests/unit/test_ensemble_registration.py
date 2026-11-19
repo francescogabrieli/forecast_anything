@@ -11,4 +11,5 @@ def test_statistical_ensemble_is_registered_without_loading_foundation_weights(
     ensemble = providers["ensemble"]
     assert ensemble.capabilities().provider_id == "ensemble"
     assert ensemble.capabilities().representations == ("point",)
+    assert "pipeline" in providers
     assert providers["timestral"]._forecaster is None

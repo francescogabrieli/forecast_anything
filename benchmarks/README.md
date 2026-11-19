@@ -174,3 +174,59 @@ measurements describe a local sample and a custom protocol. Two reserved
 datasets contain one series each. The experiment used public series and
 did not independently establish their absence from checkpoint pretraining.
 The product keeps the 28M as default and offers the 123M as an explicit choice.
+
+## Phase 1c — Seasonal multi-series pipeline
+
+The `phase1c` manifest includes the M5 hierarchy, 200 deterministic M4 Daily
+IDs, energy, Wikipedia, and all seven GIFT-Eval files at the revision and
+SHA-256 pins in `compare_timestral.py`. Download the pinned Arrow inputs and
+freeze the new split before preparing scored values or running any provider.
+These commands assume the worktree is `.local/worktrees/codex-accuracy-pipeline`
+and shared source data is in the repository's `.local/data/`.
+The energy development stride is four weeks to limit seasonal AutoARIMA fit
+cost; the selection stride remains one day. The frozen split has 85 scorable
+energy origins, 52 each for M5 and Wikipedia, and 12 for each M4 Daily series.
+These counts are checked before model providers load.
+
+```sh
+uv run --locked --extra dev --extra mcp --extra statistical python -m benchmarks.fetch_gift_eval --output ../../gift-eval
+uv run --locked --extra dev --extra mcp --extra statistical python -m benchmarks.phase1b_prepare --manifest benchmarks/phase1c-manifest.yaml --source-directory ../../data --output .local/phase1c/calendar --calendar-only
+uv run --locked --extra dev --extra mcp --extra statistical python -m benchmarks.phase1b_splits --manifest benchmarks/phase1c-manifest.yaml --prepared .local/phase1c/calendar --output benchmarks/splits/phase1c.json
+uv run --locked --extra dev --extra mcp --extra statistical python -m benchmarks.phase1b_prepare --manifest benchmarks/phase1c-manifest.yaml --source-directory ../../data --output .local/phase1c/data --split-file benchmarks/splits/phase1c.json
+```
+
+Run the paired ablation twice with cached local Timestral weights:
+
+```sh
+FORECAST_ANYTHING_TIMESTRAL_WEIGHTS_APPROVED=1 FORECAST_ANYTHING_TIMESTRAL_123M_WEIGHTS_APPROVED=1 uv run --locked --extra dev --extra mcp --extra statistical python -m benchmarks.pipeline_ablation --manifest benchmarks/phase1c-manifest.yaml --prepared .local/phase1c/data --source-directory ../../data --split-file benchmarks/splits/phase1c.json --output .local/phase1c
+```
+
+`StatsForecast==2.1.1` (Apache-2.0) supplies seasonal AutoETS, standard Theta,
+and AutoARIMA through the optional `statistical` extra. AutoARIMA uses AICc with
+CSS approximation during its seasonal search. For declared seasonal periods
+above 24, model selection is limited to the latest 12 seasonal cycles, considers
+up to 20 candidates, uses OCSB to select seasonal differencing, and fits with
+CSS; smaller periods retain StatsForecast's default seasonal test and MLE refit.
+This keeps long seasonal histories such as 10-minute weather data tractable
+while preserving automatic AICc seasonal order selection.
+Theta uses StatsForecast's
+standard model and enables classical additive deseasonalization only when the
+seasonality-strength test passes; this keeps the intended Theta method without
+searching additional optimized variants. The numerical and JIT dependency stack
+stays optional to keep routine core installs small. The frozen split records calendar
+hashes, origin assignments, target boundaries, and the historical-target
+archive hash. Its preflight requires at least 50 complete scorable validation
+origins per energy, M5, and Wikipedia series and at least 12 per M4 Daily
+series. The runner accepts only `exploration` and `selection`, reports zero
+holdout forecasts and scores, and writes outputs only below `.local/phase1c/`.
+The ablation compares seasonal-naive, each seasonal statistical provider,
+Timestral 28M and 123M, statistical and Timestral ensembles, residual-corrected
+outputs, and development-tuned ACI outputs. Reports include domain/horizon
+MASE, sMAPE, pinball, WQL, CRPS, 50/80/90% coverage, paired series-and-origin
+block bootstrap intervals, overlap-adjusted DM tests with Holm correction,
+latency, peak process memory, and the deterministic two-run stability check.
+Completed origins are checkpointed under each `.local/phase1c/run-*/` directory;
+rerunning the command resumes only when the split, prepared-data hashes, provider
+revisions, dependency lock, and benchmark source hashes still match.
+
+Results for the frozen `phase1c` split are recorded in [pipeline.md](pipeline.md).

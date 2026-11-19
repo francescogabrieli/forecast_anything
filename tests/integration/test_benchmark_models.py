@@ -21,6 +21,7 @@ def read_csv(path):
 
 
 def test_classical_reference_models_are_scored_and_compared(tmp_path):
+    pytest.importorskip("statsforecast")
     specification = json.loads(MANIFEST.read_text())
     for config in specification["datasets"].values():
         config["source"]["path"] = str(
