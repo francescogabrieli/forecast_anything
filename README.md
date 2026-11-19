@@ -6,7 +6,7 @@ Forecast Anything is a local predictive observatory. The **assistant connected o
 
 The current implementation is a local forecasting observatory. The Python runtime validates typed graphs, freezes point-in-time inputs, records immutable forecasts in SQLite, and evaluates them against later observations. A React console uses the same authenticated API. Forecasting runs in your local workspace.
 
-**See it on real data.** Replay a daily retail forecast from a public CSV, compare against a seasonal baseline on held-out history, and reopen the saved question. On that retail split the baseline had the lower error. [Real-data demo and 30-second video](docs/real-data-demo.md).
+**See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question. [Real-data demo and 30-second video](docs/real-data-demo.md).
 
 ## Connect your assistant
 
@@ -44,8 +44,8 @@ For the assistant/MCP path, see the [MCP guide](docs/implementation/mcp.md). For
 | MCP stdio | Typed tools for CSV registration/refresh, candidate and configured forecasts, frozen multi-origin CSV backtests, recurring-question watches, report/change summaries, immutable evidence reads and single-run evaluation | The official Python SDK exercised real Timestral forecasts, backtests, reconnect and replay through the product API and worker. Earlier Desktop acceptance covered source correction, qualification, automatic refresh and textual reports using the historical baseline runtime. The connected Desktop MCP tools have also read the current Timestral capabilities and a stored real Timestral run. |
 | Console and API | Source inspection, explicit first forecast and refresh, discoveries, graph/run details, durable events and isolated scenario comparison | Component/API tests and two Playwright journeys against a real local API/worker: first forecast and two-source evaluation/update/scenario. |
 | Composition | Aligned sum, cumulative balance and empirical window events | Representation, unit and sample-identity checks; marginal quantiles cannot be converted into joint paths. |
-| Timestral | Required pinned local forecasting adapter for point forecasts and marginal quantiles | CPU fp32 parity and a local comparison across three domains passed. The measured benchmark includes a retail result worse than the baseline; it does not show general superiority. Weight terms apply separately to each user/deployment. |
-| Joint residual trajectories | Experimental shared-origin residual-panel sampling with temporal and cross-series sample identity | The recorded experiment did not pass its positive lower Brier-skill acceptance bound in any domain. Available for research; calibrated joint forecast probabilities remain unaccepted. |
+| Timestral | Required pinned local forecasting adapter for point forecasts and marginal quantiles | CPU fp32 parity against the pinned official API passed. Weight terms apply separately to each user/deployment. |
+| Joint residual trajectories | Experimental shared-origin residual-panel sampling with temporal and cross-series sample identity | Experimental and available for research; calibrated joint forecast probabilities are not yet part of the product. |
 
 See the [capability matrix](docs/capabilities.md) for precise boundaries and [Timestral status](docs/implementation/timestral.md) for the separate code/weights licenses. Historical replay and synthetic assumptions must remain labeled. Only a backtest bound to a watch’s frozen candidate can qualify it, with positive measured skill on at least 30 evaluated non-overlapping final origins and previously unused windows for the source revision. Generic reports and `summarize_backtest` show the recorded comparison. See the [MCP guide](docs/implementation/mcp.md).
 

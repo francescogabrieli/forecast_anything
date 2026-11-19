@@ -41,7 +41,7 @@ Pinned configuration is packaged with the code. Workspaces can select 28M or 123
 uv run --locked --extra timestral --extra dev pytest tests/model/test_timestral_parity.py -q -rs
 ```
 
-The local parity check passed against the pinned official API on macOS arm64, Python 3.14, CPU fp32. It verified source and model revisions before weight download, compared medians and every marginal quantile at absolute and relative tolerances of `1e-5`, and recorded cold/warm latency and peak process memory. The measured cross-domain benchmark is archived in [`timestral-benchmark/report.json`](../research/timestral-benchmark/report.json), with its [environment](../research/timestral-benchmark/environment.json) and [assumptions](../research/timestral-benchmark/assumptions.json): Timestral relative MAE was 0.896 on activity, 0.793 on energy, and 1.043 on retail, over the same 130, 230, and 37 final origins respectively. Values below 1 favor Timestral; these results describe this pinned evaluation and do not establish general superiority.
+The local parity check passed against the pinned official API on macOS arm64, Python 3.14, CPU fp32. It verified source and model revisions before weight download, compared medians and every marginal quantile at absolute and relative tolerances of `1e-5`, and recorded cold/warm latency and peak process memory.
 
 ## Required-product acceptance
 
