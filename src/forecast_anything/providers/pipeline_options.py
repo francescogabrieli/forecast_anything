@@ -13,8 +13,10 @@ PIPELINE_OPTION_NAMES = {
     "strategy",
     "weight_scope",
     "member_options",
+    "auto_select",
     "residual_correction",
     "residual_alpha",
+    "seasonal_period",
     "calibration",
     "aci_gamma",
     "max_training_origins",
@@ -29,8 +31,10 @@ class PipelineOptions:
     strategy: str
     weight_scope: str
     member_options: dict
+    auto_select: bool
     residual_correction: bool
     residual_alpha: float
+    seasonal_period: int | None
     calibration: str
     aci_gamma: float
     max_training_origins: int
@@ -78,7 +82,10 @@ class PipelineOptions:
             raise DomainError("invalid_pipeline_member_options", {})
         if any(not isinstance(value, dict) for value in member_options.values()):
             raise DomainError("invalid_pipeline_member_options", {})
-        residual = values.get("residual_correction", True)
+        auto_select = values.get("auto_select", True)
+        if type(auto_select) is not bool:
+            raise DomainError("invalid_pipeline_auto_select", {})
+        residual = values.get("residual_correction", False)
         if type(residual) is not bool:
             raise DomainError("invalid_pipeline_residual_correction", {})
         residual_alpha = values.get("residual_alpha", 0.1)
@@ -89,6 +96,11 @@ class PipelineOptions:
             or residual_alpha <= 0
         ):
             raise DomainError("invalid_pipeline_residual_alpha", {})
+        seasonal_period = values.get("seasonal_period")
+        if seasonal_period is not None and (
+            type(seasonal_period) is not int or not 1 <= seasonal_period <= 100_000
+        ):
+            raise DomainError("invalid_pipeline_seasonal_period", {})
         calibration = values.get("calibration", "aci")
         if not isinstance(calibration, str) or calibration not in {
             "aci",
@@ -125,11 +137,33 @@ class PipelineOptions:
             strategy=strategy,
             weight_scope=weight_scope,
             member_options=member_options,
+            auto_select=auto_select,
             residual_correction=residual,
             residual_alpha=float(residual_alpha),
+            seasonal_period=seasonal_period,
             calibration=calibration,
             aci_gamma=float(gamma),
             max_training_origins=origins,
             covariate_ids=tuple(covariates),
             holiday_calendar=holiday_calendar,
         )
+
+
+def seasonal_period_for_frequency(frequency: str, declared: int | None = None) -> int:
+    """Resolve a caller override or the canonical hourly/daily/weekly/monthly cycle."""
+    if declared is not None:
+        if type(declared) is not int or declared < 1:
+            raise ValueError("seasonal period must be a positive integer")
+        return declared
+    periods = {"h": 24, "d": 7, "w": 52, "mo": 12}
+    for suffix in ("mo", "h", "d", "w"):
+        if frequency.endswith(suffix):
+            try:
+                multiple = int(frequency[: -len(suffix)])
+            except ValueError:
+                break
+            if multiple == 1:
+                return periods[suffix]
+            if suffix == "h" and multiple == 24:
+                return 7
+    raise ValueError(f"cannot infer a seasonal period from {frequency!r}")

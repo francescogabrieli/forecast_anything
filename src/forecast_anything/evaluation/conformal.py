@@ -27,6 +27,7 @@ class CalibrationCell:
     available_at: datetime
     quantiles: np.ndarray
     actual: float
+    scale: float = 1.0
 
     def __post_init__(self) -> None:
         _aware(self.origin, self.target, self.available_at)
@@ -34,7 +35,7 @@ class CalibrationCell:
             raise ValueError("holdout cannot enter calibration")
         if not self.origin < self.target <= self.available_at:
             raise ValueError("invalid outcome chronology")
-        if not isfinite(self.actual):
+        if not isfinite(self.actual) or not isfinite(self.scale) or self.scale <= 0:
             raise ValueError("calibration outcome must be finite")
 
 
@@ -95,6 +96,10 @@ class QuantileGrid:
             shifted[start + 1 : end] = np.maximum.accumulate(
                 np.clip(shifted[start + 1 : end], shifted[start], shifted[end])
             )
+        shifted[: self.median + 1] = np.minimum.accumulate(
+            shifted[: self.median + 1][::-1]
+        )[::-1]
+        shifted[self.median :] = np.maximum.accumulate(shifted[self.median :])
         return shifted
 
 
@@ -158,9 +163,13 @@ class AdaptiveCQR:
         return prediction
 
     def enqueue(self, cell: CalibrationCell, issued: np.ndarray) -> None:
-        """Queue a validation cell's feedback against the actual issued interval."""
-        if cell.split != "selection" or cell.origin != self.last_origin or self._queued:
-            raise ValueError("feedback must match one newly issued validation cell")
+        """Queue development/validation feedback; reserved holdout is rejected."""
+        if (
+            cell.split not in ("exploration", "selection")
+            or cell.origin != self.last_origin
+            or self._queued
+        ):
+            raise ValueError("feedback must match one newly issued scorable cell")
         self.grid.validate(issued)
         heappush(
             self._pending, (cell.available_at, cell.origin, cell.actual, issued.copy())

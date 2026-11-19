@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "historical_targets_file": "splits/historical_targets.json",
+  "description": "Multi-series validation split built from M5 train-validation sales, M4 Daily training IDs, existing energy and Wikipedia observations, and available GIFT-Eval development files only.",
+  "datasets": {
+    "m5_hierarchy": {
+      "domain": "retail",
+      "recipe": "m5_hierarchy",
+      "source": {
+        "directory": "m5",
+        "calendar_sha256": "568d0fe5f41790142379698732908e4e57432c1c6396f3f59fb880a9c2b54231",
+        "sales_train_validation_sha256": "a4bb02b2f900543fdc78f5b4b4dc32eb606ae78bbb98baf088a976aa7f8c1d07",
+        "sell_prices_sha256": "5c7cf045b1abbdc8d5007809c40b3682c5216075937f93e2cef01caddc4a30d9"
+      },
+      "frequency": "1d",
+      "unit": "items",
+      "period": 7,
+      "horizon": 28,
+      "origin_stride": 28,
+      "min_history": 56,
+      "split_bounds": {
+        "exploration_start": "2012-01-01T00:00:00Z",
+        "exploration_end": "2013-01-01T00:00:00Z",
+        "selection_start": "2013-01-02T00:00:00Z",
+        "selection_end": "2014-01-01T00:00:00Z",
+        "final_start": "2014-02-01T00:00:00Z",
+        "final_end": "2016-04-25T00:00:00Z"
+      },
+      "selection_rule": "Aggregate total, three states, ten stores, three categories, seven departments, and all present state-by-category groups from sales_train_validation.csv only."
+    },
+    "m4_daily": {
+      "domain": "macro",
+      "recipe": "m4_daily_training",
+      "source": {
+        "info_path": "raw/dfb398a6c891f349.download",
+        "info_sha256": "26a75cc9b9f65e351b39b0bdbb7e3464ac837df0baf541ab55abdd2ba1a14c88",
+        "train_path": "raw/ec9c1fdbf62be1cd.download",
+        "train_sha256": "78e94591c60c06309f1e544fd7b2ccba28f3616b01913dd336a1d1d98483a1ec"
+      },
+      "frequency": "1d",
+      "unit": "value",
+      "period": 7,
+      "horizon": 14,
+      "origin_stride": 28,
+      "min_history": 56,
+      "selected_series_count": 200,
+      "tail_origin_counts": {
+        "exploration": 12,
+        "selection": 4,
+        "final": 2
+      },
+      "selection_rule": "Sort M4 Daily IDs lexicographically and select the first 200 before reading any values; read Daily-train.csv only."
+    },
+    "energy_active": {
+      "domain": "energy",
+      "recipe": "prepared_csv",
+      "source_file": "energy.csv",
+      "series_id": "energy:global_active_power",
+      "frequency": "1h",
+      "unit": "kW",
+      "period": 24,
+      "horizon": 24,
+      "origin_stride": 168,
+      "min_history": 168,
+      "final_origin_policy": "previously_evaluated",
+      "split_bounds": {
+        "exploration_start": "2008-01-01T00:00:00Z",
+        "exploration_end": "2009-01-01T00:00:00Z",
+        "selection_start": "2009-01-02T00:00:00Z",
+        "selection_end": "2009-06-01T00:00:00Z",
+        "final_start": "2009-06-02T00:00:00Z",
+        "final_end": "2010-11-26T23:00:00Z"
+      }
+    },
+    "energy_reactive": {
+      "domain": "energy",
+      "recipe": "prepared_csv",
+      "source_file": "energy_reactive.csv",
+      "series_id": "energy:global_reactive_power",
+      "frequency": "1h",
+      "unit": "kW",
+      "period": 24,
+      "horizon": 24,
+      "origin_stride": 168,
+      "min_history": 168,
+      "final_origin_policy": "fresh_window",
+      "split_bounds": {
+        "exploration_start": "2008-01-01T00:00:00Z",
+        "exploration_end": "2009-01-01T00:00:00Z",
+        "selection_start": "2009-01-02T00:00:00Z",
+        "selection_end": "2009-06-01T00:00:00Z",
+        "final_start": "2009-06-02T00:00:00Z",
+        "final_end": "2010-11-26T23:00:00Z"
+      }
+    },
+    "wikipedia": {
+      "domain": "web_traffic",
+      "recipe": "prepared_csv",
+      "source_file": "activity.csv",
+      "series_id": "activity:en.wikipedia:all-access:user",
+      "frequency": "1d",
+      "unit": "views",
+      "period": 7,
+      "horizon": 7,
+      "origin_stride": 7,
+      "min_history": 28,
+      "split_bounds": {
+        "exploration_start": "2017-01-01T00:00:00Z",
+        "exploration_end": "2021-01-01T00:00:00Z",
+        "selection_start": "2021-01-02T00:00:00Z",
+        "selection_end": "2022-12-31T00:00:00Z",
+        "final_start": "2026-01-02T00:00:00Z",
+        "final_end": "2026-11-12T00:00:00Z"
+      }
+    },
+    "gift_hospital": {
+      "domain": "gift_hospital",
+      "recipe": "gift_development",
+      "optional": true,
+      "source_file": "hospital.arrow",
+      "sha256": "761494d348761856659fc901d9c509b6564af87fc9e1b165c703cec6086e332e",
+      "frequency": "1mo",
+      "period": 12,
+      "horizon": 12,
+      "origin_stride": 84,
+      "min_history": 24,
+      "series_per_dataset": 12,
+      "tail_origin_counts": {"exploration": 12, "selection": 4, "final": 2}
+    },
+    "gift_car_parts_with_missing": {
+      "domain": "gift_car_parts",
+      "recipe": "gift_development",
+      "optional": true,
+      "source_file": "car_parts_with_missing.arrow",
+      "sha256": "78ea2e9ed786061c2c2c723f265bd61dcba8b316a0a6b9d39366ccf1ca26245a",
+      "frequency": "1mo",
+      "period": 12,
+      "horizon": 12,
+      "origin_stride": 84,
+      "min_history": 24,
+      "series_per_dataset": 12,
+      "tail_origin_counts": {"exploration": 12, "selection": 4, "final": 2}
+    },
+    "gift_m4_hourly": {
+      "domain": "gift_m4_hourly",
+      "recipe": "gift_development",
+      "optional": true,
+      "source_file": "m4_hourly.arrow",
+      "sha256": "44f0f708d4ab5f8008fb7d656c02b6990752cf8009ea2655f97cb01fadde5bb2",
+      "frequency": "1h",
+      "period": 24,
+      "horizon": 24,
+      "origin_stride": 168,
+      "min_history": 48,
+      "series_per_dataset": 12,
+      "tail_origin_counts": {"exploration": 12, "selection": 4, "final": 2}
+    }
+  }
+}

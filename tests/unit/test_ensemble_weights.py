@@ -1,11 +1,16 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 import pytest
 
 from forecast_anything.contracts import ForecastResult
 from forecast_anything.providers.ensemble import combine_forecasts
-from forecast_anything.providers.ensemble_weights import simplex_stacking_weights
+from forecast_anything.providers.ensemble_weights import (
+    STACKING_SHRINKAGE_GRID,
+    simplex_stacking_weights,
+    training_cells,
+    tune_stacking_shrinkage,
+)
 
 ORIGIN = datetime(2026, 11, 1, tzinfo=UTC)
 
@@ -91,3 +96,107 @@ def test_global_scope_shares_weights_across_series_for_the_same_lead():
 
     assert tuple(row[0] for row in pooled.point) == pytest.approx((5.0, 5.0))
     assert tuple(row[0] for row in per_series.point) == pytest.approx((1.0, 1.0))
+
+
+def test_global_scope_pools_training_examples_from_other_series():
+    forecasts = {
+        "a": _forecast("a", ("current",), (10.0,)),
+        "b": _forecast("b", ("current",), (0.0,)),
+    }
+    other_series = _example(("other",), {"a": (0,), "b": (10,)}, (0,))
+
+    pooled = combine_forecasts(
+        forecasts,
+        strategy="error_weighted",
+        training_examples=[other_series] * 5,
+        weight_scope="global",
+    )
+    per_series = combine_forecasts(
+        forecasts,
+        strategy="error_weighted",
+        training_examples=[other_series],
+        weight_scope="series",
+    )
+
+    assert pooled.point[0][0] > per_series.point[0][0]
+    assert per_series.point[0][0] == pytest.approx(5.0)
+
+
+def test_global_training_cells_normalize_each_series_by_its_mae_scale():
+    example = {
+        "series_ids": ["small", "large"],
+        "series_scales": [50.0, 50_000.0],
+        "predictions": {
+            "a": [[100.0], [100_000.0]],
+            "b": [[200.0], [200_000.0]],
+        },
+        "actual": [[150.0], [150_000.0]],
+    }
+
+    predictions, actuals = training_cells(
+        [example], ("a", "b"), ("small", "large"), 0, 0, "global"
+    )
+
+    np.testing.assert_allclose(predictions, ((2.0, 4.0), (2.0, 4.0)))
+    np.testing.assert_allclose(actuals, (3.0, 3.0))
+
+
+def test_stacking_shrinkage_is_selected_from_chronological_development_examples():
+    examples = []
+    for index in range(8):
+        examples.append(
+            {
+                "origin": (date(2026, 1, 1) + timedelta(days=index)).isoformat(),
+                "series_ids": ["series"],
+                "series_scales": [50.0],
+                "predictions": {
+                    "a": [[float(index % 2)]],
+                    "b": [[float(1 - index % 2)]],
+                },
+                "actual": [[float(index % 2)]],
+            }
+        )
+
+    selected = tune_stacking_shrinkage(
+        examples, ("a", "b"), ("series",), 0, 0, "global"
+    )
+
+    assert selected in STACKING_SHRINKAGE_GRID
+
+
+def test_insufficient_weight_history_uses_timestral_primary_or_member_median():
+    with_timestral = {
+        "timestral_28m": _forecast("timestral_28m", ("one",), (2.0,)),
+        "ets": _forecast("ets", ("one",), (10.0,)),
+    }
+    primary = combine_forecasts(with_timestral, strategy="stacking")
+    assert primary.point == ((2.0,),)
+    assert "fallback=insufficient_history_primary" in primary.assumptions[-1]
+
+    without_timestral = {
+        "ets": _forecast("ets", ("one",), (2.0,)),
+        "theta": _forecast("theta", ("one",), (6.0,)),
+        "autoarima": _forecast("autoarima", ("one",), (1_000.0,)),
+    }
+    median_fallback = combine_forecasts(without_timestral, strategy="stacking")
+    assert median_fallback.point == ((6.0,),)
+    assert "fallback=insufficient_history_median" in median_fallback.assumptions[-1]
+
+
+def test_outlier_guard_excludes_exploding_member_by_seasonal_scale():
+    forecasts = {
+        "a": _forecast("a", ("one",), (5.0,)),
+        "b": _forecast("b", ("one",), (6.0,)),
+        "spike": _forecast("spike", ("one",), (1_000_000.0,)),
+    }
+
+    result = combine_forecasts(
+        forecasts,
+        strategy="mean",
+        series_scales=(10.0,),
+        outlier_k=3.0,
+    )
+
+    assert result.point[0][0] == pytest.approx(5.5)
+    assert "excluded_cells=1" in result.assumptions[-1]
+    assert "spike:1" in result.assumptions[-1]

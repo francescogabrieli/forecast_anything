@@ -67,7 +67,7 @@ def test_autoarima_order_search_is_reproducible():
 
     assert first.point == second.point
     assert "AICc" in first.assumptions[-1]
-    assert first.provider_revision == "autoarima-seasonal-aicc-v2"
+    assert first.provider_revision == "autoarima-seasonal-aicc-ocsb-bounded-css-v6"
 
 
 @pytest.mark.parametrize(

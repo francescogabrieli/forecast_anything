@@ -71,7 +71,7 @@ def test_error_weights_are_fitted_per_series_and_horizon_lead():
             "predictions": {"a": [[0.0, 10.0]], "b": [[10.0, 0.0]]},
             "actual": [[0.0, 0.0]],
         }
-        for _ in range(4)
+        for _ in range(5)
     ]
 
     result = combine_forecasts(
@@ -80,7 +80,7 @@ def test_error_weights_are_fitted_per_series_and_horizon_lead():
 
     assert result.point[0][0] < 50.5
     assert result.point[0][1] < 50.5
-    assert "calibration_origins=4" in result.assumptions[-1]
+    assert "calibration_origins=5" in result.assumptions[-1]
 
 
 def test_stacking_fits_simplex_weights_without_a_free_intercept():

@@ -5,9 +5,6 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from math import isfinite
-from statistics import median
-from typing import Literal
 
 import numpy as np
 
@@ -18,17 +15,18 @@ from ..contracts import (
     ForecastResult,
     Matrix,
 )
+from ..evaluation.residual_features import seasonal_naive_scale
 from ..temporal import freeze
-from .base import ForecastProvider, observation_grid
-from .ensemble_weights import uniform_weights, weights_for
+from .base import ForecastProvider, frequency_step, observation_grid
+from .ensemble_combine import ENSEMBLE_REVISION, STRATEGIES, combine_forecasts
+from .pipeline_backtest import known_future_at
+from .pipeline_options import seasonal_period_for_frequency
 
 TIMESTRAL_APPROVALS = {
     "timestral_28m": "FORECAST_ANYTHING_TIMESTRAL_WEIGHTS_APPROVED",
     "timestral_123m": "FORECAST_ANYTHING_TIMESTRAL_123M_WEIGHTS_APPROVED",
 }
 
-STRATEGIES = ("mean", "median", "error_weighted", "stacking")
-ENSEMBLE_REVISION = "statistical-ensemble-constrained-simplex-v2"
 DEFAULT_MAX_TRAINING_ORIGINS = 32
 _OPTION_NAMES = {
     "strategy",
@@ -39,155 +37,33 @@ _OPTION_NAMES = {
 }
 
 
-def combine_forecasts(
-    forecasts: Mapping[str, ForecastResult],
-    *,
-    strategy: str,
-    training_examples: Sequence[dict] = (),
-    weight_scope: Literal["series", "global"] = "series",
-    provider_id: str = "ensemble",
-    provider_revision: str = ENSEMBLE_REVISION,
-) -> ForecastResult:
-    """Combine aligned forecasts; calibration records contain prior OOS runs only."""
-    if strategy not in STRATEGIES:
-        raise ValueError("unsupported ensemble strategy")
-    if not isinstance(weight_scope, str) or weight_scope not in {"series", "global"}:
-        raise ValueError("unsupported ensemble weight scope")
-    if not forecasts:
-        raise ValueError("ensemble requires at least one member")
-    names = tuple(forecasts)
-    members = tuple(forecasts.values())
-    reference = members[0]
-    point_matrices: list[Matrix] = []
-    for member in members:
-        if member.point is None:
-            raise ValueError("ensemble members must provide point forecasts")
-        point_matrices.append(member.point)
-    reference_point = point_matrices[0]
-    if any(
-        member.series_ids != reference.series_ids
-        or member.timestamps != reference.timestamps
-        or member.units != reference.units
-        or len(point) != len(reference_point)
-        or any(len(row) != len(reference.timestamps) for row in point)
-        for member, point in zip(members, point_matrices, strict=True)
-    ):
-        raise ValueError("ensemble members must share the same target calendar")
-
-    output = []
-    calibration_counts = []
-    fallbacks = set()
-    learned_weights: dict[tuple[int, int], np.ndarray] = {}
-
-    def get_weights(series_index: int, lead: int) -> np.ndarray:
-        if strategy in {"mean", "median"}:
-            return uniform_weights(len(names))
-        cache_series = series_index if weight_scope == "series" else 0
-        key = (cache_series, lead)
-        if key not in learned_weights:
-            weights, count, fallback = weights_for(
-                strategy,
-                training_examples,
-                names,
-                reference.series_ids,
-                series_index,
-                lead,
-                weight_scope,
-            )
-            learned_weights[key] = weights
-            calibration_counts.append(count)
-            if fallback:
-                fallbacks.add(fallback)
-        return learned_weights[key]
-
-    for series_index, _ in enumerate(reference.series_ids):
-        row = []
-        for lead in range(len(reference.timestamps)):
-            values = np.asarray(
-                [point[series_index][lead] for point in point_matrices],
-                dtype=np.float64,
-            )
-            if strategy in {"mean", "median"}:
-                value = float(values.mean() if strategy == "mean" else median(values))
-            else:
-                value = float(values @ get_weights(series_index, lead))
-            if not isfinite(value):
-                raise ValueError("ensemble produced a non-finite point")
-            row.append(value)
-        output.append(tuple(row))
-
-    quantile_members = [
-        index for index, member in enumerate(members) if member.quantiles is not None
+def _scale_period(request, names, member_options):
+    configured = [
+        member_options[name]["period"]
+        for name in names
+        if "period" in member_options.get(name, {})
     ]
-    quantiles: dict[str, Matrix] | None = None
-    if quantile_members:
-        quantile_matrices = [members[index].quantiles for index in quantile_members]
-        common_levels = set.intersection(
-            *(set(matrix) for matrix in quantile_matrices if matrix is not None)
-        )
-        levels = sorted(common_levels, key=float)
-        quantile_rows = {level: [] for level in levels}
-        for series_index, _ in enumerate(reference.series_ids):
-            rows = {level: [] for level in levels}
-            for lead in range(len(reference.timestamps)):
-                point_weights = get_weights(series_index, lead)
-                q_weights = point_weights[quantile_members]
-                if q_weights.sum() <= 0:
-                    q_weights = uniform_weights(len(quantile_members))
-                else:
-                    q_weights = q_weights / q_weights.sum()
-                point_values = np.asarray(
-                    [
-                        point_matrices[index][series_index][lead]
-                        for index in quantile_members
-                    ],
-                    dtype=np.float64,
-                )
-                quantile_point = float(
-                    median(point_values)
-                    if strategy == "median"
-                    else point_values @ q_weights
-                )
-                shift = output[series_index][lead] - quantile_point
-                cell = []
-                for level in levels:
-                    values = np.asarray(
-                        [
-                            matrix[level][series_index][lead]
-                            for matrix in quantile_matrices
-                        ],
-                        dtype=np.float64,
-                    )
-                    aggregate = (
-                        median(values) if strategy == "median" else values @ q_weights
-                    )
-                    cell.append(float(aggregate + shift))
-                cell = np.maximum.accumulate(cell)
-                for level, value in zip(levels, cell, strict=True):
-                    rows[level].append(value)
-            for level in levels:
-                quantile_rows[level].append(tuple(rows[level]))
-        quantiles = {level: tuple(quantile_rows[level]) for level in levels} or None
+    return (
+        max(configured)
+        if configured
+        else seasonal_period_for_frequency(request.frequency)
+    )
 
-    assumption = f"ensemble strategy={strategy}; members={','.join(names)}"
-    if strategy in {"error_weighted", "stacking"}:
-        assumption += (
-            f"; weight_scope={weight_scope}; "
-            f"calibration_origins={max(calibration_counts, default=0)}"
+
+def _request_series_scales(request, names, member_options):
+    groups, _ = observation_grid(request.snapshot, request.frequency)
+    origin = request.snapshot.as_of.astimezone(UTC)
+    step = frequency_step(request.frequency)
+    period = _scale_period(request, names, member_options)
+    return tuple(
+        seasonal_naive_scale(
+            request.snapshot.observations,
+            series_id=series_id,
+            origin=origin,
+            step=step,
+            period=period,
         )
-    if fallbacks:
-        assumption += f"; fallback={','.join(sorted(fallbacks))}"
-    return ForecastResult(
-        provider_id=provider_id,
-        provider_revision=provider_revision,
-        series_ids=reference.series_ids,
-        timestamps=reference.timestamps,
-        units=reference.units,
-        point=tuple(output),
-        quantiles=quantiles,
-        paths=None,
-        sample_group_id=None,
-        assumptions=(*reference.assumptions, assumption),
+        for series_id in sorted(groups)
     )
 
 
@@ -211,11 +87,17 @@ class EnsembleProvider:
         member_capabilities = [
             member.capabilities() for member in self.members.values()
         ]
+        representations = {"point"}
+        # Runtime capabilities describe representations guaranteed for every
+        # selectable member, not merely those that some member might emit.
+        if member_capabilities and all(
+            "marginal_quantiles" in item.representations for item in member_capabilities
+        ):
+            representations.add("marginal_quantiles")
         return Capabilities(
             provider_id="ensemble",
             provider_revision=ENSEMBLE_REVISION,
-            # Members are selected per request, so point is the guaranteed output.
-            representations=("point",),
+            representations=tuple(sorted(representations)),
             supports_known_future=any(
                 item.supports_known_future for item in member_capabilities
             ),
@@ -240,6 +122,7 @@ class EnsembleProvider:
                 default=1,
             ),
         )
+        scale_period = _scale_period(request, names, member_options)
         candidates = []
         for index in range(min_history - 1, len(calendar) - request.horizon):
             origin = calendar[index]
@@ -273,12 +156,21 @@ class EnsembleProvider:
         for origin, history, targets in candidates[-max_origins:]:
             snapshot = freeze(history, origin, ("ensemble rolling-origin calibration",))
             forecasts = {}
+            target_times = tuple(
+                origin + (index + 1) * (calendar[1] - calendar[0])
+                for index in range(request.horizon)
+            )
+            known_future = known_future_at(request, origin, target_times)
             for name in names:
                 member_request = ForecastRequest(
                     snapshot=snapshot,
                     horizon=request.horizon,
                     frequency=request.frequency,
-                    known_future=None,
+                    known_future=(
+                        known_future
+                        if self.members[name].capabilities().supports_known_future
+                        else None
+                    ),
                     options=member_options.get(name, {}),
                 )
                 try:
@@ -308,8 +200,22 @@ class EnsembleProvider:
             )
             example = {
                 "origin": origin.isoformat(),
+                "weight_cache_key": (
+                    f"{request.snapshot.snapshot_id}|{origin.isoformat()}|"
+                    f"{','.join(first.series_ids)}"
+                ),
                 "available_at": available_at.isoformat(),
                 "series_ids": list(first.series_ids),
+                "series_scales": [
+                    seasonal_naive_scale(
+                        history,
+                        series_id=series_id,
+                        origin=origin,
+                        step=calendar[1] - calendar[0],
+                        period=scale_period,
+                    )
+                    for series_id in first.series_ids
+                ],
                 "predictions": {
                     name: [list(row) for row in point_forecasts[name]] for name in names
                 },
@@ -345,6 +251,7 @@ class EnsembleProvider:
                 strategy=strategy,
                 training_examples=prior,
                 weight_scope=weight_scope,
+                series_scales=example["series_scales"],
             )
             example["combined"] = [list(row) for row in combined.point]
             example["combined_quantiles"] = (
@@ -409,27 +316,26 @@ class EnsembleProvider:
             )
             for name in names
         }
-        examples = ()
-        if strategy in {"error_weighted", "stacking"}:
-            limit = request.options.get(
-                "max_training_origins", DEFAULT_MAX_TRAINING_ORIGINS
-            )
-            if type(limit) is not int or not 1 <= limit <= DEFAULT_MAX_TRAINING_ORIGINS:
-                raise DomainError("invalid_ensemble_calibration_limit", {})
-            examples = self._backtest_examples(
-                request,
-                names,
-                member_options,
-                limit,
-                strategy=strategy,
-                weight_scope=weight_scope,
-            )
+        limit = request.options.get(
+            "max_training_origins", DEFAULT_MAX_TRAINING_ORIGINS
+        )
+        if type(limit) is not int or not 1 <= limit <= DEFAULT_MAX_TRAINING_ORIGINS:
+            raise DomainError("invalid_ensemble_calibration_limit", {})
+        examples = self._backtest_examples(
+            request,
+            names,
+            member_options,
+            limit,
+            strategy=strategy,
+            weight_scope=weight_scope,
+        )
         try:
             result = combine_forecasts(
                 component_forecasts,
                 strategy=strategy,
                 training_examples=examples,
                 weight_scope=weight_scope,
+                series_scales=_request_series_scales(request, names, member_options),
             )
         except (TypeError, ValueError, KeyError, np.linalg.LinAlgError) as error:
             raise DomainError("invalid_ensemble_training_data", {}) from error

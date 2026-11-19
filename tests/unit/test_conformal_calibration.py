@@ -60,12 +60,47 @@ def test_adaptive_updates_once_at_availability_and_uses_issued_bounds():
         engine.issue(ORIGIN + DAY, POINT)
 
 
+def test_adaptive_development_replay_accepts_only_scorable_feedback():
+    engine = AdaptiveCQR(GRID, np.tile(np.arange(100.0), (3, 1)), gamma=0.01)
+    issued = engine.issue(ORIGIN, POINT)
+
+    engine.enqueue(
+        CalibrationCell(
+            "exploration", ORIGIN, ORIGIN + DAY, ORIGIN + 2 * DAY, POINT, 1000
+        ),
+        issued,
+    )
+
+    assert engine.issue(ORIGIN + 2 * DAY, POINT).shape == POINT.shape
+    assert engine.update_count == 1
+
+
 def test_nesting_repair_preserves_median_and_keeps_quantiles_finite():
     adjusted = GRID.adjust(np.arange(7.0), (2, -20, -100))
     assert adjusted[3] == 3.0
     assert np.isfinite(adjusted).all()
     assert np.all(np.diff(adjusted) >= 0)
     assert adjusted[0] <= -8 and adjusted[-1] >= 14
+
+
+def test_nesting_repair_handles_rounding_crossings_at_calibrated_anchors():
+    values = np.array(
+        [
+            4.499319546172421,
+            6.775117727782525,
+            14.595648225186304,
+            15.09644542383863,
+            18.276282368071872,
+            20.1705271393732,
+            24.49355106537465,
+        ]
+    )
+    adjusted = GRID.adjust(
+        values, (-0.18576637391860853, -1.1678281486333484, -0.37973441127816676)
+    )
+    assert adjusted[GRID.median] == values[GRID.median]
+    assert np.isfinite(adjusted).all()
+    assert np.all(np.diff(adjusted) >= 0)
 
 
 def test_crps_exact_for_constant_and_piecewise_linear_quantiles():

@@ -1,5 +1,7 @@
 """Lazy StatsForecast adapters for seasonal classical provider contracts."""
 
+import warnings
+
 import numpy as np
 
 
@@ -34,10 +36,10 @@ def _ets(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
 
 
 def _theta(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
-    from statsforecast.models import AutoTheta
+    from statsforecast.models import Theta
 
     selected_period = period if seasonal_strength(values, period) >= 0.1 else 1
-    model = AutoTheta(
+    model = Theta(
         season_length=selected_period,
         decomposition_type="additive",
     )
@@ -47,6 +49,7 @@ def _theta(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
 def _autoarima(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
     from statsforecast.models import AutoARIMA
 
+    long_season = period > 24
     model = AutoARIMA(
         max_p=3,
         max_q=3,
@@ -56,11 +59,29 @@ def _autoarima(values: np.ndarray, horizon: int, period: int) -> np.ndarray:
         ic="aicc",
         seasonal=period > 1,
         stepwise=True,
-        nmodels=40,
-        approximation=False,
+        nmodels=20 if long_season else 40,
+        approximation=True,
+        method="CSS" if long_season else None,
+        seasonal_test="ocsb" if long_season else "seas",
+        truncate=12 * period if long_season else None,
         season_length=period,
     )
-    return np.asarray(model.forecast(values, h=horizon)["mean"], dtype=np.float64)
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r"possible convergence problem: minimize gave code \d+",
+            category=UserWarning,
+        )
+        warnings.filterwarnings(
+            "ignore",
+            message=(
+                r"Significance levels other than 5% are not currently supported "
+                r"by test='ocsb'"
+            ),
+            category=UserWarning,
+        )
+        forecast = model.forecast(values, h=horizon)["mean"]
+    return np.asarray(forecast, dtype=np.float64)
 
 
 def forecast(

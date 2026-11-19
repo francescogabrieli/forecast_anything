@@ -47,7 +47,7 @@ class _ClassicalProvider:
             values = np.asarray(raw_values, dtype=np.float64)
             if not np.isfinite(values).all():
                 raise DomainError("invalid_model_output", {})
-            required = max(self.min_history, period * 3 if period > 1 else 2)
+            required = max(self.min_history, period * 2 if period > 1 else 2)
             if len(values) < required:
                 raise DomainError(
                     "insufficient_history",
@@ -110,11 +110,11 @@ class ETSProvider(_ClassicalProvider):
 
 
 class ThetaProvider(_ClassicalProvider):
-    """AutoTheta with classical additive deseasonalization when supported."""
+    """Standard Theta with classical additive deseasonalization when justified."""
 
     provider_id = "theta"
-    provider_revision = "theta-auto-classical-seasonality-test-v2"
-    assumption = "StatsForecast AutoTheta with classical seasonality test"
+    provider_revision = "theta-standard-classical-seasonality-test-v3"
+    assumption = "StatsForecast Theta with classical seasonality test"
 
     def _forecast(self, values, horizon, period):
         from .classical_statsforecast import forecast
@@ -126,8 +126,10 @@ class AutoARIMAProvider(_ClassicalProvider):
     """AICc AutoARIMA with seasonal differencing/order search."""
 
     provider_id = "autoarima"
-    provider_revision = "autoarima-seasonal-aicc-v2"
-    assumption = "StatsForecast AutoARIMA seasonal AICc search"
+    provider_revision = "autoarima-seasonal-aicc-ocsb-bounded-css-v6"
+    assumption = (
+        "StatsForecast seasonal AutoARIMA AICc using OCSB/CSS on up to 12 long cycles"
+    )
     min_history = 8
 
     def _forecast(self, values, horizon, period):

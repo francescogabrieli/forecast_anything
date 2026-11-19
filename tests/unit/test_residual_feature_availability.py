@@ -64,3 +64,16 @@ def test_unavailable_target_covariate_is_rejected_before_feature_construction():
             known_future=known,
             covariate_ids=("price",),
         )
+
+
+def test_configured_us_holiday_is_exposed_as_a_calendar_feature():
+    features = build_residual_features(
+        (),
+        series_id="sales",
+        origin=datetime(2026, 11, 25, tzinfo=UTC),
+        target=datetime(2026, 11, 26, tzinfo=UTC),
+        step=DAY,
+        holiday_calendar="US",
+    )
+
+    assert features[7] == 1.0
