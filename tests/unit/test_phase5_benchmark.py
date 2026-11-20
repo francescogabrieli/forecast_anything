@@ -126,6 +126,8 @@ def test_selection_actuals_do_not_change_the_covariate_choice():
 
     assert original["tiny:1"]["selected"] == perturbed["tiny:1"]["selected"]
     assert original["tiny:1"]["challenges"] == perturbed["tiny:1"]["challenges"]
+    assert original["tiny:1"]["reliability"] == perturbed["tiny:1"]["reliability"]
+    assert original["tiny:1"]["blocks_won"] == perturbed["tiny:1"]["blocks_won"]
 
 
 def test_fewer_than_eight_development_origins_keep_the_simplest_model():

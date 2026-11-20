@@ -12,6 +12,7 @@ from ..contracts import (
     ModelSelectionEvidence,
     RunRecord,
 )
+from ..evaluation.selection_stability import reliability_from_assumptions
 
 
 class ForecastProviderUse(Contract):
@@ -37,6 +38,9 @@ class ForecastPresentation(Contract):
     visual_destination: Literal["time_series"] = "time_series"
     run_id: Identifier
     model_selection: ModelSelectionEvidence | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    selection_reliability: Literal["high", "medium", "low"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     primary_node_id: Identifier | None = None
@@ -153,9 +157,16 @@ def present_run(run: RunRecord) -> ForecastPresentation:
             break
     snapshots = tuple(sorted(set(run.snapshot_ids)))
     all_provider_nodes = sorted(run.actual_provider)
+    primary = run.results.get(primary_id) if primary_id else None
+    selection_reliability = (
+        reliability_from_assumptions(primary.assumptions)
+        if primary is not None
+        else None
+    )
     return ForecastPresentation(
         run_id=run.run_id,
         model_selection=run.model_selection,
+        selection_reliability=selection_reliability,
         primary_node_id=primary_id,
         baseline_node_id=baseline_id,
         graph_id=run.graph_id,

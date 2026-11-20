@@ -2598,6 +2598,7 @@ export namespace ForecastPresentationGenerated {
   export type ProvidersTruncated = boolean;
   export type RunId = string;
   export type SchemaVersion = "forecast-presentation-v1";
+  export type SelectionReliability = ("high" | "medium" | "low") | null;
   /**
    * @maxItems 16
    */
@@ -2670,6 +2671,7 @@ export namespace ForecastPresentationGenerated {
     providers_truncated: ProvidersTruncated;
     run_id: RunId;
     schema_version?: SchemaVersion;
+    selection_reliability?: SelectionReliability;
     snapshot_ids: SnapshotIds;
     snapshot_ids_truncated: SnapshotIdsTruncated;
     state: State;
