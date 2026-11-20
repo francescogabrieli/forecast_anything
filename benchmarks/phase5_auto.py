@@ -28,7 +28,7 @@ from forecast_anything.providers.pipeline_selection import (
 from .phase1b_pipeline_fit import _prior_examples, _series_scale
 from .phase1b_scoring import _quantile_matrix
 
-SELECTION_REVISION = "pipeline-auto-dev-selection-v3"
+SELECTION_REVISION = "pipeline-auto-dev-selection-v4"
 # candidate -> (level, raw variant, calibrated variant or None)
 CANDIDATES = {
     "timestral_28m": (1, "timestral_28m", "timestral_28m_calibrated"),
@@ -174,9 +174,16 @@ def apply_pipeline_auto(rows, calibration_tuning):
             "level": CANDIDATES[selected][0],
             "variant": variant,
             "calibrated": use_calibrated,
-            "rule": "significance_block_bootstrap_then_crps",
+            "rule": "significance_consistent_blocks_then_crps",
             "development_origins": decision.origins if decision else 0,
             "reason": decision.reason if decision else "no_scored_candidate",
+            "reliability": decision.reliability if decision else "low",
+            "reliability_reason": (
+                decision.reliability_reason if decision else "no_scored_candidate"
+            ),
+            "blocks_won": decision.blocks_won if decision else 0,
+            "runner_up": decision.runner_up if decision else None,
+            "margin_lower": decision.margin_lower if decision else None,
             "challenges": [asdict(item) for item in decision.challenges]
             if decision
             else [],

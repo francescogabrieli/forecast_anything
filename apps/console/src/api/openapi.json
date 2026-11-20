@@ -1384,6 +1384,22 @@
             "title": "Schema Version",
             "type": "string"
           },
+          "selection_reliability": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Reliability"
+          },
           "snapshot_ids": {
             "items": {
               "minLength": 1,

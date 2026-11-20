@@ -67,6 +67,41 @@ Il checkpoint della Fase 5 riusa le previsioni della Fase 4 solo se l'identità 
 
 Per ogni dominio principale e per 28M e 123M si confrontano `nocov`, `cov_v1` e `cov_v2` con MASE, sMAPE, CRPS e copertura 50/80/90. I confronti usano il bootstrap a blocchi accoppiato al 95% e Diebold-Mariano con correzione di Holm. Due repliche del post-processing devono avere lo stesso hash di proiezione. I risultati numerici restano negli artefatti locali (`.local/phase1c/phase5-r1/report.json`).
 
+## Fase 6 — stabilità della scelta e affidabilità
+
+La Fase 6 cambia solo la regola di scelta tra i candidati. Non introduce modelli né riaddestra quelli esistenti: riusa le previsioni del checkpoint della Fase 5 e riesegue il post-processing. Principio: un candidato di livello superiore deve vincere in modo coerente nel tempo, non solo in media. La regola è la stessa per tutti i domini e per il prodotto.
+
+### Regola di stabilità
+
+Implementata in `src/forecast_anything/providers/pipeline_selection.py`, condivisa da `pipeline_auto` e dal benchmark.
+
+- Blocchi: le origini exploration, unione dei candidati e in ordine cronologico, sono divise in K = 3 blocchi consecutivi. Le dimensioni differiscono di al più un'origine; i blocchi più vecchi ricevono l'origine in più.
+- Applicabilità: la sostituzione oltre il livello 1 richiede almeno 8 origini in totale e almeno 4 origini per blocco. Sotto queste soglie resta il livello 1, come nella Fase 5.
+- Sostituzione: uno sfidante di livello superiore sostituisce il candidato scelto solo se valgono tutte queste condizioni:
+  - (a) il limite inferiore al 95% del bootstrap a blocchi accoppiato, sulle origini exploration, del miglioramento relativo MASE è > 0 (regola della Fase 5);
+  - (b) il miglioramento relativo medio del MASE è > 0 in ciascuno dei tre blocchi;
+  - (c) il limite inferiore al 95% dello stesso bootstrap, calcolato sul solo blocco più recente, è ≥ −0,5%. È la stessa tolleranza di materialità già usata per il CRPS;
+  - (d) la guardia sul CRPS grezzo della Fase 5 resta invariata.
+- In caso di dubbio resta il candidato più semplice. Il bootstrap resta quello condiviso, con seme fisso e blocchi di lunghezza ceil(orizzonte/stride).
+- Il registro della decisione riporta, per ogni sfidante, il miglioramento medio di ciascun blocco, il limite inferiore sul blocco recente e il motivo dell'esito.
+
+### Indicatore di affidabilità
+
+L'indicatore usa solo le origini exploration e ha tre livelli.
+
+- `low`: meno di 8 origini di sviluppo, nessun candidato alternativo da confrontare, oppure il candidato scelto non ha la perdita media più bassa in nessun blocco.
+- `high`: almeno 12 origini di sviluppo; il candidato scelto ha la perdita media più bassa in tutti e tre i blocchi, confrontando solo le coppie serie-origine comuni a tutti i candidati; il limite inferiore al 95% del bootstrap del suo miglioramento relativo rispetto al secondo classificato, cioè il miglior MAE di sviluppo tra gli altri candidati, è > 0.
+- `medium`: negli altri casi.
+
+Il livello è registrato nel record della decisione, nelle assumptions della previsione e nella presentazione del risultato. Non dipende da valori reali delle origini selection né dalla validazione.
+
+### Verifica e riproduzione
+
+- Test sintetici: un candidato che vince in media ma perde nel blocco recente non viene scelto; uno che vince in tutti i blocchi viene scelto; con meno di 4 origini per blocco resta il livello 1; cambiare i valori delle origini selection non cambia scelta né indicatore; l'indicatore ha i tre valori nei casi previsti.
+- Criterio di valutazione: MASE della scelta automatica non oltre 1,01 e CRPS non oltre 1,05 rispetto al miglior Timestral singolo, su retail, energy, macro e web_traffic. I domini GIFT sono esplorativi. Holdout 0/0 e due repliche con lo stesso hash di proiezione.
+- Riproduzione del post-processing dal checkpoint della Fase 5, senza modelli: `python -m benchmarks.pipeline_ablation --replicate 1 --manifest benchmarks/phase1c-manifest.yaml --prepared .local/phase1c/data --split-file benchmarks/splits/phase1c.json --reuse-artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --output .local/phase1c/phase6-r1`.
+- La regola è stata fissata il 2026-11-20 alle 21:56 (CET), dopo la validazione della Fase 5 e prima del post-processing della Fase 6. Il test definitivo resta l'holdout della Fase 11.
+
 ## Riproduzione
 
 Comandi e dipendenze: [README benchmark](README.md#phase-1c--seasonal-multi-series-pipeline).

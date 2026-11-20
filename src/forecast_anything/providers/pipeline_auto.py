@@ -264,7 +264,9 @@ def _challenges(decision: SelectionDecision) -> str:
         return "none"
     return ",".join(
         f"{item.name}:level={item.level}:lower={_fmt(item.lower)}:"
-        f"crps_ok={item.crps_ok}:replaced={item.replaced}:reason={item.reason}"
+        f"crps_ok={item.crps_ok}:replaced={item.replaced}:reason={item.reason}:"
+        f"block_gains={'|'.join(_fmt(gain) for gain in item.block_gains)}:"
+        f"recent_lower={_fmt(item.recent_lower)}"
         for item in items
     )
 
@@ -305,9 +307,14 @@ def select_pipeline_candidate(
     )
     decision_text = (
         f"pipeline_auto_selection={name}; level={decision.chosen.level}; "
-        f"rule=significance_block_bootstrap_then_crps; "
+        f"rule=significance_consistent_blocks_then_crps; "
         f"development_split=exploration; development_boundary={boundary.isoformat()}; "
         f"development_origins={decision.origins}; reason={decision.reason}; "
+        f"selection_reliability={decision.reliability}; "
+        f"selection_reliability_reason={decision.reliability_reason}; "
+        f"selection_blocks_won={decision.blocks_won}; "
+        f"selection_runner_up={decision.runner_up}; "
+        f"selection_margin_lower={_fmt(decision.margin_lower)}; "
         f"challenges={_challenges(decision)}; "
         f"candidate_scores={scores}; residual_applied={evaluation.residual_applied}; "
         f"residual_gate_final={evaluation.gate_reasons[0]}; "

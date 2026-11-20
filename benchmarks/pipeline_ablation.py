@@ -17,6 +17,7 @@ from .phase1b_runner import run_forecast_replay
 from .phase1b_splits import validate_frozen_phase1b
 from .phase4_report import phase4_report
 from .phase5_report import phase5_report
+from .phase6_report import phase6_report
 from .prepare import digest, write_json
 
 
@@ -290,6 +291,12 @@ def _run_one(args, output):
             artifacts,
         ),
         "phase5": phase5_report(
+            ablation["origin_scores"],
+            ablation["summary"],
+            ablation["auto_selection"],
+            artifacts,
+        ),
+        "phase6": phase6_report(
             ablation["origin_scores"],
             ablation["summary"],
             ablation["auto_selection"],
