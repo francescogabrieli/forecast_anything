@@ -108,11 +108,12 @@ def main() -> int:
                     args.workspace,
                     args.csv_root,
                     args.port,
-                    args.codex_bin,
-                    args.codex_name,
+                    args.client_bin,
+                    args.mcp_name,
                     args.prepare_model,
                     executable,
                     timestral_model=args.timestral_model,
+                    client=args.client,
                 )
             elif args.command == "service":
                 result = LaunchAgent(args.config, executable).run(args.action)
@@ -136,7 +137,11 @@ def main() -> int:
             return 2
         print(json.dumps(result))
         if args.command == "setup":
-            registered = result["codex"]["registration"] in {"added", "existing"}
+            registered = result["mcp"]["registration"] in {
+                "added",
+                "existing",
+                "printed",
+            }
             return 0 if result["ready"] and registered else 1
         if args.command == "doctor" or args.action == "status":
             return 0 if result["ready"] else 1

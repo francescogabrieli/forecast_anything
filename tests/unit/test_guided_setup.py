@@ -5,7 +5,7 @@ from subprocess import CompletedProcess
 import pytest
 
 from forecast_anything.contracts import DomainError
-from forecast_anything.setup_local import register_codex
+from forecast_anything.mcp_clients import register_codex
 from forecast_anything.workspace_config import create_workspace
 
 
@@ -27,11 +27,11 @@ def test_registration_preserves_existing_entry(monkeypatch, tmp_path):
         calls.append(command)
         return CompletedProcess(command, 0, json.dumps(entries), "")
 
-    monkeypatch.setattr("forecast_anything.setup_local.subprocess.run", run)
+    monkeypatch.setattr("forecast_anything.mcp_clients.subprocess.run", run)
     assert register_codex("/codex", "forecast-test", executable, config) == "existing"
     assert calls == [["/codex", "mcp", "list", "--json"]]
     entries[1]["transport"]["command"] = "/different"
-    with pytest.raises(DomainError, match="codex_entry_conflict"):
+    with pytest.raises(DomainError, match="mcp_entry_conflict"):
         register_codex("/codex", "forecast-test", executable, config)
     assert len(calls) == 2
 
