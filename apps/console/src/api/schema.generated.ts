@@ -2417,6 +2417,8 @@ export namespace ForecastPresentationGenerated {
   export type BaselineNodeId = string | null;
   export type GraphId = string;
   export type GraphVersion = number;
+  export type JointMethod = string | null;
+  export type JointSampleCount = number | null;
   export type Provider = string;
   export type ProviderRevision = string;
   export type Reason = "confirmed_lower_mae" | "default_retained";
@@ -2664,6 +2666,8 @@ export namespace ForecastPresentationGenerated {
     baseline_node_id?: BaselineNodeId;
     graph_id: GraphId;
     graph_version: GraphVersion;
+    joint_method?: JointMethod;
+    joint_sample_count?: JointSampleCount;
     model_selection?: ModelSelectionEvidence | null;
     points: Points;
     primary_node_id?: PrimaryNodeId;

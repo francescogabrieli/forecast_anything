@@ -24,6 +24,7 @@ from .contracts import (
     OpaqueDictionary,
     OperatorContract,
 )
+from .uncertainty.joint_provider import JOINT_OPTION, parse_joint_options
 
 Frequency = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]*[hd]$")]
 
@@ -65,6 +66,19 @@ CONFIG_SCHEMAS = {
 
 def _fail(code: str, node_id: str, **details: object) -> None:
     raise DomainError(code, {"node_id": node_id, **details})
+
+
+def _forecast_representations(capability, config, key: str) -> set[str]:
+    """Representations a forecast node exposes; joint_paths only when requested."""
+    if JOINT_OPTION not in config.options:
+        return set(capability.representations)
+    if "marginal_quantiles" not in capability.representations:
+        _fail("unsupported_representation", key, required="marginal_quantiles")
+    try:
+        parse_joint_options(config.options[JOINT_OPTION])
+    except DomainError as error:
+        _fail(error.code, key, **error.details)
+    return {"point", "joint_paths"}
 
 
 def parse_node_config(node: Node) -> SourceConfig | ForecastConfig | OperatorConfig:
@@ -173,7 +187,7 @@ def compile_graph(
                 _fail("incompatible_calendar", key)
             units[key] = units[config.history]
             calendars[key] = (config.frequency, (0, config.horizon))
-            representations[key] = set(capability.representations)
+            representations[key] = _forecast_representations(capability, config, key)
             continue
         bindings = config.parameters.get("bindings", {})
         if not isinstance(bindings, dict) or any(

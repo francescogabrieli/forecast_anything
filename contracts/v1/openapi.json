@@ -1331,6 +1331,30 @@
             "title": "Graph Version",
             "type": "integer"
           },
+          "joint_method": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joint Method"
+          },
+          "joint_sample_count": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joint Sample Count"
+          },
           "model_selection": {
             "anyOf": [
               {
