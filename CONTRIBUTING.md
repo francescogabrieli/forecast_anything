@@ -81,8 +81,9 @@ Do not edit these by hand:
 | `contracts/v1/*` | `python scripts/export_contracts.py contracts/v1` |
 | `apps/console/src/api/*` | `python scripts/export_contracts.py apps/console/src/api` |
 | `docs/reference.md` | `python scripts/export_reference.py` |
+| `apps/console/src/api/schema.generated.ts` | `npm run generate:types` in `apps/console`, after exporting the console contracts |
 
-Prefix each command with `uv run --locked --extra dev --extra mcp --extra statistical`. Keep `uv.lock` and `apps/console/package-lock.json` in sync with any dependency change.
+Prefix each Python command with `uv run --locked --extra dev --extra mcp --extra statistical`. A change to a contract the console uses also needs the console types regenerated; CI checks them with `npm run check:types`. Keep `uv.lock` and `apps/console/package-lock.json` in sync with any dependency change.
 
 ## Things that surprise newcomers
 
