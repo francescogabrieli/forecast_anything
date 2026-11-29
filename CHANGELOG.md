@@ -2,7 +2,9 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 0.2.0 (2026-11-29)
+
+The first release on PyPI, as `forecast-anything`.
 
 ### For people using an assistant
 
