@@ -182,6 +182,12 @@ def forecast_jobs(
     """Yield complete cases from a frozen scorable partition only."""
     if partition not in SCORABLE_PARTITIONS:
         raise ValueError("phase1b runner accepts exploration or selection only")
+    return _partition_jobs(specification, datasets, split, partition)
+
+
+def _partition_jobs(specification, datasets, split, partition):
+    """Complete cases of one frozen partition. Only the guarded V1 holdout
+    runner (benchmarks/v1_holdout.py) may request "final"."""
     for name, panels in datasets.items():
         config = specification["datasets"][name]
         frozen = split["datasets"][name]["series"]

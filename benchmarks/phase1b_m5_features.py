@@ -92,16 +92,20 @@ class M5FeatureContext:
 
 def selection_target_end(specification: dict, split: dict) -> datetime:
     """Find the latest frozen selection target without inspecting final metadata."""
+    return _target_end(specification, split, "selection")
+
+
+def _target_end(specification: dict, split: dict, partition: str) -> datetime:
     ends = []
     for name, dataset in split["datasets"].items():
         config = specification["datasets"][name]
         for series in dataset["series"].values():
-            origins = series["origins"]["selection"]
+            origins = series["origins"][partition]
             if origins:
                 origin = datetime.fromisoformat(origins[-1]).astimezone(UTC)
                 ends.append(
                     origin + frequency_step(config["frequency"]) * series["horizon"]
                 )
     if not ends:
-        raise ValueError("phase1b split has no selection target windows")
+        raise ValueError(f"phase1b split has no {partition} target windows")
     return max(ends)

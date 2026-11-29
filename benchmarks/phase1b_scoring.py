@@ -96,10 +96,10 @@ def score_window(
     return score
 
 
-def _paired_rows(rows, model, baseline, metric):
+def _paired_rows(rows, model, baseline, metric, split="selection"):
     by_series = defaultdict(dict)
     for row in rows:
-        if row["provider"] not in {model, baseline} or row["split"] != "selection":
+        if row["provider"] not in {model, baseline} or row["split"] != split:
             continue
         value = row["scores"].get(metric)
         if value is None:
@@ -129,10 +129,11 @@ def panel_bootstrap(
     stride,
     seed,
     samples=BOOTSTRAP_SAMPLES,
+    split="selection",
 ):
     """Paired bootstrap over series clusters and contiguous origin blocks."""
     return block_bootstrap(
-        _paired_rows(rows, model, baseline, metric),
+        _paired_rows(rows, model, baseline, metric, split),
         horizon=horizon,
         stride=stride,
         seed=seed,
@@ -140,9 +141,9 @@ def panel_bootstrap(
     )
 
 
-def aggregate_origin_losses(rows, model, baseline, metric):
+def aggregate_origin_losses(rows, model, baseline, metric, split="selection"):
     """Average matched series losses at each forecast origin timestamp."""
-    paired = _paired_rows(rows, model, baseline, metric)
+    paired = _paired_rows(rows, model, baseline, metric, split)
     by_origin = defaultdict(lambda: [[], []])
     for pairs in paired.values():
         for origin, model_loss, baseline_loss in pairs:
@@ -155,9 +156,11 @@ def aggregate_origin_losses(rows, model, baseline, metric):
     )
 
 
-def panel_diebold_mariano(rows, model, baseline, metric, *, horizon, stride):
+def panel_diebold_mariano(
+    rows, model, baseline, metric, *, horizon, stride, split="selection"
+):
     model_losses, baseline_losses = aggregate_origin_losses(
-        rows, model, baseline, metric
+        rows, model, baseline, metric, split
     )
     return diebold_mariano(
         model_losses,
@@ -180,11 +183,11 @@ def holm_adjust(p_values):
     return adjusted
 
 
-def summarize(rows):
+def summarize(rows, split="selection"):
     """Average each series first, then average series within its domain."""
     values = defaultdict(lambda: defaultdict(list))
     for row in rows:
-        if row["split"] != "selection":
+        if row["split"] != split:
             continue
         group = (row["domain"], row["horizon"], row["provider"])
         values[group][row["series_id"]].append(row["scores"])

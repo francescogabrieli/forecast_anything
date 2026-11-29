@@ -64,7 +64,9 @@ def _slice_forecast(forecast, index):
     )
 
 
-def _metric_rows(rows):
+def _metric_rows(rows, *, allow_final=False):
+    """Score every forecast per series. Only the guarded V1 holdout runner
+    passes allow_final; every development path keeps the refusal."""
     scored = []
     for row in rows:
         forecasts = {
@@ -104,7 +106,7 @@ def _metric_rows(rows):
                         "scores": score,
                     }
                 )
-    if any(row["split"] == "final" for row in scored):
+    if not allow_final and any(row["split"] == "final" for row in scored):
         raise ValueError("final holdout score rows are forbidden")
     return scored
 

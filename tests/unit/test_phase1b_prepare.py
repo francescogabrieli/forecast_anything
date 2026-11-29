@@ -189,6 +189,15 @@ def test_value_cutoff_uses_only_matured_development_and_selection_origins():
     cutoff = _cutoff(split, "sample", "x", {"frequency": "1d", "horizon": 2})
 
     assert cutoff == datetime(2020, 1, 10, tzinfo=UTC)
+    # Only the guarded V1 holdout runner asks for final targets.
+    final = _cutoff(
+        split,
+        "sample",
+        "x",
+        {"frequency": "1d", "horizon": 2},
+        ("exploration", "selection", "final"),
+    )
+    assert final == datetime(2020, 3, 3, tzinfo=UTC)
 
 
 def test_gift_calendar_stage_does_not_materialize_target_values(tmp_path):
