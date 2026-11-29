@@ -7,11 +7,11 @@ The guided route uses a login service (a macOS user LaunchAgent, or a systemd us
 With [uv](https://docs.astral.sh/uv/) installed, from the folder that holds the wheel:
 
 ```sh
-uv tool install "forecast_anything-0.2.0-py3-none-any.whl[mcp]"
+uv tool install "forecast-anything[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 
-`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. Once the package is on PyPI, use `"forecast-anything[mcp]"` instead of the wheel name. The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
+`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
 
 ### Run without a login service
 
