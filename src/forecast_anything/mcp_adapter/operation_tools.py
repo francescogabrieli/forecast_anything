@@ -11,7 +11,7 @@ from .arguments import (
     OperationUpdateArguments,
 )
 from .client import CoreRequestError, encode_identifier
-from .config import McpConfigError
+from .config import not_granted
 from .dispatch import ToolContext
 from .protocol import Tool
 
@@ -85,9 +85,9 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
     if name == "submit_operation":
         if (
             arguments.request.kind == "backtest"
-            and arguments.request.source_id not in allowed
+            and (source_id := arguments.request.source_id) not in allowed
         ):
-            raise McpConfigError("source_forbidden")
+            raise not_granted([source_id], allowed)
         return await client.request(
             "POST",
             "/v1/operations/" + encode_identifier(arguments.operation_id) + "/submit",
@@ -101,6 +101,6 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
         if current.request_kind == "backtest" and not set(current.source_ids).issubset(
             allowed
         ):
-            raise McpConfigError("source_forbidden")
+            raise not_granted(current.source_ids, allowed)
         return await client.request("POST", f"/v1/operations/{operation_id}/resume")
     raise CoreRequestError("unknown_tool")

@@ -29,11 +29,13 @@ DESCRIPTIONS = {
         '{"constant": "<string>"}; frequency, timezone, calendar and '
         'missing_values always take {"constant": ...}. available_at also accepts '
         '{"column": "<name>", "delay": "<n>h|<n>d"} for values known only after '
-        'their time: a daily total known at the end of its day is "delay": "1d"; '
-        "ask the user when values become known, because mapping available_at to "
-        "the event column claims they were known at the start of the period. "
+        "their time. Ask the user when values become known: a daily total known "
+        'when the shop closes at 20:00 is "delay": "20h". Mapping available_at to '
+        "the event column claims values were known at the start of the period. "
+        "A delay of a whole period or more still forecasts, but backtests then "
+        "exclude every origin. "
         'Example: {"series_id": {"constant": "shop"}, "event_time": "date", '
-        '"available_at": {"column": "date", "delay": "1d"}, '
+        '"available_at": {"column": "date", "delay": "20h"}, '
         '"revision": {"constant": "1"}, "value": "sales", "unit": {"constant": '
         '"units"}, "frequency": {"constant": "1d"}, "timezone": {"constant": '
         '"UTC"}, "calendar": {"constant": "gregorian"}, "missing_values": '
@@ -51,7 +53,10 @@ DESCRIPTIONS = {
         "Capture a new snapshot of a registered source, for example the actual values "
         "needed to evaluate an earlier forecast. Supply a replay key, then poll "
         "get_job for the new snapshot ID. The runtime reads the stored file or "
-        "approved URL again."
+        "approved URL again. On source_forbidden with reason "
+        "not_granted_in_this_session, preview and confirm the CSV again, or ask "
+        "the user to run `forecast-anything permissions grant <source_id> "
+        "--config <workspace config.json>` and reconnect this server."
     ),
     "get_job": (
         "Poll a job returned by a submit, confirm or refresh tool until its state is "
@@ -92,7 +97,14 @@ DESCRIPTIONS = {
     "submit_backtest": (
         "Measure how a model would have performed on this source's history. Replays "
         "forecasts from frozen past origins, using only data available at each "
-        "origin, and compares the model with the seasonal-naive baseline. Pass "
+        "origin, and compares the model with the seasonal-naive baseline. Each "
+        "forecast is issued when its origin's value is first published; origins "
+        "excluded with history_published_after_target_start mean values are "
+        "published a whole period or more after their time. source_forbidden "
+        "with reason not_granted_in_this_session: preview and confirm that CSV "
+        "again in this session, or ask the user to run `forecast-anything "
+        "permissions grant <source_id> --config <workspace config.json>` and "
+        "reconnect this server. Pass "
         "source_id, a replay key and a selection as in submit_configured_forecast. "
         "Poll get_job, then call summarize_backtest with the backtest_id. Advanced: "
         "with watch_id the report can qualify that watch; this needs at least 30 "

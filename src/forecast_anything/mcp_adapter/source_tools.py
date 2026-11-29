@@ -30,7 +30,7 @@ from .arguments import (
     SourceSubscriptionSetArguments,
 )
 from .client import CoreRequestError, encode_identifier
-from .config import McpConfigError
+from .config import not_granted
 from .dispatch import ToolContext
 from .protocol import Tool
 
@@ -143,8 +143,8 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
         allowed.add(registration.source_id)
         return registration
     if name in {"get_source_profile", "refresh_source"}:
-        if arguments.source_id not in allowed:
-            raise McpConfigError("source_forbidden")
+        if (source_id := arguments.source_id) not in allowed:
+            raise not_granted([source_id], allowed)
         path = "/v1/sources/" + encode_identifier(arguments.source_id)
         if name == "get_source_profile":
             return await client.request("GET", path + "/profile")

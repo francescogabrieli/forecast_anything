@@ -19,6 +19,9 @@ def public_error_details(value: Any) -> Any:
     return value
 
 
+_SAFE_IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
+
+
 def public_failure(value: Any) -> Any:
     """Expose stable failure codes, never arbitrary adapter diagnostics.
 
@@ -45,6 +48,11 @@ def public_failure(value: Any) -> Any:
         status = details.get("status")
         if type(status) is int and 100 <= status <= 599:
             safe["status"] = status
+        # A failed run names its node and that node's stable error code.
+        for key in ("run_id", "node_id", "node_error", "series_id"):
+            item = details.get(key)
+            if isinstance(item, str) and _SAFE_IDENTIFIER.fullmatch(item):
+                safe[key] = item
     return {"code": code, "details": safe}
 
 

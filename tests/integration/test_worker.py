@@ -85,6 +85,9 @@ def test_failed_attempt_has_new_emission_and_preserved_history(tmp_path):
     provider.fail = True
     assert Worker(runtime, queue).run_due(T) == (job.job_id,)
     assert queue.get(job.job_id).attempt == 2
+    failure = queue.history(job.job_id)[0]["error"]
+    assert failure["code"] == "run_failed"
+    assert {"run_id", "node_id", "node_error"} <= set(failure["details"])
     assert Worker(runtime, queue).run_due(T) == ()
     provider.fail = False
     runtime.clock = lambda: T + timedelta(seconds=30)

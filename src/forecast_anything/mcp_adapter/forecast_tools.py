@@ -38,7 +38,7 @@ from .arguments import (
     SubmitEvaluationArguments,
 )
 from .client import CoreRequestError, encode_identifier
-from .config import McpConfigError
+from .config import not_granted
 from .dispatch import ToolContext
 from .protocol import Tool
 from .summaries import BacktestSummary
@@ -243,8 +243,8 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
         )
     if name in {"submit_configured_forecast", "submit_backtest"}:
         if name == "submit_backtest":
-            if arguments.source_id not in allowed:
-                raise McpConfigError("source_forbidden")
+            if (source_id := arguments.source_id) not in allowed:
+                raise not_granted([source_id], allowed)
             request = BacktestJobRequest(kind="backtest", **arguments.model_dump())
         else:
             request = ConfiguredRunJobRequest(

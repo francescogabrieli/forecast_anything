@@ -80,7 +80,7 @@ def test_revision_availability_and_future_history_have_literal_forecasts(tmp_pat
     assert max(o.event_time for o in history.observations) == day3.nominal_origin
 
 
-def test_publication_offset_changes_history_without_moving_targets(tmp_path):
+def test_publication_delay_moves_issuance_without_moving_targets(tmp_path):
     delayed = tuple(
         row.model_copy(update={"available_at": row.available_at + timedelta(hours=1)})
         for row in rows()
@@ -94,13 +94,45 @@ def test_publication_offset_changes_history_without_moving_targets(tmp_path):
     assert [(o.target_start, o.target_end) for o in zero.origins] == [
         (o.target_start, o.target_end) for o in offset.origins
     ]
+    # Each forecast is issued when its origin's value is first published.
+    assert [o.issuance_time for o in zero.origins] == [
+        o.nominal_origin + timedelta(hours=1) for o in zero.origins
+    ]
     runtime, store, _ = setup(tmp_path, zero)
-    assert execute(runtime, store, zero).status == "insufficient_evidence"
-    assert all(o.status == "excluded" for o in outcomes(store, zero))
+    assert execute(runtime, store, zero).partitions[-1].model_mae == 2
     other = tmp_path / "offset"
     other.mkdir()
     runtime, store, _ = setup(other, offset)
     assert execute(runtime, store, offset).partitions[-1].model_mae == 2
+
+
+def test_daily_value_known_at_closing_time_is_backtested(tmp_path):
+    # Daily values known at 20:00 of their own day.
+    delayed = tuple(
+        row.model_copy(update={"available_at": row.event_time + timedelta(hours=20)})
+        for row in rows()
+    )
+    plan = prepare(delayed, captured_at=START + timedelta(days=16))
+    assert plan.origins
+    assert all(
+        o.issuance_time == o.nominal_origin + timedelta(hours=20) for o in plan.origins
+    )
+    runtime, store, _ = setup(tmp_path, plan)
+    assert execute(runtime, store, plan).partitions[-1].model_mae == 2
+
+
+@pytest.mark.parametrize("delay", [timedelta(days=1), timedelta(days=2)])
+def test_value_published_once_the_target_starts_has_an_explicit_reason(tmp_path, delay):
+    delayed = tuple(
+        row.model_copy(update={"available_at": row.event_time + delay})
+        for row in rows()
+    )
+    plan = prepare(delayed, captured_at=START + timedelta(days=18))
+    runtime, store, _ = setup(tmp_path, plan)
+    assert execute(runtime, store, plan).status == "insufficient_evidence"
+    reasons = {o.reason_code for o in outcomes(store, plan)}
+    assert reasons <= {"history_published_after_target_start", "insufficient_history"}
+    assert "history_published_after_target_start" in reasons
 
 
 def test_missing_calendar_cell_excludes_history_and_incomplete_actuals_remain_insufficient(

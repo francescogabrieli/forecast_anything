@@ -17,9 +17,19 @@ _LOOPBACK_ORIGIN = re.compile(r"https?://(?:127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})
 class McpConfigError(Exception):
     """A public code without private configuration values or source locations."""
 
-    def __init__(self, code: str = "configuration_error"):
+    def __init__(self, code: str = "configuration_error", details=None):
         self.code = code
+        self.details = details or {}
         super().__init__(code)
+
+
+def not_granted(source_ids, allowed) -> McpConfigError:
+    """A registered source this MCP process may not read yet, with the fix."""
+    missing = sorted(set(source_ids) - set(allowed))
+    details = {"reason": "not_granted_in_this_session"}
+    if missing:
+        details["source_id"] = missing[0]
+    return McpConfigError("source_forbidden", details)
 
 
 @dataclass(frozen=True)

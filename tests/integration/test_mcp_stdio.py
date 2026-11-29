@@ -364,7 +364,8 @@ def test_stdio_missing_targets_and_unavailable_revision_keep_planned_origins(tmp
             assert len(origins) == 6
             assert [(o["status"], o["reason_code"]) for o in origins] == [
                 ("excluded", "insufficient_history"),
-                ("excluded", "missing_history"),  # Jan 3 published only Jan 4
+                # Jan 3 was published only on Jan 4, when its target starts.
+                ("excluded", "history_published_after_target_start"),
                 ("insufficient_evidence", "incomplete_actuals"),  # Jan 14 absent
                 ("excluded", "missing_history"),
                 ("excluded", "missing_history"),

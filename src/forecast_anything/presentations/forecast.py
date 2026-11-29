@@ -65,6 +65,23 @@ class ForecastPresentation(Contract):
     truncated: bool
 
 
+def representative_quantiles(keys) -> tuple[str, ...]:
+    """At most three levels: those nearest 0.1, 0.5 and 0.9, so a reader gets
+    a central 80% band and the median rather than only the lowest levels."""
+    levels = {}
+    for key in keys:
+        try:
+            levels[key] = float(key)
+        except ValueError:
+            continue
+    chosen: list[str] = []
+    for target in (0.1, 0.5, 0.9):
+        remaining = [key for key in levels if key not in chosen]
+        if remaining:
+            chosen.append(min(remaining, key=lambda k: (abs(levels[k] - target), k)))
+    return tuple(sorted(chosen, key=lambda k: levels[k]))
+
+
 def present_run(run: RunRecord) -> ForecastPresentation:
     points = []
     providers = [
@@ -89,9 +106,9 @@ def present_run(run: RunRecord) -> ForecastPresentation:
             else "point"
         )
         all_quantile_keys = tuple(sorted(result.quantiles or {}))
-        quantile_keys = tuple(
+        quantile_keys = representative_quantiles(
             key for key in all_quantile_keys if len(key.encode("utf-8")) <= 32
-        )[:3]
+        )
         quantiles_truncated = len(quantile_keys) < len(all_quantile_keys)
         return ForecastPresentationPoint(
             node_id=node_id,

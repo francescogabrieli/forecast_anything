@@ -22,7 +22,7 @@ from .arguments import (
     WatchListArguments,
 )
 from .client import CoreRequestError, encode_identifier
-from .config import McpConfigError
+from .config import not_granted
 from .dispatch import ToolContext
 from .protocol import Tool
 
@@ -85,7 +85,7 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
             )
         )
         if not set(candidate.source_ids).issubset(allowed):
-            raise McpConfigError("source_forbidden")
+            raise not_granted(candidate.source_ids, allowed)
         request = WatchRequest(**arguments.model_dump())
         return await client.request(
             "POST", "/v1/watches", body=request.model_dump(mode="json")
