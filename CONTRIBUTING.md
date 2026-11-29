@@ -20,7 +20,7 @@ Routine tests need no model weights, network model calls or private data. To try
 
 ## Run the checks
 
-CI runs these on Python 3.12 and 3.14. Run them before you open a pull request:
+CI runs these on Python 3.12 and 3.14. `scripts/check.sh` runs them all in order (extra arguments go to pytest, for example `scripts/check.sh -k csv`). The individual commands are:
 
 ```sh
 uv run --locked --extra dev --extra mcp --extra statistical ruff check src tests scripts
@@ -83,6 +83,12 @@ Do not edit these by hand:
 | `docs/reference.md` | `python scripts/export_reference.py` |
 
 Prefix each command with `uv run --locked --extra dev --extra mcp --extra statistical`. Keep `uv.lock` and `apps/console/package-lock.json` in sync with any dependency change.
+
+## Things that surprise newcomers
+
+- `SourceSpec.mapping` is a free-form object, so a new mapping key changes no generated contract. A new source `kind` does.
+- Some files are close to the 450-line limit (for example `sources/profiling.py`). Move a cohesive helper into its own module before adding code there.
+- `check_types.py` passes while reporting existing diagnostics: it fails only when a file has more than its baseline in `config/mypy-baseline.json`. Lower the baseline when you remove diagnostics.
 
 ## Rules the code relies on
 
