@@ -2795,6 +2795,11 @@ export namespace BacktestPresentationGenerated {
   export type SourceId = string;
   export type SourceRevision = string;
   export type Status1 = "completed" | "insufficient_evidence";
+  export type Count = number;
+  export type Partition1 = "exploration" | "selection" | "final";
+  export type ReasonCode1 = string | null;
+  export type Status2 = "excluded" | "failed" | "insufficient_evidence";
+  export type UnscoredOrigins = UnscoredOrigins1[];
   export type CandidateInvalidated = boolean;
   export type DecisionAction = ("activate" | "provisional" | "reject") | null;
   export type DecisionBacktestId = string | null;
@@ -2832,6 +2837,7 @@ export namespace BacktestPresentationGenerated {
     source_id: SourceId;
     source_revision: SourceRevision;
     status: Status1;
+    unscored_origins?: UnscoredOrigins;
     watch?: WatchBacktestSummary | null;
   }
   /**
@@ -2868,6 +2874,15 @@ export namespace BacktestPresentationGenerated {
   }
   export interface Options {
     [k: string]: JsonValue;
+  }
+  /**
+   * How many origins of a partition were not scored, and why.
+   */
+  export interface UnscoredOrigins1 {
+    count: Count;
+    partition: Partition1;
+    reason_code: ReasonCode1;
+    status: Status2;
   }
   export interface WatchBacktestSummary {
     candidate_invalidated: CandidateInvalidated;
@@ -2929,6 +2944,11 @@ export namespace BacktestSummaryGenerated {
   export type SourceId = string;
   export type SourceRevision = string;
   export type Status1 = "completed" | "insufficient_evidence";
+  export type Count = number;
+  export type Partition1 = "exploration" | "selection" | "final";
+  export type ReasonCode1 = string | null;
+  export type Status2 = "excluded" | "failed" | "insufficient_evidence";
+  export type UnscoredOrigins = UnscoredOrigins1[];
   export type CandidateInvalidated = boolean;
   export type DecisionAction = ("activate" | "provisional" | "reject") | null;
   export type DecisionBacktestId = string | null;
@@ -2960,6 +2980,7 @@ export namespace BacktestSummaryGenerated {
     source_id: SourceId;
     source_revision: SourceRevision;
     status: Status1;
+    unscored_origins?: UnscoredOrigins;
     watch?: WatchBacktestSummary | null;
   }
   /**
@@ -2996,6 +3017,15 @@ export namespace BacktestSummaryGenerated {
   }
   export interface Options {
     [k: string]: JsonValue;
+  }
+  /**
+   * How many origins of a partition were not scored, and why.
+   */
+  export interface UnscoredOrigins1 {
+    count: Count;
+    partition: Partition1;
+    reason_code: ReasonCode1;
+    status: Status2;
   }
   export interface WatchBacktestSummary {
     candidate_invalidated: CandidateInvalidated;

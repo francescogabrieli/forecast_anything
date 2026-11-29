@@ -10,7 +10,8 @@ DESCRIPTIONS = {
         "Call first in a session and whenever another tool fails. Reports whether "
         "the local API, worker and Timestral model are ready, how many sources this "
         "assistant may read, the runtime version and recovery steps. Works even when "
-        "the API is offline. Read-only."
+        "the API is offline. csv_folders lists the folders this workspace may "
+        "read and the CSV files in them. Read-only."
     ),
     "list_sources": (
         "List registered data sources with their IDs and status, sorted by ID. Use "
@@ -19,7 +20,10 @@ DESCRIPTIONS = {
     ),
     "preview_csv_source": (
         "Step 1 of connecting a CSV. Reads a file the local runtime can access under "
-        "an approved folder and proposes a mapping: time, value, series and "
+        "an approved folder (see csv_folders in get_diagnostics; spec.location may "
+        "be a folder as shown there joined with one of its files, or a full "
+        "path) and proposes a "
+        "mapping: time, value, series and "
         "availability-time columns, frequency, timezone, unit and missing-value "
         "markers. Show the proposal and every open question to the user and let them "
         "decide; never guess data semantics. Chat attachments need a path the runtime "
@@ -113,7 +117,9 @@ DESCRIPTIONS = {
     "summarize_backtest": (
         "Explain a completed backtest: origins per partition, model and baseline MAE "
         "(relative_mae below 1 favours the model on these cells only), final-origin "
-        "chart points and assumptions. It does not claim future accuracy. Read-only."
+        "chart points, assumptions, and unscored_origins: how many origins per "
+        "partition were not scored and their reason codes. It does not claim "
+        "future accuracy. Read-only."
     ),
     "get_browser_link": (
         "Create a local browser link, without credentials, to inspect a run, question "

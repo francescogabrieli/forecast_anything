@@ -10,8 +10,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..contracts import SourceSpec
+from .csv_folders import expand_location
 
 _LOOPBACK_ORIGIN = re.compile(r"https?://(?:127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?/?")
+
+
+_OUTSIDE = {"reason": "outside_csv_folders"}
 
 
 class McpConfigError(Exception):
@@ -19,7 +23,7 @@ class McpConfigError(Exception):
 
     def __init__(self, code: str = "configuration_error", details=None):
         self.code = code
-        self.details = details or {}
+        self.details = dict(details or {})
         super().__init__(code)
 
 
@@ -113,7 +117,7 @@ class McpConfig:
         try:
             if spec.kind != "csv" or spec.secret_ref is not None:
                 raise ValueError
-            path = Path(spec.location)
+            path = Path(expand_location(spec.location, self.csv_roots))
             if not path.is_absolute():
                 raise ValueError
             resolved = path.resolve(strict=True)
@@ -123,20 +127,24 @@ class McpConfig:
                 raise ValueError
             return spec.model_copy(update={"location": str(resolved)})
         except (ValueError, TypeError, OSError):
-            raise McpConfigError("source_forbidden") from None
+            raise McpConfigError("source_forbidden", _OUTSIDE) from None
 
     def validate_guided_csv(
         self, spec: SourceSpec, *, allow_missing: bool = False
     ) -> SourceSpec:
         """Distinguish a missing file inside an approved root from denied paths."""
+        if spec.kind == "csv":
+            spec = spec.model_copy(
+                update={"location": expand_location(spec.location, self.csv_roots)}
+            )
         try:
             path = Path(spec.location)
             if not path.is_absolute() or path.resolve(strict=False) != Path(
                 os.path.normpath(str(path))
             ):
-                raise McpConfigError("source_forbidden")
+                raise McpConfigError("source_forbidden", _OUTSIDE)
         except (OSError, ValueError):
-            raise McpConfigError("source_forbidden") from None
+            raise McpConfigError("source_forbidden", _OUTSIDE) from None
         try:
             return self.validate_csv(spec)
         except McpConfigError:
