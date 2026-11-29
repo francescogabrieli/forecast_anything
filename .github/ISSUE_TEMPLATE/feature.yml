@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a capability, with the problem it solves.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [generated reference](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/reference.md) and the [capability matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md) first. New source kinds have their own "Connector proposal" form.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today? A concrete question you would ask your assistant helps.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should happen instead? Include the interface you expect (MCP tool, CLI command, API route or console view).
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Limits and evidence
+      description: What should the feature refuse to do? How would a test show it works, without model weights or private data?
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself.

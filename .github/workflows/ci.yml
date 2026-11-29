@@ -41,6 +41,8 @@ jobs:
         run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1 --check
       - name: Check exported console contract drift
         run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api --check
+      - name: Check the generated reference page
+        run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_reference.py --check
       - name: Check Python types
         run: uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_types.py
       - name: Check CPU forecast accuracy and frozen splits

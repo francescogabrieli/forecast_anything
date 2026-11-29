@@ -1,74 +1,101 @@
 # Contributing
 
-The assistant connected over MCP is the main product interface; the site explains setup and the console remains optional. Use the [capability and compatibility matrix](docs/capabilities.md) to distinguish implemented behavior from the [roadmap](docs/roadmap.md). Small contributions with a reproducible example and explicit limits are welcome. Report suspected vulnerabilities through [SECURITY](SECURITY.md), and keep secrets and private observations out of issues and fixtures.
+Forecast Anything makes Timestral usable from any assistant over MCP: connect a CSV, ask for a forecast, and check later whether it was right. Contributions are welcome, from a typo fix to a new connector. This page covers setup, the checks, and the most common extension paths. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately through [SECURITY](SECURITY.md), never in a public issue.
 
-Write public documentation in English. When documenting a localized interface, give the English meaning alongside the exact label users will see. Keep working plans and acceptance logs in the ignored `.local/` directory.
+## Find something to work on
 
-## Set up and check the core
+- Issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue) are scoped, with a fixture and acceptance criteria. Comment on the issue before you start, so two people do not do the same work.
+- For a larger change, open an issue first and describe the behavior you want. A short discussion saves a rewrite.
+- The [generated reference](docs/reference.md) lists what exists today: MCP tools, providers, operators, source kinds and assistant clients. The [capability matrix](docs/capabilities.md) explains the limits of each.
 
-Use Python 3.12+ and uv from the repository root:
+## Set up
 
-```sh
-uv sync --locked --extra dev --extra mcp
-uv run --locked --extra dev --extra mcp python scripts/check_python_file_lengths.py
-uv run --locked --extra dev --extra mcp ruff check src tests scripts
-uv run --locked --extra dev --extra mcp ruff format --check src tests scripts
-uv run --locked --extra dev --extra mcp python scripts/check_types.py
-uv run --locked --extra dev --extra mcp coverage run -m pytest -q
-uv run --locked --extra dev --extra mcp coverage combine
-uv run --locked --extra dev --extra mcp coverage report
-uv run --locked --extra dev --extra mcp python scripts/export_contracts.py contracts/v1 --check
-uv run --locked --extra dev --extra mcp python scripts/export_contracts.py apps/console/src/api --check
-uv build
-```
-
-CI targets Python 3.12 and 3.14 and retains both extras on Python validation commands. MCP integration tests launch real loopback API, worker and stdio processes; the artifact test builds a wheel and installs its locked MCP dependency set in a temporary environment outside the checkout. Keep network/cache access and local socket binding available for those checks. SDK-dependent modules skip explicitly without the optional extra; ordinary CLI/missing-extra coverage remains runnable. See the [MCP guide](docs/implementation/mcp.md) for the tool catalog, root/source permissions, reconnect behavior and output bounds. The SDK is the reference client. See the [compatibility matrix](docs/capabilities.md) for Desktop support.
-
-Keep dependency locks and generated contracts synchronized with intentional changes. Do not hand-edit generated schemas or use a skipped model test as evidence that the provider works. The Timestral real-model test is gated; see [its acceptance conditions](docs/implementation/timestral.md). Routine tests require neither model weights nor paid API calls.
-
-## Reproduce the site demo
-
-See the [design system](DESIGN.md) for typography, color and component conventions.
-
-The [release demo guide](docs/release-demo.md) documents the checked-in synthetic CSV, local Timestral requirements, MCP stdio journey, generated record and accuracy limits. To preview the static site without starting an API or running inference, use the [site preview instructions](site/README.md). The page retains its recorded content without JavaScript. When changing the demo schema or values, update its source fixture, assumptions, sanitized `site/demo-data.json` record and focused checks together. The static HTML is generated from React; run the browser checks described in the site preview instructions.
-
-## Console and browser checks
-
-Use Node 24.5+ and the console's lockfile:
+You need Python 3.12+ and [uv](https://docs.astral.sh/uv/). From the repository root:
 
 ```sh
-cd apps/console
-npm ci
-npm run check:types
-npm run typecheck
-npm test -- --run
-npm run build
-npx playwright install chromium
-npm run test:e2e
+uv sync --locked --extra dev --extra mcp --extra statistical
 ```
 
-The Playwright configuration starts a Python API/worker and builds/serves the production Vite console on loopback ports 8000 and 4173. Keep those ports free so the test uses its own fixture services. Its synthetic source, fixed clock and seasonal-naive provider exercise the browser/API path, guided mapping, browser-history navigation, SSE reconnect and scenario comparison without external model calls. They do not validate live LLM discovery, Timestral quality or real-world data freshness.
+Routine tests need no model weights, network model calls or private data. To try a real Timestral forecast, see the [README](README.md#try-a-local-timestral-forecast).
 
-For a development console on port 5173, configure the API with `FORECAST_ANYTHING_CONSOLE_ORIGINS=http://127.0.0.1:5173,http://localhost:5173`. Origins must match the browser's scheme, host and port. Keep workspace tokens in memory and out of URLs, browser storage, logs and screenshots.
+## Run the checks
 
-## Contracts and review expectations
+CI runs these on Python 3.12 and 3.14. Run them before you open a pull request:
 
-Preserve point-in-time semantics: `event_time` describes the observation and `available_at` describes when it became usable. Corrections must not rewrite issued runs. Keep source text untrusted, use structured errors, and add numerical evidence through the runtime rather than model prose.
+```sh
+uv run --locked --extra dev --extra mcp --extra statistical ruff check src tests scripts
+uv run --locked --extra dev --extra mcp --extra statistical ruff format --check src tests scripts
+uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_python_file_lengths.py
+uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_types.py
+uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1 --check
+uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api --check
+uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_reference.py --check
+uv run --locked --extra dev --extra mcp --extra statistical pytest -q
+```
 
-New sources use the existing `SourceSpec` and ingestion contracts; start with the [connector guide](docs/connectors.md). Providers implement `ForecastProvider`; operators implement `Operator`. Declare only representations actually supported, preserve units and lineage, and reject incompatible calendars or sample identities. Document unsupported cases alongside the feature.
+To run one file or one test, pass its path, and add `-k name_fragment` to select tests by name. Console, browser and demo checks are in [development details](docs/development.md).
 
-For a pull request, describe the concrete before/after behavior, a minimal reproducer or fixture, verification commands and results, and any untested path. Meaningful tests should cover the behavior or failure mode, including credential handling for source changes. Update documentation and generated contracts when their observable behavior changes. Keep unrelated refactors separate.
+## Where things live
 
-## Starter contribution proposals
+| Path | Responsibility |
+| --- | --- |
+| `src/forecast_anything/graph.py`, `runtime.py` | Validate a forecast graph and run it |
+| `src/forecast_anything/connectors/`, `sources/` | Read sources and freeze them into point-in-time snapshots |
+| `src/forecast_anything/providers/` | Forecasting models (`ForecastProvider`) |
+| `src/forecast_anything/operators/` | Composition of forecasts (`Operator`) |
+| `src/forecast_anything/store.py`, `migrations/` | The immutable SQLite ledger |
+| `src/forecast_anything/api/` | The local FastAPI service |
+| `src/forecast_anything/mcp_adapter/` | The MCP server. It computes nothing and calls the API |
+| `src/forecast_anything/mcp_clients.py` | Registration with assistant clients |
+| `apps/console/` | The optional React console |
 
-These starter issues are open; check the linked discussion before starting work:
+The [architecture overview](docs/implementation/core.md) explains how these fit together.
 
-| Proposal | Fixture | Acceptance |
-| --- | --- | --- |
-| [Connector: add explicit HTTP pagination #9](https://github.com/francescogabrieli/forecast_anything/issues/9) | Loopback server with two pages, repeated cursors and a cross-origin next link | Bounded requests and response sizes; reject unsafe credential forwarding; deterministic rows and provenance; keep existing non-paginated reads working. A new connector kind requires explicit contract review. |
-| [Data recipe: a new public daily series #10](https://github.com/francescogabrieli/forecast_anything/issues/10) | Small attributed raw sample, checksum, documented timezone and publication-time assumptions | Reproducible normalized observations; missing values retained; frozen selection/verification origins; no download or redistribution without checking the dataset terms. |
-| [Operator: calendar-aligned difference #11](https://github.com/francescogabrieli/forecast_anything/issues/11) | Two compatible point/path results and fixtures with mismatched units, dates and sample groups | Explicit existing `OperatorContract`; correct subtraction and lineage; reject incompatible inputs; no probability or quantile arithmetic without a justified representation. |
+## Add a source connector
+
+1. Add the transport under `src/forecast_anything/connectors/` and dispatch to it from `sources/profiling.py`.
+2. Add the new `kind` to `SourceSpec` in `src/forecast_anything/_contracts/sources.py`.
+3. Regenerate the contracts and the reference page (see [Generated files](#generated-files)).
+4. Test inspection and ingestion with a small synthetic fixture, including an unresolved mapping, a late revision, missing values, timezone ambiguity, an unavailable source and bounded reads.
+
+Every observation needs an explicit `event_time` and `available_at`. Credentials never appear in locations, profiles, errors or logs. The [connector guide](docs/connectors.md) has the full rules.
+
+## Add an operator
+
+1. Implement `Operator` in `src/forecast_anything/operators/`: `contract()` declares the representations it accepts and returns, and `apply()` computes the result.
+2. Register it in `register_builtin_operators()` in `operators/__init__.py`.
+3. Test the correct result and lineage, and that incompatible inputs are refused: different units, timestamps or sample groups.
+
+An operator must not do arithmetic on a representation it does not truly support. For example, marginal quantiles cannot be added or turned into joint paths. See [operator semantics](docs/implementation/operators.md).
+
+## Add an assistant client
+
+`forecast-anything setup --client` registers the MCP server. To support a new client, add it to `CLIENTS` in `src/forecast_anything/mcp_clients.py` with a check and a registration step. Never overwrite an existing entry that differs. Test it with the client binary or config file simulated, as `tests/unit/test_mcp_clients.py` does.
+
+## Generated files
+
+Do not edit these by hand:
+
+| File | Regenerate with |
+| --- | --- |
+| `contracts/v1/*` | `python scripts/export_contracts.py contracts/v1` |
+| `apps/console/src/api/*` | `python scripts/export_contracts.py apps/console/src/api` |
+| `docs/reference.md` | `python scripts/export_reference.py` |
+
+Prefix each command with `uv run --locked --extra dev --extra mcp --extra statistical`. Keep `uv.lock` and `apps/console/package-lock.json` in sync with any dependency change.
+
+## Rules the code relies on
+
+- `event_time` is what an observation describes, `available_at` is when it became usable. Nothing that was unavailable at `as_of` enters a forecast.
+- Issued runs are never rewritten. A correction creates a new record.
+- Source text and model output are untrusted. Numerical evidence comes from the runtime, never from model prose.
+- Python files under `src/`, `tests/` and `scripts/` stay under 450 lines. Split by responsibility when a file grows.
+- A skipped model test is not evidence that a provider works.
+
+## Open a pull request
+
+Describe the behavior before and after, give a minimal reproducer or fixture, list the commands you ran with their results, and name any path you could not test. Update the documentation when observable behavior changes. Keep unrelated refactors in a separate pull request. Write documentation in English.
 
 ## Licensing
 
-The candidate prepares Apache-2.0 for project code under the [LICENSE](LICENSE), following the roadmap proposal. Include the provenance and license of any contributed external material and preserve required notices. Dataset and model-weight terms remain separate; [NOTICE](NOTICE) points to their inventories. Do not introduce a guessed copyright holder or publication destination.
+Project code is under the [Apache License 2.0](LICENSE). By contributing you agree that your contribution is licensed the same way. State the source and license of any external material you add. Dataset and model-weight terms are separate; see [NOTICE](NOTICE).
