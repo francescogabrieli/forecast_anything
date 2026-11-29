@@ -21,7 +21,7 @@ A script gives you numbers. This gives you numbers you can check:
 
 ### Measured once, on data no decision had seen
 
-On a [pre-registered, single-use holdout](benchmarks/v1-holdout-protocol.md) of four public domains (M5 retail, household electricity, M4 daily macro series and Wikipedia traffic), the automatic model choice was as accurate as the best single Timestral checkpoint: MASE within 0.1% and CRPS within 0.1% in every domain. On the same origins, Timestral 123M had a lower MASE than the seasonal-naive baseline in all four domains (relative MASE 0.57 to 0.81), and its 80% intervals covered 79–84% of outcomes. These numbers describe those frozen origins only. The full results, including where the classical models came close, are in [the results page](benchmarks/v1-holdout-results.md).
+On a [pre-registered, single-use holdout](benchmarks/v1-holdout-protocol.md) of four public domains (M5 retail, household electricity, M4 daily macro series and Wikipedia traffic), the automatic model choice was as accurate as the best single Timestral checkpoint: MASE within 0.1% and CRPS within 0.1% in every domain. On the same forecast origins, Timestral 123M's MASE was 19–43% lower than the seasonal-naive baseline's across the four domains. Its 80% intervals covered 79–84% of outcomes. These numbers describe those frozen origins only. The full results, including where the classical models came close, are in [the results page](benchmarks/v1-holdout-results.md).
 
 ### Quick start
 
