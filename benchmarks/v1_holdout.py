@@ -183,7 +183,7 @@ def run(args) -> dict:
             for name in ("v1_holdout.py", "v1_holdout_report.py", "phase1b_scoring.py")
         },
     }
-    checkpoint = ForecastCheckpoint(output, identity, set(keys))
+    checkpoint = ForecastCheckpoint(output, identity, set(keys), splits=("final",))
     if any(key not in checkpoint.records for key in keys):
         for name in ("timestral_28m", "timestral_123m"):
             providers[name].verify_cached_model()
