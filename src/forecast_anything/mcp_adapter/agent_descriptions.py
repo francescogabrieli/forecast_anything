@@ -55,7 +55,8 @@ DESCRIPTIONS = {
         "get_job for the new snapshot ID. The runtime reads the stored file or "
         "approved URL again. On source_forbidden with reason "
         "not_granted_in_this_session, preview and confirm the CSV again, or ask "
-        "the user to run `forecast-anything permissions grant <source_id>`."
+        "the user to run `forecast-anything permissions grant <source_id> "
+        "--config <workspace config.json>` and reconnect this server."
     ),
     "get_job": (
         "Poll a job returned by a submit, confirm or refresh tool until its state is "
@@ -102,7 +103,8 @@ DESCRIPTIONS = {
         "published a whole period or more after their time. source_forbidden "
         "with reason not_granted_in_this_session: preview and confirm that CSV "
         "again in this session, or ask the user to run `forecast-anything "
-        "permissions grant <source_id>`. Pass "
+        "permissions grant <source_id> --config <workspace config.json>` and "
+        "reconnect this server. Pass "
         "source_id, a replay key and a selection as in submit_configured_forecast. "
         "Poll get_job, then call summarize_backtest with the backtest_id. Advanced: "
         "with watch_id the report can qualify that watch; this needs at least 30 "
