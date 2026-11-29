@@ -1,6 +1,5 @@
-"""Install and operate a macOS user LaunchAgent and a Codex stdio entry."""
+"""Install and operate a macOS user LaunchAgent and register its MCP client entry."""
 
-import json
 import os
 import plistlib
 import re
@@ -16,6 +15,12 @@ from pathlib import Path
 from .contracts import DomainError
 from .diagnostics import diagnose_workspace
 from .local_services import local_lock, reserve_port, worker_lock
+from .mcp_clients import (
+    DEFAULT_CLIENT_BINARIES,
+    check_client,
+    client_snippet,
+    register_client,
+)
 from .providers.configuration import DEFAULT_TIMESTRAL_MODEL, configured_providers
 from .workspace_config import create_workspace, load_workspace
 
@@ -29,66 +34,6 @@ def _run(command):
         return subprocess.run(command, capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
         raise DomainError("local_command_failed", {"operation": command[1]}) from None
-
-
-def _codex_entry(codex: str, name: str, executable: Path, config_path: Path) -> str:
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
-        raise DomainError("invalid_codex_name", {})
-    command = [codex, "mcp"]
-    result = _run([*command, "list", "--json"])
-    try:
-        entries = json.loads(result.stdout) if not result.returncode else None
-        if not isinstance(entries, list) or not all(
-            isinstance(e, dict) for e in entries
-        ):
-            raise ValueError
-    except (ValueError, RecursionError):
-        raise DomainError("codex_mcp_list_failed", {}) from None
-    args = ["mcp", "--config", str(config_path)]
-    for entry in entries:
-        if entry.get("name") != name:
-            continue
-        transport = entry.get("transport")
-        if (
-            entry.get("enabled") is True
-            and isinstance(transport, dict)
-            and transport.get("type") == "stdio"
-            and transport.get("command") == str(executable)
-            and transport.get("args") == args
-            and not transport.get("env")
-            and not transport.get("env_vars")
-            and not transport.get("cwd")
-        ):
-            return "existing"
-        raise DomainError(
-            "codex_entry_conflict",
-            {
-                "name": name,
-                "recovery": "Choose a different --codex-name or review the existing entry in Codex.",
-            },
-        )
-    return "pending"
-
-
-def register_codex(codex: str, name: str, executable: Path, config_path: Path) -> str:
-    if _codex_entry(codex, name, executable, config_path) == "existing":
-        return "existing"
-    result = _run(
-        [
-            codex,
-            "mcp",
-            "add",
-            name,
-            "--",
-            str(executable),
-            "mcp",
-            "--config",
-            str(config_path),
-        ]
-    )
-    if result.returncode:
-        raise DomainError("codex_mcp_add_failed", {"name": name})
-    return "added"
 
 
 class LaunchAgent:
@@ -326,12 +271,13 @@ def setup(
     workspace,
     csv_root,
     port,
-    codex_bin,
-    codex_name,
+    client_bin,
+    mcp_name,
     prepare_model,
     executable,
     *,
     timestral_model=None,
+    client="codex",
 ):
     if sys.platform != "darwin":
         raise DomainError(
@@ -343,24 +289,25 @@ def setup(
             "mcp_dependency_missing",
             {"recovery": "Install the artifact with its locked MCP requirements."},
         )
-    codex = shutil.which(codex_bin)
-    if codex is None:
-        raise DomainError(
-            "codex_cli_missing",
-            {
-                "recovery": "Install the Codex CLI or supply its absolute path with --codex-bin."
-            },
-        )
+    binary = None
+    if client in DEFAULT_CLIENT_BINARIES:
+        binary = shutil.which(client_bin or DEFAULT_CLIENT_BINARIES[client])
+        if binary is None:
+            raise DomainError(
+                "mcp_client_cli_missing",
+                {
+                    "client": client,
+                    "recovery": "Install the client CLI, supply its absolute path with --client-bin, or use --client none.",
+                },
+            )
     workspace.mkdir(parents=True, exist_ok=True, mode=0o700)
     workspace = workspace.resolve()
     with local_lock(workspace / ".setup.lock", "setup_busy"):
         config_path = (workspace / "config.json").resolve()
-        name = codex_name or "forecast-anything-" + _identity(config_path)
-        codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-        codex_home.mkdir(parents=True, exist_ok=True, mode=0o700)
-        codex_lock = codex_home / ".forecast-anything-setup.lock"
-        with local_lock(codex_lock, "codex_setup_busy"):
-            _codex_entry(codex, name, executable, config_path)
+        name = mcp_name or "forecast-anything-" + _identity(config_path)
+        client_lock = _client_lock(client)
+        with local_lock(client_lock, "mcp_setup_busy"):
+            check_client(client, binary, name, executable, config_path)
         if config_path.exists():
             config = load_workspace(config_path)
             selected_model = config.get("timestral_model", DEFAULT_TIMESTRAL_MODEL)
@@ -416,18 +363,33 @@ def setup(
             ):
                 break
             time.sleep(0.25)
-        report["codex"] = {"name": name, "registration": "pending"}
+        report["mcp"] = {"client": client, "name": name, "registration": "pending"}
+        if client == "none":
+            report["mcp"]["config"] = client_snippet(name, executable, config_path)
         if report["ready"]:
             try:
-                with local_lock(codex_lock, "codex_setup_busy"):
-                    report["codex"]["registration"] = register_codex(
-                        codex, name, executable, config_path
+                with local_lock(client_lock, "mcp_setup_busy"):
+                    report["mcp"]["registration"] = register_client(
+                        client, binary, name, executable, config_path
                     )
             except DomainError as error:
                 # The working service stays available. A retry can finish just the
                 # registration, and an existing conflicting entry remains untouched.
-                report["codex"].update(registration="failed", code=error.code)
+                report["mcp"].update(registration="failed", code=error.code)
                 report["recovery"].append(
-                    "The service is running. Check Codex CLI configuration or choose a free --codex-name, then rerun setup."
+                    "The service is running. Check the client configuration or choose a free --mcp-name, then rerun setup."
                 )
         return report
+
+
+def _client_lock(client: str) -> Path:
+    if client == "codex":
+        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+        lock = home / ".forecast-anything-setup.lock"
+    else:
+        lock = (
+            Path.home()
+            / "Library/Application Support/Forecast Anything/.mcp-setup.lock"
+        )
+    lock.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return lock

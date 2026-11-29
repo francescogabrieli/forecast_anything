@@ -4,6 +4,8 @@ import argparse
 from collections.abc import Collection
 from pathlib import Path
 
+from .mcp_clients import CLIENTS as MCP_CLIENTS
+
 
 def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="forecast-anything")
@@ -63,7 +65,7 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     )
     setup = commands.add_parser(
         "setup",
-        help="Set up a macOS login service and register its MCP server with Codex",
+        help="Set up a macOS login service and register its MCP server with an assistant",
     )
     setup.add_argument(
         "--workspace",
@@ -72,8 +74,14 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     )
     setup.add_argument("--csv-root", type=Path)
     setup.add_argument("--port", type=int)
-    setup.add_argument("--codex-bin", default="codex")
-    setup.add_argument("--codex-name")
+    setup.add_argument(
+        "--client",
+        choices=MCP_CLIENTS,
+        default="codex",
+        help="Assistant to register with; 'none' prints a generic mcpServers entry",
+    )
+    setup.add_argument("--client-bin", "--codex-bin", dest="client_bin")
+    setup.add_argument("--mcp-name", "--codex-name", dest="mcp_name")
     setup.add_argument("--timestral-model", choices=timestral_models)
     setup.add_argument(
         "--prepare-model",

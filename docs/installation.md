@@ -1,6 +1,6 @@
 # Local installation and maintenance
 
-The guided route uses a macOS user LaunchAgent, an installed wheel, a local SQLite workspace and Codex stdio MCP. It needs Python 3.12+, uv and the Codex CLI on PATH. The tested machine is Apple Silicon. The foreground route uses POSIX process supervision. The acceptance run here used macOS. See the [model guide](implementation/timestral.md) for the separate weights license and pin.
+The guided route uses a macOS user LaunchAgent, an installed wheel, a local SQLite workspace and Codex stdio MCP. It needs Python 3.12+, uv and, for `--client codex` or `--client claude-code`, that client's CLI on PATH. The tested machine is Apple Silicon. The foreground route uses POSIX process supervision. The acceptance run here used macOS. See the [model guide](implementation/timestral.md) for the separate weights license and pin.
 
 ## Install the local artifact
 
@@ -30,7 +30,20 @@ workspace_config="$workspace/config.json"
 
 `setup` creates a private configuration and a `sources` folder on the first run. It loads pinned Timestral, installs and starts a user service, then registers its stdio server with `codex mcp add`. It prints the server name and confirms authenticated API access, a current worker heartbeat and a model loaded in that worker. On retry, it reuses the workspace config and an identical Codex registration. `--prepare-model` explicitly allows installing the pinned inference package and downloading missing weights. Omit it to require a usable cache. The worker uses its prepared cache offline.
 
-The default port is 8000. To use a different free port, set `--port` when creating a workspace. If a workspace already exists, setup keeps its stored port, source grants and token. `--csv-root` accepts an existing directory. Use `--codex-bin /absolute/path/to/codex` if Codex CLI is elsewhere. The default server name is derived from the config path. Use `--codex-name` to choose a distinct name. Setup refuses to replace a different entry with the same name. To read your configured entries, use `codex mcp list`. Keep `config.json` private. The plist and the Codex entry contain the path to the config, and the credentials remain in that file. [OpenAI MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+The default port is 8000. To use a different free port, set `--port` when creating a workspace. If a workspace already exists, setup keeps its stored port, source grants and token. `--csv-root` accepts an existing directory. Keep `config.json` private. The plist and the assistant entry contain the path to the config, and the credentials remain in that file.
+
+### Choose your assistant
+
+`--client` selects where setup registers the stdio server. The default is `codex` for compatibility.
+
+| `--client` | What setup does | Check it |
+| --- | --- | --- |
+| `codex` | Runs `codex mcp add` | `codex mcp list` |
+| `claude-code` | Runs `claude mcp add-json --scope user`; reads `~/.claude.json` only to detect an existing entry | `claude mcp list` |
+| `claude-desktop` | Adds an entry under `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json`, preserving every other setting | Restart Claude Desktop |
+| `none` | Registers nothing and prints a generic `mcpServers` entry in the `mcp.config` field of the report | Paste it into any client that accepts that shape |
+
+`--client-bin` points to the client CLI when it is not on PATH (`--codex-bin` remains an alias). The default server name is derived from the config path; `--mcp-name` chooses another (`--codex-name` remains an alias). Setup never replaces a different entry with the same name: it stops with `mcp_entry_conflict` and leaves the client configuration untouched. Rerunning setup with the same workspace reports `existing`. [OpenAI MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 In Codex Desktop, open the MCP settings and confirm the returned name is enabled. Restart the app if it was already running when you registered the entry. Ask it to call `get_diagnostics` on that named MCP server. A ready response means the adapter can reach the local API with its workspace credentials and the worker has loaded Timestral. The [assistant workflow](implementation/mcp.md) shows how to map an authorized CSV and submit a forecast.
 
@@ -83,7 +96,7 @@ The worker holds an OS lock keyed to the canonical ledger path, including one-sh
 | Model missing, incompatible or unloadable | Run `model status --config PATH`. Reinstall the pinned dependencies if needed, run `model prepare --config PATH` with the intended cache, then restart the service. |
 | Source permissions missing | Copy CSV files into an approved root. For a source already registered, use `permissions grant SOURCE_ID --config "$workspace_config"` and reopen the adapter. |
 | Runtime version mismatch | Use the same installed wheel for the service and MCP. |
-| Codex registration conflict | Review the existing entry or choose a different `--codex-name`. Unrelated entries remain available. |
+| `mcp_entry_conflict` | Review the existing entry in the named client or choose a different `--mcp-name`. Unrelated entries remain available. |
 
 For an upgrade, stop the previous service and worker, make a private consistent SQLite backup, install the new wheel in a new runtime directory, and replace the managed plist and Codex registration deliberately. Migration 010 adds worker diagnostics. For rollback to an artifact that predates migration 010, stop the new service and restore the pre-upgrade backup before starting the older version. Never start a second supervisor against the same workspace.
 
