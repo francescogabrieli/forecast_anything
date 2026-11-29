@@ -1,12 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { documents } from './scripts/documents.mjs';
 
 export default defineConfig({
   base: './',
   plugins: [
-    tailwindcss(),
     {
       name: 'forecast-static-pages',
       configureServer(server) {

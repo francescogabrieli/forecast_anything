@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-11-29T16:18:07.873Z",
+        "reason": "user confirmed: chose the 'Tavola incisa' paper-ground direction from its rendered sketch, after referencing the cream CHORUS hive-mind page as the bar"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sfmono-regular",
+        "files": [
+          "apps/console/src/styles.css"
+        ],
+        "createdAt": "2026-11-29T16:20:11.971Z",
+        "reason": "the console is a separate surface with its own stylesheet; DESIGN.md now documents the site world (user chose overwrite, with the console kept separate)"
+      }
+    ]
+  }
+}

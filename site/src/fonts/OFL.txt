@@ -1,6 +1,8 @@
-Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont)
+Libre Caslon Text: Copyright 2012 The Libre Caslon Project Authors (https://github.com/impallari/Libre-Caslon-Text)
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Each of these fonts is licensed under the SIL Open Font License, Version 1.1.
 
 This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 

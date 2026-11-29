@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T16:20:18+00:00",
+  "title": "Design System: Forecast Anything",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Plate Paper",
+        "canonical": "oklch(93.0% 0.024 85.8)",
+        "tonalRamp": [
+          "oklch(15% 0.012 85.8)",
+          "oklch(25% 0.015 85.8)",
+          "oklch(35% 0.018 85.8)",
+          "oklch(47% 0.022 85.8)",
+          "oklch(60% 0.022 85.8)",
+          "oklch(72% 0.019 85.8)",
+          "oklch(84% 0.015 85.8)",
+          "oklch(95% 0.012 85.8)"
+        ]
+      },
+      "paper-deep": {
+        "role": "neutral",
+        "displayName": "Deep Paper",
+        "canonical": "oklch(89.7% 0.031 86.5)",
+        "tonalRamp": [
+          "oklch(15% 0.015 86.5)",
+          "oklch(25% 0.019 86.5)",
+          "oklch(35% 0.023 86.5)",
+          "oklch(47% 0.028 86.5)",
+          "oklch(60% 0.029 86.5)",
+          "oklch(72% 0.024 86.5)",
+          "oklch(84% 0.020 86.5)",
+          "oklch(95% 0.015 86.5)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "oklch(18.8% 0.007 78.1)",
+        "tonalRamp": [
+          "oklch(15% 0.003 78.1)",
+          "oklch(25% 0.004 78.1)",
+          "oklch(35% 0.005 78.1)",
+          "oklch(47% 0.006 78.1)",
+          "oklch(60% 0.007 78.1)",
+          "oklch(72% 0.005 78.1)",
+          "oklch(84% 0.004 78.1)",
+          "oklch(95% 0.003 78.1)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "oklch(39.0% 0.017 78.1)",
+        "tonalRamp": [
+          "oklch(15% 0.008 78.1)",
+          "oklch(25% 0.011 78.1)",
+          "oklch(35% 0.013 78.1)",
+          "oklch(47% 0.015 78.1)",
+          "oklch(60% 0.016 78.1)",
+          "oklch(72% 0.013 78.1)",
+          "oklch(84% 0.011 78.1)",
+          "oklch(95% 0.008 78.1)"
+        ]
+      },
+      "signal-red": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "canonical": "oklch(51.9% 0.176 31.5)",
+        "tonalRamp": [
+          "oklch(15% 0.086 31.5)",
+          "oklch(25% 0.109 31.5)",
+          "oklch(35% 0.131 31.5)",
+          "oklch(47% 0.158 31.5)",
+          "oklch(60% 0.165 31.5)",
+          "oklch(72% 0.138 31.5)",
+          "oklch(84% 0.111 31.5)",
+          "oklch(95% 0.086 31.5)"
+        ]
+      },
+      "signal-red-press": {
+        "role": "primary",
+        "displayName": "Pressed Red",
+        "canonical": "oklch(45.4% 0.155 31.4)",
+        "tonalRamp": [
+          "oklch(15% 0.076 31.4)",
+          "oklch(25% 0.096 31.4)",
+          "oklch(35% 0.116 31.4)",
+          "oklch(47% 0.139 31.4)",
+          "oklch(60% 0.145 31.4)",
+          "oklch(72% 0.121 31.4)",
+          "oklch(84% 0.098 31.4)",
+          "oklch(95% 0.076 31.4)"
+        ]
+      },
+      "blueprint-blue": {
+        "role": "secondary",
+        "displayName": "Blueprint Blue",
+        "canonical": "oklch(41.9% 0.171 266.1)",
+        "tonalRamp": [
+          "oklch(15% 0.084 266.1)",
+          "oklch(25% 0.106 266.1)",
+          "oklch(35% 0.127 266.1)",
+          "oklch(47% 0.154 266.1)",
+          "oklch(60% 0.160 266.1)",
+          "oklch(72% 0.134 266.1)",
+          "oklch(84% 0.108 266.1)",
+          "oklch(95% 0.084 266.1)"
+        ]
+      },
+      "blueprint-blue-faint": {
+        "role": "secondary",
+        "displayName": "Faint Blueprint",
+        "canonical": "rgb(33 64 168 / 0.42)",
+        "tonalRamp": [
+          "oklch(15% 0.084 266.1)",
+          "oklch(25% 0.106 266.1)",
+          "oklch(35% 0.127 266.1)",
+          "oklch(47% 0.154 266.1)",
+          "oklch(60% 0.160 266.1)",
+          "oklch(72% 0.134 266.1)",
+          "oklch(84% 0.108 266.1)",
+          "oklch(95% 0.084 266.1)"
+        ]
+      },
+      "press-white": {
+        "role": "neutral",
+        "displayName": "Press White",
+        "canonical": "oklch(98.2% 0.015 77.1)",
+        "tonalRamp": [
+          "oklch(15% 0.007 77.1)",
+          "oklch(25% 0.009 77.1)",
+          "oklch(35% 0.011 77.1)",
+          "oklch(47% 0.013 77.1)",
+          "oklch(60% 0.014 77.1)",
+          "oklch(72% 0.012 77.1)",
+          "oklch(84% 0.009 77.1)",
+          "oklch(95% 0.007 77.1)"
+        ]
+      },
+      "hairline-ink": {
+        "role": "neutral",
+        "displayName": "Hairline Ink",
+        "canonical": "rgb(21 19 16 / 0.25)",
+        "tonalRamp": [
+          "oklch(15% 0.003 78.1)",
+          "oklch(25% 0.004 78.1)",
+          "oklch(35% 0.005 78.1)",
+          "oklch(47% 0.006 78.1)",
+          "oklch(60% 0.007 78.1)",
+          "oklch(72% 0.005 78.1)",
+          "oklch(84% 0.004 78.1)",
+          "oklch(95% 0.003 78.1)"
+        ]
+      },
+      "command-wash": {
+        "role": "neutral",
+        "displayName": "Command Wash",
+        "canonical": "rgb(255 252 244 / 0.5)",
+        "tonalRamp": [
+          "oklch(15% 0.007 77.1)",
+          "oklch(25% 0.009 77.1)",
+          "oklch(35% 0.011 77.1)",
+          "oklch(47% 0.013 77.1)",
+          "oklch(60% 0.014 77.1)",
+          "oklch(72% 0.012 77.1)",
+          "oklch(84% 0.009 77.1)",
+          "oklch(95% 0.007 77.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only, uppercase Anton."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles after the drawn rule."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step titles and results-table row names."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Paragraph under a section headline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text in Libre Caslon Text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Italic captions under figures and tables, opened by an Anton Fig./Table label."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav, buttons, quiet links, table heads."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Commands, code and measured figures."
+      },
+      "plate-annotation": {
+        "displayName": "Plate annotation",
+        "purpose": "Uppercase mono labels inside SVG figures, blue or red."
+      }
+    },
+    "shadows": [],
+    "textures": [
+      {
+        "name": "paper-fibre",
+        "value": "SVG feTurbulence fractalNoise, baseFrequency .8, 3 octaves, seed 4, brown-tinted at 0.09 alpha, 240px tile",
+        "purpose": "Body background over Plate Paper; the ground of every surface."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-engrave",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The single easing for every animation and state transition."
+      },
+      {
+        "name": "engrave-history",
+        "value": "stroke-dashoffset draw, 1.4s",
+        "purpose": "Observed series strokes in once on load."
+      },
+      {
+        "name": "engrave-futures",
+        "value": "stroke draw 1.5s from 0.9s, 6ms stagger, opacity 0 to 0.42",
+        "purpose": "Fan of futures strokes out of the cutoff."
+      },
+      {
+        "name": "engrave-median",
+        "value": "stroke draw 1.2s from 1.8s",
+        "purpose": "Red median strokes in last."
+      },
+      {
+        "name": "later-dots",
+        "value": "opacity 0 to 0.75, 0.4s, 15ms stagger from 2.6s",
+        "purpose": "Later-arriving values appear after the engraving."
+      },
+      {
+        "name": "rule-draw",
+        "value": "scaleX 0 to 1 from left, 0.9s, at 20% in view",
+        "purpose": "Each section's rule draws across the sheet once."
+      },
+      {
+        "name": "headline-wipe",
+        "value": "clip-path inset(0 0 100% 0) to inset(0), translateY 0.2em to 0, 0.8s after 0.15s",
+        "purpose": "Section headline rises out of its rule."
+      },
+      {
+        "name": "bar-grow",
+        "value": "scaleX 0 to 1 from left, 1s after 0.1s, when fully in view",
+        "purpose": "Result bar fills grow to their value."
+      },
+      {
+        "name": "state",
+        "value": "0.2s",
+        "purpose": "Button and copy-button colour changes."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "All entrance motion and smooth scroll off; final states render; cutoff dragging still works."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "980px"
+      },
+      {
+        "name": "compact",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one red action per viewport: Star on GitHub.",
+      "html": "<a class=\"ds-button\" href=\"#\">Star on GitHub <svg class=\"ds-arrow\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M2 8h11M9 4l4 4-4 4\"/></svg></a>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-arrow{width:0.8em;height:0.8em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square;vertical-align:-0.04em;margin-left:0.15em;}.ds-button{display:inline-flex;align-items:center;gap:0.5em;background:var(--red);color:#fff8ee;font-family:var(--display);font-size:1.15rem;letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;padding:17px 26px;border-radius:0;transition:background-color 0.2s var(--ease),transform 0.2s var(--ease);}.ds-button:hover{background:var(--red-press);}.ds-button:active{transform:translateY(1px);}.ds-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}"
+    },
+    {
+      "name": "Quiet Link",
+      "kind": "button",
+      "refersTo": "quiet-link",
+      "description": "Secondary action set as an underlined Anton label.",
+      "html": "<a class=\"ds-quiet\" href=\"#\">Install in two commands <svg class=\"ds-arrow\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 2v11M4 9l4 4 4-4\"/></svg></a>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-arrow{width:0.8em;height:0.8em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square;vertical-align:-0.04em;margin-left:0.15em;}.ds-quiet{font-family:var(--display);letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:5px;}.ds-quiet:hover{color:var(--red);}.ds-quiet:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}"
+    },
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "masthead-nav-link",
+      "description": "Brand left, Anton nav right, on a 1.5px ink rule.",
+      "html": "<header class=\"ds-mast\"><a class=\"ds-brand\" href=\"#\">Forecast Anything</a><nav><a href=\"#\">How it works</a><a href=\"#\">Results</a><a href=\"#\">Install</a><a href=\"#\">GitHub <svg class=\"ds-arrow\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 12 12 4M6 4h6v6\"/></svg></a></nav></header>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-arrow{width:0.8em;height:0.8em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square;vertical-align:-0.04em;margin-left:0.15em;}.ds-mast{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0 14px;border-bottom:1.5px solid var(--ink);background:var(--paper);color:var(--ink);}.ds-brand{font-family:var(--display);font-size:2.2rem;text-transform:uppercase;text-decoration:none;color:inherit;line-height:1;letter-spacing:0.01em;}.ds-mast nav{display:flex;gap:24px;}.ds-mast nav a{font-family:var(--display);font-size:0.95rem;letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;color:inherit;}.ds-mast a:hover{color:var(--red);}.ds-mast a:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}"
+    },
+    {
+      "name": "Command Block",
+      "kind": "custom",
+      "refersTo": "command",
+      "description": "A typeset shell command with an ink copy slab.",
+      "html": "<div class=\"ds-command\"><code><span aria-hidden=\"true\">$ </span>forecast-anything setup --client claude-desktop</code><button type=\"button\" class=\"ds-copy\">Copy</button></div>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-command{display:flex;align-items:stretch;border:1.5px solid var(--ink);background:rgb(255 252 244 / 0.5);color:var(--ink);}.ds-command code{flex:1;min-width:0;padding:16px 18px;font-family:var(--mono);font-size:0.9rem;overflow-x:auto;white-space:nowrap;}.ds-copy{font-family:var(--display);font-size:0.95rem;letter-spacing:0.06em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:0;border-radius:0;padding:0 20px;cursor:pointer;transition:background-color 0.2s var(--ease);}.ds-copy:hover{background:var(--red);}.ds-copy[data-state=done]{background:var(--blue);}.ds-copy:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}"
+    },
+    {
+      "name": "Section Opening",
+      "kind": "custom",
+      "description": "A 1.5px ink rule drawn across, then the Anton headline and a Caslon lede.",
+      "html": "<section class=\"ds-section\"><div class=\"ds-rule\"></div><h2>A forecast only sees what was known.</h2><p>Every observation carries two times: when it happened, and when it became available.</p></section>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-section{background:var(--paper);color:var(--ink);padding:24px 0;}.ds-rule{height:1.5px;background:var(--ink);transform-origin:left;margin-bottom:28px;animation:ds-draw 0.9s var(--ease) both;}@keyframes ds-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.ds-rule{animation:none}}.ds-section h2{font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:0.94;letter-spacing:-0.005em;font-size:3rem;max-width:18ch;margin:0;}.ds-section p{font-family:var(--text);font-size:1.25rem;line-height:1.45;max-width:34rem;margin:28px 0 0;}"
+    },
+    {
+      "name": "Figure Caption",
+      "kind": "custom",
+      "description": "Italic Caslon caption opened by an upright Anton Fig. label.",
+      "html": "<figcaption class=\"ds-cap\"><span>Fig. 2.</span> A daily total known at closing time.</figcaption>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-cap{font-family:var(--text);font-size:0.95rem;font-style:italic;color:var(--ink-soft);max-width:46rem;}.ds-cap>span:first-child{font-style:normal;font-family:var(--display);letter-spacing:0.05em;text-transform:uppercase;color:var(--ink);margin-right:0.2em;}"
+    },
+    {
+      "name": "Results Row with Hatched Bar",
+      "kind": "custom",
+      "description": "Anton row name, hatched ink track filled in red, mono figure.",
+      "html": "<table class=\"ds-results\"><thead><tr><th>Domain</th><th>Error against seasonal naive</th><th>80% coverage</th></tr></thead><tbody><tr><th scope=\"row\">M5 retail<small>daily · 28 days</small></th><td><span class=\"ds-bar\" style=\"--value:0.72\"><span></span></span><data>0.72</data></td><td><data>81%</data></td></tr></tbody></table>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-results{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums lining-nums;color:var(--ink);font-family:var(--text);}.ds-results thead th{font-family:var(--display);font-weight:400;font-size:0.95rem;letter-spacing:0.06em;text-transform:uppercase;text-align:left;padding:0 16px 12px 0;border-bottom:1.5px solid var(--ink);}.ds-results tbody th,.ds-results td{padding:20px 16px 20px 0;border-bottom:1px solid rgb(21 19 16 / 0.25);text-align:left;vertical-align:middle;}.ds-results tbody th{font-family:var(--display);font-weight:400;font-size:1.6rem;letter-spacing:0.02em;text-transform:uppercase;}.ds-results small{display:block;font-family:var(--text);text-transform:none;letter-spacing:0;font-size:0.9rem;color:var(--ink-soft);margin-top:4px;}.ds-results data{font-family:var(--mono);font-size:1.25rem;}.ds-bar{display:inline-block;width:160px;height:12px;margin-right:14px;vertical-align:middle;background:repeating-linear-gradient(135deg,var(--ink) 0 1px,transparent 1px 5px);position:relative;}.ds-bar span{position:absolute;inset:0 auto 0 0;width:calc(var(--value) * 100%);background:var(--red);transform-origin:left;animation:ds-grow 1s 0.1s var(--ease) both;}@keyframes ds-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.ds-bar span{animation:none}}"
+    },
+    {
+      "name": "Steps List",
+      "kind": "custom",
+      "description": "Ruled columns with large red Anton counters.",
+      "html": "<ol class=\"ds-steps\"><li><h3>Point it at a CSV.</h3><p>The data is frozen as a snapshot.</p></li><li><h3>Ask for a forecast.</h3><p>Timestral runs locally on CPU.</p></li></ol>",
+      "css": ":host{--paper:#efe7d6;--paper-deep:#e6dcc6;--ink:#151310;--ink-soft:#4a443b;--red:#b8301c;--red-press:#9a2615;--blue:#2140a8;--blue-faint:rgb(33 64 168 / 0.42);--display:\"Anton\",\"Oswald\",sans-serif;--text:\"Libre Caslon Text\",\"Iowan Old Style\",Georgia,serif;--mono:\"JetBrains Mono\",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.16,1,0.3,1);}.ds-steps{list-style:none;counter-reset:step;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;color:var(--ink);font-family:var(--text);}.ds-steps li{counter-increment:step;border-top:1px solid var(--ink);padding-top:18px;}.ds-steps li::before{content:counter(step);display:block;font-family:var(--display);font-size:4rem;line-height:1;color:var(--red);margin-bottom:18px;}.ds-steps h3{font-family:var(--display);font-weight:400;font-size:1.6rem;letter-spacing:0.02em;text-transform:uppercase;margin:0 0 12px;}.ds-steps p{margin:0;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Engraved Plate",
+    "overview": "The public site is a scientific plate of possible futures, set like a printed broadside. Unbleached paper carries carbon-black ink, condensed capitals carry the headlines, and every claim sits beside a figure, a table or a caption that can be checked. The page reads top to bottom as one sheet: a masthead rule, a plate that bleeds off the right edge, then sections that each open with an ink rule drawn across.\n\nDensity is editorial rather than dashboard. Large type and generous vertical breaks alternate with fine engraved detail (construction rings, register marks, ruler ticks, hatching). Ornament is always instrument: rings and spokes are construction lines, the ruler is a working scale, hatching encodes \"known\" or \"measured\".\n\nThe world rejects the dark AI-tool landing page: no terminal hero, no feature cards, no rounded boxes, no glows.",
+    "keyCharacteristics": [
+      "Paper ground with a faint fractal-noise fibre texture, never flat white.",
+      "Three inks with fixed jobs: black for content, signal red for the cutoff and the one primary action, blueprint blue for construction and annotation.",
+      "Anton uppercase for headlines and labels, Libre Caslon Text for reading, JetBrains Mono for commands, figures and plate annotations.",
+      "Hairline ink rules (1px and 1.5px) separate everything; there are no cards, no shadows and no radii.",
+      "Figures and tables carry numbered captions (\"Fig. n.\", \"Table n.\").",
+      "Motion engraves: lines draw in once, rules draw across, bars grow. Nothing loops."
+    ],
+    "rules": [
+      {
+        "name": "The Three Inks Rule",
+        "body": "Black is content, red is the cutoff and the one action, blue is construction and annotation. A colour never changes job: blue never fills a button at rest, red never draws a construction line.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Red Action Rule",
+        "body": "Signal red fills exactly one kind of control, the primary call to action. Every other control is ink, an underline, or ink-on-paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Capitals Are Display Rule",
+        "body": "Uppercase belongs to Anton alone. Caslon is never set in capitals, and Anton is never set in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Means Machine Rule",
+        "body": "JetBrains Mono appears only for commands, code, measured figures and plate annotations. Reading prose is never mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ink-Not-Light Rule",
+        "body": "Hierarchy is made with line weight, ink colour and hatching, never with shadow, blur or glow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the paper texture on the body and set every surface on it; the only filled surfaces are the red button, the ink copy slab and the translucent command wash.",
+      "**Do** separate content with 1.5px ink rules for structure and 1px rules for subdivision.",
+      "**Do** open every section with a rule drawn across the sheet, then an Anton uppercase headline.",
+      "**Do** caption every figure and table below it with an upright Anton \"Fig. n.\" or \"Table n.\" followed by italic Caslon.",
+      "**Do** use JetBrains Mono for every command, code fragment and measured figure, with tabular lining numerals in tables.",
+      "**Do** keep motion to drawing strokes and rules once, on the single ease cubic-bezier(0.16, 1, 0.3, 1), and render final states under reduced motion.",
+      "**Do** make every interactive figure complete as a static SVG first, with a keyboard-operable control behind any drag."
+    ],
+    "donts": [
+      "**Don't** add rounded corners, cards, panels with shadows, glows, or colour gradients (the plate's edge mask and the hatched bar track are the only gradients, and both are print devices).",
+      "**Don't** use a dark terminal-style hero or feature-card grid.",
+      "**Don't** fill a second control in Signal Red, or use red or blue for anything outside their ink jobs.",
+      "**Don't** set Libre Caslon Text in capitals or Anton in sentence case.",
+      "**Don't** put small uppercase kicker labels above headlines; a section opens with its rule and headline only.",
+      "**Don't** use icon fonts or glyph icons; arrows and marks are inline SVG strokes.",
+      "**Don't** loop, bounce or parallax anything."
+    ]
+  }
+}

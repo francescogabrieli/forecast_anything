@@ -1,244 +1,358 @@
-import { Chart, Plot } from './Chart';
-import { baseline, cutoff, date, day, forecast, journey, nextTarget, partitions, target, update, value } from './demo';
+import type { ReactNode } from 'react';
+import { PLATE, drawPlate, xAt } from './plate';
+import { DOMAINS, PROTOCOL_URL, REPO, RESULTS_URL } from './results';
 
-const github = 'https://github.com/francescogabrieli/forecast_anything';
-const grid = 'grid gap-x-gutter md:grid-cols-6 lg:grid-cols-12';
-const shell = 'mx-auto w-[calc(100%-2*var(--page-inset))] max-w-page';
+const DOCS = `${REPO}/tree/main/docs`;
+const ISSUES = `${REPO}/labels/good%20first%20issue`;
+const WEIGHTS = 'https://huggingface.co/mistralai/Timestral-28M/blob/49b26409ac87b5935539a5d8ffe7f397b720db47/LICENSE';
+const SETUP = 'forecast-anything setup --client claude-desktop --prepare-model';
+const INSTALL = 'uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"';
 
-function DateLabel({ time }: { time: string }) {
-  return <time dateTime={day(time)}>{date(time)}</time>;
+function Arrow({ direction = 'out' }: { direction?: 'out' | 'right' | 'down' }) {
+  const d = { out: 'M4 12 12 4M6 4h6v6', right: 'M2 8h11M9 4l4 4-4 4', down: 'M8 2v11M4 9l4 4 4-4' }[direction];
+  return (
+    <svg className="arrow" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
 }
 
-function Chapter({ number, children }: { number: string; children: string }) {
-  return <p className="chapter"><span>{number}</span>{children}</p>;
+function Rings() {
+  const cx = 500;
+  const cy = 520;
+  return (
+    <g className="construction" aria-hidden="true">
+      {Array.from({ length: 11 }, (_, i) => (
+        <circle key={i} cx={cx} cy={cy} r={(i + 1) * 50} className={i % 3 === 2 ? 'ring strong' : 'ring'} />
+      ))}
+      {Array.from({ length: 36 }, (_, i) => {
+        const t = (i * Math.PI) / 18;
+        return <line key={i} x1={cx} y1={cy} x2={cx + Math.cos(t) * 560} y2={cy + Math.sin(t) * 560} className="spoke" />;
+      })}
+      {[[cx, cy - 470], [cx + 455, cy + 120], [cx - 300, cy + 360], [cx + 330, cy - 330]].map(([x, y], i) => (
+        <g key={i} className="register" transform={`translate(${x} ${y})`}>
+          <circle r={9} />
+          <path d="M-16 0H16M0-16V16" />
+        </g>
+      ))}
+      <g className="grid-patch" transform="translate(830 820)">
+        {Array.from({ length: 5 }, (_, i) => (
+          <path key={i} d={`M0 ${i * 12}H48M${i * 12} 0V48`} />
+        ))}
+      </g>
+      <text className="coords" x={870} y={210}>51.4778° N</text>
+      <text className="coords" x={870} y={228}>0.0015° W</text>
+    </g>
+  );
 }
 
-function Header() {
-  return <header className={shell}>
-    <div className="flex min-h-16 items-center justify-between gap-3 border-b border-rule">
-      <a className="wordmark" href="./">Forecast Anything</a>
-      <nav className="flex items-center gap-5 text-sm sm:gap-8" aria-label="Main">
-        <a className="hidden sm:inline" href="#demo">Demo</a>
-        <a href="#install">Install</a>
-        <a className="hidden sm:inline" href={github}>GitHub <span aria-hidden="true">↗</span></a>
-      </nav>
-    </div>
-  </header>;
+function Ruler({ cutX }: { cutX: number }) {
+  return (
+    <g className="ruler" aria-hidden="true">
+      <line x1={xAt(PLATE.minCut)} x2={xAt(PLATE.maxCut)} y1={800} y2={800} className="ruler-base" />
+      {Array.from({ length: PLATE.maxCut - PLATE.minCut + 1 }, (_, i) => {
+        const index = PLATE.minCut + i;
+        return <line key={index} x1={xAt(index)} x2={xAt(index)} y1={800} y2={index % 5 ? 808 : 818} className="tick" />;
+      })}
+      <path className="cut-index" d={`M${cutX} 792l-7 -12h14z`} />
+      <text className="plate-label ruler-label" x={xAt(PLATE.minCut)} y={842}>DRAG THE CUTOFF ALONG THE SCALE</text>
+    </g>
+  );
 }
 
-const photoSource = 'https://commons.wikimedia.org/wiki/File:Shelves_stocked_with_boxes_and_carts_in_a_spacious_warehouse_environment_during_daylight_hours.jpg';
-const photoLicense = 'https://creativecommons.org/licenses/by/2.0/';
-
-function HeroFigure() {
-  return <figure className="hero-figure" aria-label="Recorded synthetic forecast in a warehouse setting">
-    <div className="figure-composition">
-      <div className="photo-plane" aria-hidden="true" />
-      <div className="warehouse-photo" role="img" aria-label="Warehouse shelves stacked with boxes beside a row of carts" />
-      <div className="figure-forecast">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="font-semibold">Daily demand</p>
-          <p className="annotation">Synthetic demo</p>
-        </div>
-        <div className="preview-plot"><Plot compact preview /></div>
-        <dl className="preview-values">
-          <div><dt><i className="legend-dot" />Timestral</dt><dd className="text-accent-ink">{value(forecast.value)}</dd></div>
-          <div><dt><i className="legend-diamond" />Seasonal baseline</dt><dd>{value(baseline.value)}</dd></div>
-        </dl>
-      </div>
-      <div className="figure-update">
-        <p className="annotation">Next target</p>
-        <p className="mt-0.5 font-semibold"><DateLabel time={nextTarget} /></p>
-        <p className="figure-status mt-1 capitalize">{update.quality}</p>
-      </div>
-    </div>
-    <figcaption className="photo-credit">
-      Photo by <a href={photoSource}>Nenad Stojković</a> · <a href={photoLicense}>CC BY 2.0</a> · Cropped, monochrome
-    </figcaption>
-  </figure>;
+function PlateFigure() {
+  const plate = drawPlate();
+  return (
+    <figure className="plate" id="plate" data-cut={plate.cut}>
+      <svg viewBox="0 20 1000 940" preserveAspectRatio="xMinYMid slice" role="img" aria-labelledby="plate-title plate-desc">
+        <title id="plate-title">Engraved plate of an illustrative forecast</title>
+        <desc id="plate-desc">
+          An observed daily series up to a cutoff, the values that arrived later as dots, a fan of possible futures sampled from what was known at the cutoff, and their median in red.
+        </desc>
+        <defs>
+          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" className="hatch-line" />
+          </pattern>
+        </defs>
+        <Rings />
+        <g className="futures">
+          {plate.futures.map((d, i) => (
+            <path key={i} d={d} className="future" />
+          ))}
+        </g>
+        <g className="later">
+          {plate.later.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={2.4} />
+          ))}
+        </g>
+        <path d={plate.history} className="history" />
+        <path d={plate.median} className="median" />
+        <line className="cut-rule" x1={plate.cutX} x2={plate.cutX} y1={40} y2={792} />
+        <circle className="cut-ring" cx={plate.cutX} cy={plate.cutY} r={26} />
+        <circle className="cut-dot" cx={plate.cutX} cy={plate.cutY} r={11} />
+        <text className="plate-label cut-label" x={plate.cutX + 14} y={168}>
+          CUTOFF<tspan className="long"> · KNOWN UNTIL HERE</tspan>
+        </text>
+        <text className="plate-label observed-label" x={plate.cutX - 200} y={420}>OBSERVED</text>
+        <text className="plate-label" x={640} y={300}>POSSIBLE FUTURES</text>
+        <Ruler cutX={plate.cutX} />
+      </svg>
+      <label className="cut-control" hidden>
+        <span className="visually-hidden">Cutoff position</span>
+        <input type="range" min={PLATE.minCut} max={PLATE.maxCut} defaultValue={PLATE.defaultCut} step={1} />
+      </label>
+      <figcaption>
+        <span>Fig. 1.</span> An illustrative series. Dots are the values that arrived after the cutoff.
+      </figcaption>
+    </figure>
+  );
 }
 
-function Hero() {
-  return <section className="hero" aria-labelledby="hero-title">
-    <div className="hero-copy">
-      <p className="hero-kicker">Local forecasting</p>
-      <h1 id="hero-title"><span>Forecast with</span>{' '}
-        <em>your assistant.<svg viewBox="0 0 420 18" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M 4 13 Q 190 1 416 10" pathLength="1" />
-        </svg></em>
-      </h1>
-      <p className="hero-intro">Connect a CSV and run Timestral locally through your assistant. Compare the forecast with a seasonal baseline and see what changes as new data arrives.</p>
-      <div className="hero-actions flex flex-wrap items-center gap-x-5 gap-y-3">
-        <a className="action" href="#install">Connect your assistant <span aria-hidden="true">↗</span></a>
-        <a className="demo-action" href="#demo"><span aria-hidden="true">↓</span> See the demo</a>
-      </div>
-      <p className="hero-facts">Local Timestral <span>·</span> CSV input <span>·</span> MCP</p>
+function Command({ text, label }: { text: string; label: string }) {
+  return (
+    <div className="command">
+      <code aria-label={label}>
+        <span aria-hidden="true">$ </span>
+        {text}
+      </code>
+      <button type="button" className="copy" data-copy={text} hidden>
+        Copy
+      </button>
     </div>
-    <HeroFigure />
-  </section>;
+  );
 }
 
-function Demo() {
-  return <section id="demo" className="chapter-section" aria-labelledby="demo-title">
-    <div className="demo-heading mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div>
-        <Chapter number="01">Same-target comparison</Chapter>
-        <h2 id="demo-title" className="mt-2">{journey.question.title}</h2>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="annotation">Synthetic CSV <span aria-hidden="true">/</span> {journey.source.observation_count} observations</p>
-        <button type="button" className="replay-button" hidden>
-          <span aria-hidden="true">↻</span> Replay forecast
-        </button>
-      </div>
-    </div>
-    <div className={`${grid} gap-y-6`}>
-      <Chart />
-      <aside className="readout md:col-span-2 lg:col-span-4" aria-label="Recorded forecast values">
-        <p className="annotation">Same target</p>
-        <p className="target-date"><DateLabel time={target} /></p>
-        <dl className="value-list">
-          <div>
-            <dt><i className="legend-dot" />Timestral</dt>
-            <dd id="forecast-value" className="text-accent-ink">{value(forecast.value)} <small>{forecast.unit}</small></dd>
-          </div>
-          <div>
-            <dt><i className="legend-diamond" />Seasonal baseline</dt>
-            <dd id="baseline-value">{value(baseline.value)} <small>{baseline.unit}</small></dd>
-          </div>
-        </dl>
-        <p className="readout-note">One day ahead · cutoff <DateLabel time={cutoff} /> UTC.</p>
-      </aside>
-    </div>
-  </section>;
+function Section({ id, title, children, lede }: { id: string; title: ReactNode; lede?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className="section" aria-labelledby={`${id}-title`}>
+      <div className="rule" aria-hidden="true" />
+      <h2 id={`${id}-title`}>{title}</h2>
+      {lede ? <p className="lede">{lede}</p> : null}
+      {children}
+    </section>
+  );
 }
 
-function Evidence() {
-  const ids = [
-    ['Question', journey.question.id],
-    ['Original run', journey.forecast.run_id],
-    ['Successor run', update.run_id],
-    ['Original snapshot', journey.source.snapshot_id],
-    ['Updated snapshot', update.source_snapshot_id],
-    ['Backtest', journey.historical_comparison.backtest_id],
-  ];
-  return <details className="evidence md:col-span-6 lg:col-span-12">
-    <summary>Backtest, provenance and record IDs</summary>
-    <div className={`${grid} gap-y-6 pt-3 pb-6`}>
-      <div className="min-w-0 md:col-span-3 lg:col-span-5">
-        <p className="mb-3 text-sm">Mean absolute error in orders, measured at matched historical origins.</p>
-        <table className="evidence-table">
-          <thead><tr><th scope="col">Partition</th><th scope="col">Origins</th><th scope="col">Timestral</th><th scope="col">Baseline</th></tr></thead>
-          <tbody>{partitions.map(p => <tr key={p.partition}>
-            <th scope="row" className="capitalize">{p.partition}</th><td>{p.matched_count}</td>
-            <td>{value(p.model_mae)}</td><td>{value(p.baseline_mae)}</td>
-          </tr>)}</tbody>
-        </table>
-        <p className="mt-3 text-sm text-muted">The fixture is synthetic. These scores do not establish real-world accuracy.</p>
-      </div>
-      <div className="min-w-0 md:col-span-3 lg:col-span-6 lg:col-start-7 text-sm">
-        <p>Timestral 28M ran locally on CPU. The seasonal-naive baseline is an independent comparator. The worker processed the update while the assistant was disconnected.</p>
-        <dl className="record-ids mt-4">
-          {[...ids, ['Weights revision', journey.provenance.weights_revision], ['Code revision', journey.provenance.code_revision],
-            ['Fixture SHA-256', journey.source.fixture_sha256], ['Provisional reason', update.reason]].map(([label, id]) =>
-            <div key={label}><dt>{label}</dt><dd><code>{id}</code></dd></div>)}
-        </dl>
-      </div>
-    </div>
-  </details>;
+function KnownFigure() {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  return (
+    <figure className="known">
+      <svg viewBox="0 0 744 200" role="img" aria-labelledby="known-title">
+        <title id="known-title">Each day's sales total becomes known at 20:00; a forecast issued on Thursday at noon sees Monday to Wednesday only.</title>
+        <defs>
+          <pattern id="known-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="5" className="hatch-line" />
+          </pattern>
+        </defs>
+        <line x1="20" y1="120" x2="700" y2="120" className="axis" />
+        {days.map((day, i) => {
+          const x = 40 + i * 140;
+          const known = i < 3;
+          return (
+            <g key={day}>
+              <rect x={x} y={70} width={120} height={50} className={known ? 'day known-day' : 'day'} />
+              {known ? <rect x={x} y={70} width={120} height={50} fill="url(#known-hatch)" /> : null}
+              <text x={x + 8} y={100} className="day-label">{day}</text>
+              <line x1={x + 100} y1={120} x2={x + 100} y2={150} className="publish" />
+              <text x={x + 100} y={170} className="publish-label">20:00</text>
+            </g>
+          );
+        })}
+        <line x1="520" y1="30" x2="520" y2="190" className="issue" />
+        <text x="512" y="44" className="issue-label" textAnchor="end">FORECAST ISSUED THU 12:00</text>
+      </svg>
+      <figcaption>
+        <span>Fig. 2.</span> A daily total known at closing time. On Thursday at noon, Thursday is not yet known, so the forecast cannot use it.
+      </figcaption>
+    </figure>
+  );
 }
 
-function Update() {
-  return <section id="update" className={`${grid} chapter-section body-chapter gap-y-6`} aria-labelledby="update-title">
-    <div className="md:col-span-3 lg:col-span-5">
-      <Chapter number="02">Saved question</Chapter>
-      <h2 id="update-title" className="mt-3">When new data arrives.</h2>
-      <p className="mt-4">The worker picks up the new CSV row and issues another forecast for the saved question, even after the assistant disconnects.</p>
-      <p className="mt-3">The target moves from <DateLabel time={target} /> to <DateLabel time={nextTarget} />. The two forecasts cover different days and aren’t directly comparable.</p>
-      <a className="inline-link mt-4 inline-block" href="./docs/release-demo.md">Read the recorded demo guide <span aria-hidden="true">↗</span></a>
-    </div>
-    <div className="min-w-0 md:col-span-3 lg:col-span-6 lg:col-start-7">
-      <table className="update-table">
-        <caption>Worker update</caption>
+function Results() {
+  return (
+    <div className="results">
+      <table>
+        <caption>
+          <span>Table 1.</span> Final holdout, evaluated once. Lower relative error is better; 1.00 means as good as repeating the last season.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Domain</th>
+            <th scope="col">Error against seasonal naive</th>
+            <th scope="col">Automatic choice against best Timestral</th>
+            <th scope="col">80% interval coverage</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr><th scope="row">New observation</th><td>{update.observation.value} {update.observation.unit} · <DateLabel time={update.observation.time} /></td></tr>
-          <tr><th scope="row">New target</th><td><DateLabel time={nextTarget} /></td></tr>
-          <tr><th scope="row">Status</th><td className="capitalize text-accent-ink">{update.quality}</td></tr>
+          {DOMAINS.map(domain => (
+            <tr key={domain.name}>
+              <th scope="row">
+                {domain.name}
+                <small>
+                  {domain.data} · {domain.horizon} · {domain.windows}
+                </small>
+              </th>
+              <td>
+                <span className="bar" style={{ '--value': domain.relativeMase } as React.CSSProperties} aria-hidden="true">
+                  <span />
+                </span>
+                <data value={domain.relativeMase}>{domain.relativeMase.toFixed(2)}</data>
+              </td>
+              <td>
+                <data value={domain.choiceRatio}>{domain.choiceRatio.toFixed(3)}</data>
+              </td>
+              <td>
+                <data value={domain.coverage80}>{Math.round(domain.coverage80 * 100)}%</data>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
-      <p className="mt-3 text-sm text-muted">The update is provisional: there’s only {update.requalification_new_origins} new point to check against. The watch requires 30 new evaluation origins before it qualifies again.</p>
+      <p className="note">
+        The automatic choice was fixed on development data before the holdout was opened, and had to stay within 1% of the best single Timestral checkpoint in every domain. It did. On M4 daily, ETS, Theta and AutoARIMA came within about 2% of Timestral. These numbers describe these frozen origins only.{' '}
+        <a href={RESULTS_URL}>
+          Full results <Arrow />
+        </a>{' '}
+        <a href={PROTOCOL_URL}>
+          Protocol <Arrow />
+        </a>
+      </p>
     </div>
-    <Evidence />
-  </section>;
-}
-
-const commands = [
-  'uv sync --locked --extra mcp',
-  '.venv/bin/forecast-anything setup \\',
-  '  --workspace ~/forecast-workspace \\',
-  '  --prepare-model',
-  'codex mcp list',
-].join('\n');
-
-function Install() {
-  return <section id="install" className={`${grid} chapter-section body-chapter gap-y-6`} aria-labelledby="install-title">
-    <div className="md:col-span-3 lg:col-span-5">
-      <Chapter number="03">Local setup</Chapter>
-      <h2 id="install-title" className="mt-3">Connect your assistant</h2>
-      <ol className="steps mt-4">
-        <li>Install the locked runtime and MCP dependencies from a reviewed checkout.</li>
-        <li>Review the <a className="inline-link" href="./docs/implementation/timestral.md">Timestral weights terms</a>. Run setup to prepare the model, start the local service and register it with Codex.</li>
-        <li>Enable the registered MCP server in Codex and ask it to call <code>get_diagnostics</code>.</li>
-      </ol>
-      <a className="inline-link mt-5 inline-block" href="./docs/installation.md">Full installation guide <span aria-hidden="true">↗</span></a>
-    </div>
-    <div className="min-w-0 md:col-span-3 lg:col-span-6 lg:col-start-7">
-      <p className="annotation mb-3">From the repository root</p>
-      <p className="mb-4 text-sm text-muted">Requires macOS, Python 3.12+, uv, the Codex CLI on PATH, and a checkout kept at a stable path.</p>
-      <pre className="command-block" tabIndex={0} aria-label="Local setup commands"><code>{commands}</code></pre>
-    </div>
-    <details className="evidence console-preview md:col-span-6 lg:col-span-12">
-      <summary>Preview the optional console</summary>
-      <figure className="pb-5">
-        <div className="aspect-[36/25] overflow-hidden rounded-lg border border-rule">
-          <img src="./console-preview.webp" width="1440" height="1946" loading="lazy"
-            className="h-full w-full object-cover object-top"
-            alt="Forecast Anything console showing a dependency graph and a recorded Timestral forecast." />
-        </div>
-        <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm text-muted">
-          <span>Timestral forecast on synthetic data in the local console.</span>
-          <span className="flex flex-wrap gap-x-5 gap-y-1">
-            <a className="inline-link" href="./console-preview.webp">Open full screenshot <span aria-hidden="true">↗</span></a>
-            <a className="inline-link" href="./docs/quickstart.md">Console setup guide <span aria-hidden="true">↗</span></a>
-          </span>
-        </figcaption>
-      </figure>
-    </details>
-  </section>;
-}
-
-function Footer() {
-  return <footer className={shell}>
-    <div className="footer-row flex flex-wrap items-baseline justify-between gap-x-10 gap-y-4 border-t border-rule">
-      <a className="wordmark" href="./">Forecast Anything</a>
-      <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Footer">
-        <a href="./docs/quickstart.md">Documentation</a>
-        <a href={github}>Repository <span aria-hidden="true">↗</span></a>
-        <a href="./LICENSE.txt">License</a>
-      </nav>
-    </div>
-  </footer>;
+  );
 }
 
 export function App() {
-  return <>
-    <a className="skip-link" href="#main">Skip to content</a>
-    <Header />
-    <main id="main" className={shell} tabIndex={-1}>
-      <Hero />
-      <Demo />
-      <Update />
-      <Install />
-    </main>
-    <Footer />
-  </>;
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="masthead">
+        <a className="brand" href="#top">
+          Forecast Anything
+        </a>
+        <nav aria-label="Primary">
+          <a href="#how">How it works</a>
+          <a href="#results">Results</a>
+          <a href="#start">Install</a>
+          <a href={REPO}>
+            GitHub <Arrow />
+          </a>
+        </nav>
+      </header>
+      <main id="main">
+        <section className="hero" id="top" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <h1 id="hero-title">
+              <span>See what</span> <span>comes next.</span> <span>Check it later.</span>
+            </h1>
+            <p className="hero-lede">
+              Mistral's Timestral forecasts your data on your own machine, through your assistant, and keeps a record you can hold it to.
+            </p>
+            <div className="actions">
+              <a className="button" href={REPO}>
+                Star on GitHub <Arrow direction="right" />
+              </a>
+              <a className="quiet-link" href="#start">
+                Install in two commands <Arrow direction="down" />
+              </a>
+            </div>
+          </div>
+          <PlateFigure />
+        </section>
+
+        <Section
+          id="rule"
+          title="A forecast only sees what was known."
+          lede="Every observation carries two times: when it happened, and when it became available. Forecast Anything refuses anything that was not available at the cutoff, so a backtest cannot quietly use tomorrow's numbers."
+        >
+          <KnownFigure />
+        </Section>
+
+        <Section id="how" title="Ask in plain language. The core does the arithmetic.">
+          <ol className="steps">
+            <li>
+              <h3>Point it at a CSV.</h3>
+              <p>
+                Your assistant previews the file from a folder you approved and asks only what it cannot infer: when each value becomes known, its unit, its cadence. You confirm, and the data is frozen as a snapshot.
+              </p>
+            </li>
+            <li>
+              <h3>Ask for a forecast.</h3>
+              <p>
+                Timestral runs locally on CPU, with no API key. The answer carries point forecasts, an uncertainty band, the model revision and a seasonal baseline to compare against.
+              </p>
+            </li>
+            <li>
+              <h3>Hold it to account.</h3>
+              <p>
+                Replay past cutoffs as a backtest, or score the forecast later against the values that arrived. Every run is stored immutably, so the record cannot be rewritten after the fact.
+              </p>
+            </li>
+          </ol>
+          <p className="aside">
+            The assistant assembles requests; the local core validates them and computes every number. Its prose is never used as evidence.
+          </p>
+        </Section>
+
+        <Section
+          id="results"
+          title="Measured once, on data nobody had seen."
+          lede="Before opening a reserved holdout of four public datasets, we wrote down the question and the pass mark. Then we ran it once and published what came out."
+        >
+          <Results />
+        </Section>
+
+        <Section id="start" title="Two commands.">
+          <div className="start">
+            <ol className="install">
+              <li>
+                <Command text={INSTALL} label="Install command" />
+                <p>Installs the CLI with its MCP dependencies. The package is not on PyPI yet, so this uses a wheel built from the repository with <code>uv build</code>.</p>
+              </li>
+              <li>
+                <Command text={SETUP} label="Setup command" />
+                <p>
+                  Prepares Timestral, runs the workspace as a login service on macOS or Linux, and registers it with Claude Desktop. Use <code>--client claude-code</code>, <code>codex</code>, or <code>none</code> for any other MCP client.
+                </p>
+              </li>
+            </ol>
+            <div className="then">
+              <p className="then-title">Then ask</p>
+              <blockquote>“Forecast the next two weeks of sales.csv and tell me how much to trust it.”</blockquote>
+              <p>
+                <a href={`${DOCS}/quickstart.md`}>
+                  Quickstart <Arrow />
+                </a>{' '}
+                <a href={`${DOCS}/installation.md`}>
+                  Installation guide <Arrow />
+                </a>
+              </p>
+            </div>
+          </div>
+        </Section>
+
+        <section className="close" aria-labelledby="close-title">
+          <h2 id="close-title">Forecast anything. Check everything.</h2>
+          <p>
+            Open source under Apache 2.0, built in the open. Parquet, Google Sheets, Cursor and VS Code support are waiting as{' '}
+            <a href={ISSUES}>good first issues</a>.
+          </p>
+          <a className="button" href={REPO}>
+            Star on GitHub <Arrow direction="right" />
+          </a>
+        </section>
+      </main>
+      <footer className="colophon">
+        <p>
+          Forecast Anything is independent and not affiliated with Mistral AI or Anthropic. Code under the <a href="LICENSE.txt">Apache License 2.0</a>. Timestral's weights are licensed separately by Mistral AI under a <a href={WEIGHTS}>modified MIT license</a>. Fonts under the <a href="font-license.txt">SIL Open Font License</a>.
+        </p>
+        <nav aria-label="Footer">
+          <a href={DOCS}>Documentation</a>
+          <a href={RESULTS_URL}>Results</a>
+          <a href={REPO}>GitHub</a>
+        </nav>
+      </footer>
+    </>
+  );
 }
