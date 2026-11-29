@@ -28,11 +28,20 @@ def _run(command):
         raise DomainError("local_command_failed", {"operation": command[1]}) from None
 
 
-def _quote(value: str) -> str:
-    """Quote one ExecStart word or Environment value for systemd."""
+def _plain(value: str) -> str:
+    """A path for settings that take one unquoted value; % is a specifier."""
     if any(char in value for char in "\n\r\0"):
         raise DomainError("service_definition_conflict", {})
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return value.replace("%", "%%")
+
+
+def _quote(value: str, *, command: bool = False) -> str:
+    """Quote one ExecStart word or Environment assignment for systemd."""
+    value = _plain(value).replace("\\", "\\\\").replace('"', '\\"')
+    if command:
+        # ExecStart expands $NAME; a literal dollar must be doubled.
+        value = value.replace("$", "$$")
+    return '"' + value + '"'
 
 
 class SystemdUserService:
@@ -91,16 +100,16 @@ class SystemdUserService:
             "",
             "[Service]",
             "Type=simple",
-            "ExecStart=" + " ".join(_quote(word) for word in command),
-            "WorkingDirectory=" + _quote(str(root)),
+            "ExecStart=" + " ".join(_quote(word, command=True) for word in command),
+            "WorkingDirectory=" + _plain(str(root)),
             *(
                 "Environment=" + _quote(f"{key}={value}")
                 for key, value in sorted(environment.items())
             ),
             "Restart=always",
             "RestartSec=10",
-            "StandardOutput=append:" + str(root / "runtime.stdout.log"),
-            "StandardError=append:" + str(root / "runtime.stderr.log"),
+            "StandardOutput=append:" + _plain(str(root / "runtime.stdout.log")),
+            "StandardError=append:" + _plain(str(root / "runtime.stderr.log")),
             "",
             "[Install]",
             "WantedBy=default.target",

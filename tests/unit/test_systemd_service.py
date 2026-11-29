@@ -93,12 +93,18 @@ def test_start_requires_an_installed_unit(service):
         unit.start()
 
 
-def test_paths_with_quotes_are_escaped(service, tmp_path):
-    from forecast_anything.service_systemd import _quote
+def test_paths_are_escaped_for_systemd(service, tmp_path):
+    from forecast_anything.service_systemd import _plain, _quote
 
     assert _quote('/a "b"/c\\d') == '"/a \\"b\\"/c\\\\d"'
+    assert _quote("/opt/100%/$HOME", command=True) == '"/opt/100%%/$$HOME"'
+    assert _plain("/data/50% off") == "/data/50%% off"
     with pytest.raises(DomainError):
         _quote("bad\nvalue")
+    unit, _ = service
+    unit.install()
+    text = unit.unit.read_text()
+    assert f"WorkingDirectory={unit.config_path.parent}\n" in text
 
 
 def test_other_platforms_are_refused(monkeypatch, tmp_path):

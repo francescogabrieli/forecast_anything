@@ -41,7 +41,8 @@ jobs:
       - name: Install, start, inspect, stop and remove the unit
         run: |
           cli="$RUNNER_TEMP/venv/bin/forecast-anything"
-          workspace="$RUNNER_TEMP/workspace"
+          # Spaces and % exercise systemd quoting and specifier escaping.
+          workspace="$RUNNER_TEMP/my work 100%"
           mkdir -p "$RUNNER_TEMP/sources"
           "$cli" init --workspace "$workspace" --csv-root "$RUNNER_TEMP/sources" --port 8191
           config="$workspace/config.json"
