@@ -88,7 +88,7 @@ def main() -> int:
     args = build_parser(TIMESTRAL_MODELS).parse_args()
     if args.command in {"setup", "service", "doctor"}:
         from .diagnostics import diagnose_workspace
-        from .setup_local import LaunchAgent, setup
+        from .setup_local import default_workspace, setup, user_service
         from .workspace_config import load_workspace
 
         try:
@@ -105,7 +105,7 @@ def main() -> int:
                 )
             if args.command == "setup":
                 result = setup(
-                    args.workspace,
+                    args.workspace or default_workspace(),
                     args.csv_root,
                     args.port,
                     args.client_bin,
@@ -116,7 +116,7 @@ def main() -> int:
                     client=args.client,
                 )
             elif args.command == "service":
-                result = LaunchAgent(args.config, executable).run(args.action)
+                result = user_service(args.config, executable).run(args.action)
             else:
                 result = diagnose_workspace(load_workspace(args.config))
         except DomainError as error:

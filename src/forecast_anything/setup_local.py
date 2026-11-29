@@ -267,6 +267,27 @@ class LaunchAgent:
             return self.inspect()
 
 
+def user_service(config_path: Path, executable: Path):
+    """The login service for this platform: a LaunchAgent or a systemd unit."""
+    if sys.platform == "darwin":
+        return LaunchAgent(config_path, executable)
+    if sys.platform.startswith("linux"):
+        from .service_systemd import SystemdUserService
+
+        return SystemdUserService(config_path, executable)
+    raise DomainError(
+        "login_service_unsupported",
+        {"recovery": "Use init and up for a foreground workspace."},
+    )
+
+
+def default_workspace() -> Path:
+    if sys.platform == "darwin":
+        return Path.home() / "Library/Application Support/Forecast Anything"
+    base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
+    return Path(base).expanduser() / "forecast-anything"
+
+
 def setup(
     workspace,
     csv_root,
@@ -279,9 +300,9 @@ def setup(
     timestral_model=None,
     client="codex",
 ):
-    if sys.platform != "darwin":
+    if sys.platform != "darwin" and not sys.platform.startswith("linux"):
         raise DomainError(
-            "macos_login_service_required",
+            "login_service_unsupported",
             {"recovery": "Use init and up for a foreground workspace."},
         )
     if find_spec("mcp") is None:
@@ -350,7 +371,7 @@ def setup(
             provider.prepare_model()
         else:
             provider.verify_cached_model()
-        agent = LaunchAgent(config_path, executable)
+        agent = user_service(config_path, executable)
         agent.run("install")
         agent.run("start")
         deadline = time.monotonic() + 35
@@ -387,9 +408,6 @@ def _client_lock(client: str) -> Path:
         home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
         lock = home / ".forecast-anything-setup.lock"
     else:
-        lock = (
-            Path.home()
-            / "Library/Application Support/Forecast Anything/.mcp-setup.lock"
-        )
+        lock = default_workspace() / ".mcp-setup.lock"
     lock.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     return lock
