@@ -26,7 +26,7 @@ On a [pre-registered, single-use holdout](benchmarks/v1-holdout-protocol.md) of 
 ### Quick start
 
 ```sh
-uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"
+uv tool install "forecast_anything-0.2.0-py3-none-any.whl[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 

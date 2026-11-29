@@ -7,7 +7,7 @@ The guided route uses a login service (a macOS user LaunchAgent, or a systemd us
 With [uv](https://docs.astral.sh/uv/) installed, from the folder that holds the wheel:
 
 ```sh
-uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"
+uv tool install "forecast_anything-0.2.0-py3-none-any.whl[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 
@@ -38,10 +38,10 @@ Obtain the wheel, source archive, `uv.lock`, `requirements-mcp.txt` and `SHA256S
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-runtime="$HOME/Library/Application Support/Forecast Anything/runtimes/0.1.1"
+runtime="$HOME/Library/Application Support/Forecast Anything/runtimes/0.2.0"
 uv venv --python 3.14 "$runtime"
 uv pip sync --python "$runtime/bin/python" requirements-mcp.txt
-uv pip install --no-deps --python "$runtime/bin/python" forecast_anything-0.1.1-py3-none-any.whl
+uv pip install --no-deps --python "$runtime/bin/python" forecast_anything-0.2.0-py3-none-any.whl
 forecast_cli="$runtime/bin/forecast-anything"
 ```
 

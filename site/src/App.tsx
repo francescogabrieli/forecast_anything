@@ -6,7 +6,7 @@ const DOCS = `${REPO}/tree/main/docs`;
 const ISSUES = `${REPO}/labels/good%20first%20issue`;
 const WEIGHTS = 'https://huggingface.co/mistralai/Timestral-28M/blob/49b26409ac87b5935539a5d8ffe7f397b720db47/LICENSE';
 const SETUP = 'forecast-anything setup --client claude-desktop --prepare-model';
-const INSTALL = 'uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"';
+const INSTALL = 'uv tool install "forecast_anything-0.2.0-py3-none-any.whl[mcp]"';
 
 function Arrow({ direction = 'out' }: { direction?: 'out' | 'right' | 'down' }) {
   const d = { out: 'M4 12 12 4M6 4h6v6', right: 'M2 8h11M9 4l4 4-4 4', down: 'M8 2v11M4 9l4 4 4-4' }[direction];
