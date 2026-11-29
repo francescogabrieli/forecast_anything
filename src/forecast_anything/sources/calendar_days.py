@@ -1,6 +1,9 @@
 """Daily sources whose time columns hold dates without a time of day."""
 
 import re
+from datetime import UTC, datetime
+from typing import Any
+from zoneinfo import ZoneInfo
 
 from ..contracts import SourceSpec
 
@@ -39,3 +42,27 @@ def uses_calendar_days(spec: SourceSpec, rows) -> bool:
 
 def calendar_day_assumptions(spec: SourceSpec, rows) -> tuple[str, ...]:
     return (CALENDAR_DAY_ASSUMPTION,) if uses_calendar_days(spec, rows) else ()
+
+
+def parse_timestamp(
+    value: Any, zone: ZoneInfo, *, calendar_day: bool = False
+) -> datetime:
+    if not isinstance(value, str):
+        raise ValueError
+    if calendar_day and DATE_ONLY.fullmatch(value):
+        # A calendar day has no instant. Anchoring it to local midnight would make
+        # consecutive days 23 or 25 hours apart across DST changes, so it is kept
+        # as the same date at 00:00 UTC; the date itself never shifts.
+        return datetime.fromisoformat(value).replace(tzinfo=UTC)
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is not None and parsed.utcoffset() is not None:
+        return parsed
+    first, second = (
+        parsed.replace(tzinfo=zone, fold=0),
+        parsed.replace(tzinfo=zone, fold=1),
+    )
+    if first.utcoffset() != second.utcoffset():
+        raise ValueError("ambiguous or nonexistent local time")
+    if first.astimezone(UTC).astimezone(zone).replace(tzinfo=None) != parsed:
+        raise ValueError("nonexistent local time")
+    return first

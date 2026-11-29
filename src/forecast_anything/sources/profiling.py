@@ -52,7 +52,7 @@ from ..contracts import (
     SourceSpec,
 )
 from ..temporal import freeze
-from .calendar_days import DATE_ONLY, calendar_day_assumptions, is_daily
+from .calendar_days import calendar_day_assumptions, is_daily, parse_timestamp
 from .catalog import source_revision
 
 _MAX_GUIDED_CSV_BYTES = 64 * 1024 * 1024
@@ -314,28 +314,6 @@ def _csv_identity(spec: SourceSpec, content: bytes, as_of: datetime) -> tuple[st
     return digest, sha256(proposal.encode()).hexdigest()
 
 
-def _timestamp(value: Any, zone: ZoneInfo, *, calendar_day: bool = False) -> datetime:
-    if not isinstance(value, str):
-        raise ValueError
-    if calendar_day and DATE_ONLY.fullmatch(value):
-        # A calendar day has no instant. Anchoring it to local midnight would make
-        # consecutive days 23 or 25 hours apart across DST changes, so it is kept
-        # as the same date at 00:00 UTC; the date itself never shifts.
-        return datetime.fromisoformat(value).replace(tzinfo=UTC)
-    parsed = datetime.fromisoformat(value)
-    if parsed.tzinfo is not None and parsed.utcoffset() is not None:
-        return parsed
-    first, second = (
-        parsed.replace(tzinfo=zone, fold=0),
-        parsed.replace(tzinfo=zone, fold=1),
-    )
-    if first.utcoffset() != second.utcoffset():
-        raise ValueError("ambiguous or nonexistent local time")
-    if first.astimezone(UTC).astimezone(zone).replace(tzinfo=None) != parsed:
-        raise ValueError("nonexistent local time")
-    return first
-
-
 def read_observations(
     spec: SourceSpec,
     *,
@@ -400,7 +378,9 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
                 raise ValueError
             for role in ("event_time", "available_at"):
                 field, reason = role, "invalid_timestamp"
-                values[role] = _timestamp(values[role], zone, calendar_day=calendar_day)
+                values[role] = parse_timestamp(
+                    values[role], zone, calendar_day=calendar_day
+                )
             field, reason = None, "invalid_value"
             observations.append(Observation.model_validate(values))
         except ValidationError as error:
