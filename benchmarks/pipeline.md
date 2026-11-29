@@ -1,208 +1,373 @@
-# Phase 1c — pipeline seasonal multi-serie
+# Phase 1c: seasonal multi-series pipeline
 
-Questo documento descrive il metodo del benchmark `phase1c` e come riprodurlo. I risultati numerici restano negli artefatti locali in `.local/phase1c/` (`report.json` di ogni run).
+This document records the method of the `phase1c` benchmark and how to reproduce it. Development numbers stay in the local artifacts under `.local/phase1c/` (`report.json` of each run). The single final evaluation is published in [the V1 holdout results](v1-holdout-results.md).
 
-Manifest SHA-256: `716c4754f8133dba7156d15e884cfbacdc76767077013b9b8d461617a8bbb5ef`  
-Partizioni valutate: exploration, selection. La partizione `final` è riservata e non viene mai prevista né valutata.
+Manifest SHA-256: `716c4754f8133dba7156d15e884cfbacdc76767077013b9b8d461617a8bbb5ef`
 
-## Origini di validazione
+Development runs score the exploration and selection partitions. The `final` partition is reserved: development code never forecasts or scores it. Only [the V1 holdout runner](v1-holdout-protocol.md) does, once.
 
-| Dominio | Serie | Coppie serie-origine | Origini/serie | Stato GIFT |
+## Validation origins
+
+| Domain | Series | Series-origin pairs | Origins per series | GIFT status |
 | --- | ---: | ---: | ---: | --- |
 | M5 | 33 | 1716 | 52 | — |
-| energia | 2 | 170 | 85 | — |
+| energy | 2 | 170 | 85 | — |
 | Wikipedia | 1 | 52 | 52 | — |
 | M4 Daily | 200 | 2400 | 12 | — |
-| car_parts_with_missing | 12 | 36 | 3 | indicativo |
-| hospital | 12 | 36 | 3 | indicativo |
-| jena_weather | 12 | 36 | 3 | indicativo |
-| m4_hourly | 12 | 24 | 2 | indicativo |
-| saugeenday | 1 | 3 | 3 | indicativo |
-| solar | 12 | 36 | 3 | indicativo |
-| us_births | 1 | 3 | 3 | indicativo |
+| car_parts_with_missing | 12 | 36 | 3 | indicative |
+| hospital | 12 | 36 | 3 | indicative |
+| jena_weather | 12 | 36 | 3 | indicative |
+| m4_hourly | 12 | 24 | 2 | indicative |
+| saugeenday | 1 | 3 | 3 | indicative |
+| solar | 12 | 36 | 3 | indicative |
+| us_births | 1 | 3 | 3 | indicative |
 
-## Varianti e metriche
+## Variants and metrics
 
-Il benchmark confronta seasonal naive, Timestral 28M e 123M, ETS, Theta e AutoARIMA stagionali, gli ensemble, l'output con correzione dei residui e la pipeline calibrata. Metriche: MASE, sMAPE, CRPS, pinball, WQL e copertura dei livelli 50/80/90. I confronti usano il bootstrap a blocchi accoppiato al 95% e Diebold-Mariano con correzione di Holm. Due repliche devono produrre lo stesso hash di proiezione.
+The benchmark compares seasonal naive, Timestral 28M and 123M, seasonal ETS, Theta and AutoARIMA, the ensembles, the residual-corrected output and the calibrated pipeline.
 
-La correzione dei residui (ridge, scalata per serie) si applica solo se supera un gate di sicurezza sullo sviluppo: almeno 5 origini mature e miglioramento in almeno il 60% di esse. La calibrazione (ACI/CQR per serie) si applica al candidato scelto solo se migliora il suo CRPS di sviluppo.
+- **Metrics:** MASE, sMAPE, CRPS, pinball loss, WQL, and coverage at the 50/80/90 levels.
+- **Comparisons:** a paired block bootstrap at 95%, and Diebold–Mariano tests with Holm correction.
+- **Replication:** two replicas must produce the same projection hash.
 
-## Fase 4 — selezione automatica tra cinque candidati
+Residual correction (ridge, scaled per series) applies only if it passes a development safety gate: at least 5 mature origins, with an improvement on at least 60% of them. Calibration (ACI/CQR per series) applies to the chosen candidate only if it improves that candidate's development CRPS.
 
-`pipeline_auto` sceglie tra cinque candidati: `timestral_28m`, `timestral_123m`, l'ensemble 28M/123M (`ensemble_timestral_pair`) e la pipeline con correzione dei residui e calibrazione su 28M e su 123M. La scelta usa solo le origini di sviluppo (exploration). Il 123M entra solo con il gate di approvazione dei pesi.
+## Phase 4: automatic choice among five candidates
 
-Il benchmark riusa le previsioni Timestral e seasonal-naive dal checkpoint precedente quando l'identità (SHA dei sorgenti e revisioni dei provider) coincide, e ricalcola solo ciò che è cambiato. Due repliche indipendenti del post-processing devono produrre lo stesso hash di proiezione. La partizione `final` non viene mai prevista né valutata.
+`pipeline_auto` chooses among five candidates:
 
-Domini principali: retail, energy, macro, web_traffic. I sette domini GIFT sono esplorativi.
+- `timestral_28m`;
+- `timestral_123m`;
+- the 28M/123M ensemble (`ensemble_timestral_pair`);
+- the pipeline with residual correction and calibration on 28M;
+- the same pipeline on 123M.
 
-Criteri di valutazione: MASE di `pipeline_auto` non peggiore del miglior Timestral singolo di oltre l'1%, CRPS non peggiore di oltre il 5%, holdout 0/0 e repliche stabili. I risultati numerici restano negli artefatti locali (`.local/phase1c/phase4-r1/report.json`).
+The choice uses development (exploration) origins only. The 123M model takes part only with its weights approval gate.
 
-## Fase 5 — regola di scelta con significatività e covariate
+The benchmark reuses Timestral and seasonal-naive forecasts from the previous checkpoint when the identity matches (source hashes and provider revisions), and recomputes only what changed.
 
-### Regola di scelta (prodotto e benchmark)
+The main domains are retail, energy, macro and web_traffic. The seven GIFT domains are exploratory.
 
-Implementata in `src/forecast_anything/providers/pipeline_selection.py`, condivisa da `pipeline_auto` e dal benchmark (`benchmarks/phase5_auto.py`). Il bootstrap è in `src/forecast_anything/evaluation/paired_bootstrap.py`, lo stesso per prodotto e benchmark.
+Evaluation criteria:
 
-- Livello 1: `timestral_28m`, `timestral_123m`. Vince il MAE scalato di sviluppo più basso, senza test.
-- Livello 2: ensemble 28M/123M e varianti con covariate (calendario nel prodotto; `cov_v2` nel benchmark).
-- Livello 3: pipeline con 28M e pipeline con 123M.
-- Un candidato di livello superiore sostituisce quello scelto finora solo se il limite inferiore al 95% del bootstrap a blocchi accoppiato del miglioramento relativo MASE è > 0. Il bootstrap usa le origini exploration, seme fisso 20261119 e blocchi di lunghezza ceil(orizzonte/stride).
-- Se entrambi i candidati hanno quantili, il CRPS di sviluppo grezzo dello sfidante non deve superare quello dell'incumbente di oltre lo 0,5%. Si confronta il CRPS grezzo perché la calibrazione è tarata solo per alcuni candidati: confrontare un CRPS calibrato con uno grezzo favorirebbe i candidati calibrati. La calibrazione si applica al candidato scelto solo se migliora il suo CRPS di sviluppo.
-- Con meno di 8 origini di sviluppo nessuna sostituzione oltre il livello 1.
+- the MASE of `pipeline_auto` is no more than 1% worse than the best single Timestral;
+- its CRPS is no more than 5% worse;
+- the holdout stays at 0/0 forecasts and score rows;
+- the replicas are stable.
 
-La regola è stata fissata il 2026-11-19, dopo la validazione della Fase 4; l'holdout resta intatto.
+Numbers stay in the local artifacts (`.local/phase1c/phase4-r1/report.json`).
 
-Test: `tests/unit/test_pipeline_selection.py` (rumore, miglioramento stabile, meno di 8 origini, 28M contro 123M, tolleranza CRPS) e `tests/unit/test_phase5_benchmark.py` (anti-leakage sulle origini selection, copertura delle covariate, criterio di accettazione).
+## Phase 5: choice rule with significance, and covariates
 
-### Covariate di calendario
+### Choice rule (product and benchmark)
 
-- Prodotto: `evaluation/calendar_covariates.py` genera canali di calendario deterministici: giorno della settimana e stagionalità annuale in sin/cos, ora del giorno per frequenze orarie, festività da `holiday_calendar` ("none" | "US" | "FR"). `evaluation/holidays.py` contiene le festività US e FR; la Pasqua è calcolata con l'algoritmo di Meeus/Jones/Butcher. L'opzione `calendar_covariates` vale "off" di default; con "auto" il candidato con covariate di calendario entra nella scelta a livello 2 e passa solo se supera la regola. Il wrapper è `providers/calendar_member.py`.
-- Benchmark: `benchmarks/phase5_covariates.py` costruisce tre livelli per dominio. `nocov` non usa covariate. `cov_v1` usa le covariate esistenti (SNAP e prezzi delle settimane completate su M5). `cov_v2` aggiunge il calendario: eventi M5 su retail, ora del giorno, giorno della settimana, stagionalità e festività FR su energia, giorno della settimana, stagionalità e fine anno su Wikipedia. Ogni osservazione ha `available_at` uguale all'origine; le covariate coprono storia più orizzonte.
+The rule is implemented in `src/forecast_anything/providers/pipeline_selection.py` and shared by `pipeline_auto` and the benchmark (`benchmarks/phase5_auto.py`). The bootstrap is in `src/forecast_anything/evaluation/paired_bootstrap.py`, the same for product and benchmark.
 
-### Identità ed equivalenza dichiarata
+- **Level 1:** `timestral_28m` and `timestral_123m`. The lower development scaled MAE wins, without a test.
+- **Level 2:** the 28M/123M ensemble and the covariate variants (calendar in the product; `cov_v2` in the benchmark).
+- **Level 3:** the pipeline on 28M and the pipeline on 123M.
+- **Replacement:** a higher-level candidate replaces the current choice only if the lower 95% bound of the paired block bootstrap of the relative MASE improvement is > 0. The bootstrap uses exploration origins, fixed seed 20261119, and blocks of length ceil(horizon/stride).
+- **CRPS guard:** if both candidates have quantiles, the challenger's raw development CRPS must not exceed the incumbent's by more than 0.5%.
+  - Raw CRPS is compared because calibration is tuned only for some candidates. Comparing a calibrated CRPS with a raw one would favour the calibrated candidates.
+  - Calibration applies to the chosen candidate only if it improves that candidate's development CRPS.
+- **Minimum evidence:** with fewer than 8 development origins, nothing replaces level 1.
 
-Il checkpoint della Fase 5 riusa le previsioni della Fase 4 solo se l'identità coincide. `benchmarks/phase5_equivalence.py` accetta una sola differenza dichiarata: `classical_statsforecast.py` tra i commit 8fb8a61 e 6882281, dove cambia solo un'annotazione di tipo per mypy. L'equivalenza vale solo per quella coppia esatta di hash e solo dopo un replay su HEAD che riproduce bit per bit punti e quantili di ETS, Theta e AutoARIMA su un campione deterministico di job, inclusi job con periodo stagionale lungo. Ogni altra differenza di hash blocca il riuso. Equivalenza e replay sono registrati nell'identità del checkpoint.
+The rule was fixed on 2026-11-19, after the Phase 4 validation, with the holdout intact.
 
-### Valutazione
+Tests:
 
-Per ogni dominio principale e per 28M e 123M si confrontano `nocov`, `cov_v1` e `cov_v2` con MASE, sMAPE, CRPS e copertura 50/80/90. I confronti usano il bootstrap a blocchi accoppiato al 95% e Diebold-Mariano con correzione di Holm. Due repliche del post-processing devono avere lo stesso hash di proiezione. I risultati numerici restano negli artefatti locali (`.local/phase1c/phase5-r1/report.json`).
+- `tests/unit/test_pipeline_selection.py`: noise, a stable improvement, fewer than 8 origins, 28M against 123M, and the CRPS tolerance.
+- `tests/unit/test_phase5_benchmark.py`: no leakage from selection origins, covariate coverage, and the acceptance criterion.
 
-## Fase 6 — stabilità della scelta e affidabilità
+### Calendar covariates
 
-La Fase 6 cambia solo la regola di scelta tra i candidati. Non introduce modelli né riaddestra quelli esistenti: riusa le previsioni del checkpoint della Fase 5 e riesegue il post-processing. Principio: un candidato di livello superiore deve vincere in modo coerente nel tempo, non solo in media. La regola è la stessa per tutti i domini e per il prodotto.
+**Product.** `evaluation/calendar_covariates.py` generates deterministic calendar channels:
 
-### Regola di stabilità
+- day of week and yearly seasonality, as sin/cos;
+- hour of day, for hourly frequencies;
+- holidays from `holiday_calendar` (`"none"`, `"US"` or `"FR"`).
 
-Implementata in `src/forecast_anything/providers/pipeline_selection.py`, condivisa da `pipeline_auto` e dal benchmark.
+`evaluation/holidays.py` holds the US and FR holidays; Easter uses the Meeus/Jones/Butcher algorithm.
 
-- Blocchi: le origini exploration, unione dei candidati e in ordine cronologico, sono divise in K = 3 blocchi consecutivi. Le dimensioni differiscono di al più un'origine; i blocchi più vecchi ricevono l'origine in più.
-- Applicabilità: la sostituzione oltre il livello 1 richiede almeno 8 origini in totale e almeno 4 origini per blocco. Sotto queste soglie resta il livello 1, come nella Fase 5.
-- Sostituzione: uno sfidante di livello superiore sostituisce il candidato scelto solo se valgono tutte queste condizioni:
-  - (a) il limite inferiore al 95% del bootstrap a blocchi accoppiato, sulle origini exploration, del miglioramento relativo MASE è > 0 (regola della Fase 5);
-  - (b) il miglioramento relativo medio del MASE è > 0 in ciascuno dei tre blocchi;
-  - (c) il limite inferiore al 95% dello stesso bootstrap, calcolato sul solo blocco più recente, è ≥ −0,5%. È la stessa tolleranza di materialità già usata per il CRPS;
-  - (d) la guardia sul CRPS grezzo della Fase 5 resta invariata.
-- In caso di dubbio resta il candidato più semplice. Il bootstrap resta quello condiviso, con seme fisso e blocchi di lunghezza ceil(orizzonte/stride).
-- Il registro della decisione riporta, per ogni sfidante, il miglioramento medio di ciascun blocco, il limite inferiore sul blocco recente e il motivo dell'esito.
+The `calendar_covariates` option defaults to `"off"`. With `"auto"`, the calendar candidate enters the choice at level 2, and wins only by passing the rule. The wrapper is `providers/calendar_member.py`.
 
-### Indicatore di affidabilità
+**Benchmark.** `benchmarks/phase5_covariates.py` builds three levels per domain:
 
-L'indicatore usa solo le origini exploration e ha tre livelli.
+- `nocov` uses no covariates;
+- `cov_v1` uses the existing covariates: SNAP and completed-week prices on M5;
+- `cov_v2` adds the calendar:
+  - retail: M5 events;
+  - energy: hour of day, day of week, seasonality and FR holidays;
+  - Wikipedia: day of week, seasonality and year end.
 
-- `low`: meno di 8 origini di sviluppo, nessun candidato alternativo da confrontare, oppure il candidato scelto non ha la perdita media più bassa in nessun blocco.
-- `high`: almeno 12 origini di sviluppo; il candidato scelto ha la perdita media più bassa in tutti e tre i blocchi, confrontando solo le coppie serie-origine comuni a tutti i candidati; il limite inferiore al 95% del bootstrap del suo miglioramento relativo rispetto al secondo classificato, cioè il miglior MAE di sviluppo tra gli altri candidati, è > 0.
-- `medium`: negli altri casi.
+Every covariate observation has `available_at` equal to the origin, and the covariates cover history plus horizon.
 
-Il livello è registrato nel record della decisione, nelle assumptions della previsione e nella presentazione del risultato. Non dipende da valori reali delle origini selection né dalla validazione.
+### Identity and declared equivalence
 
-### Verifica e riproduzione
+The Phase 5 checkpoint reuses Phase 4 forecasts only if the identity matches. `benchmarks/phase5_equivalence.py` accepts one declared difference: `classical_statsforecast.py` between commits 8fb8a61 and 6882281, where only a type annotation for mypy changes.
 
-- Test sintetici: un candidato che vince in media ma perde nel blocco recente non viene scelto; uno che vince in tutti i blocchi viene scelto; con meno di 4 origini per blocco resta il livello 1; cambiare i valori delle origini selection non cambia scelta né indicatore; l'indicatore ha i tre valori nei casi previsti.
-- Criterio di valutazione: MASE della scelta automatica non oltre 1,01 e CRPS non oltre 1,05 rispetto al miglior Timestral singolo, su retail, energy, macro e web_traffic. I domini GIFT sono esplorativi. Holdout 0/0 e due repliche con lo stesso hash di proiezione.
-- Riproduzione del post-processing dal checkpoint della Fase 5, senza modelli: `python -m benchmarks.pipeline_ablation --replicate 1 --manifest benchmarks/phase1c-manifest.yaml --prepared .local/phase1c/data --split-file benchmarks/splits/phase1c.json --reuse-artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --output .local/phase1c/phase6-r1`.
-- La regola è stata fissata il 2026-11-20 alle 21:56 (CET), dopo la validazione della Fase 5 e prima del post-processing della Fase 6. Il test definitivo resta l'holdout della Fase 11.
+The equivalence holds only for that exact hash pair, and only after a replay on HEAD reproduces bit for bit the points and quantiles of ETS, Theta and AutoARIMA. The replay runs on a deterministic sample of jobs, including jobs with a long seasonal period. Any other hash difference blocks reuse. The equivalence and the replay are recorded in the checkpoint identity.
 
-## Fase 7 — incertezza composta con traiettorie congiunte
+### Evaluation
 
-Scopo: rispondere a domande composte (totali su un orizzonte, somme tra serie, eventi su una finestra) a partire dai quantili marginali di `timestral_123m`, senza caricare il modello. Il modello da solo dà quantili per singolo punto e non dice come combinarli: le traiettorie congiunte sono la forma che rende possibile la combinazione.
+For each main domain, and for 28M and 123M, the benchmark compares `nocov`, `cov_v1` and `cov_v2` on MASE, sMAPE, CRPS and coverage at 50/80/90.
 
-### Generatore di traiettorie congiunte
+- Comparisons use the 95% paired block bootstrap and Diebold–Mariano with Holm correction.
+- Two post-processing replicas must have the same projection hash.
 
-- Marginali: per ogni cella (serie, istante) la funzione quantile è l'interpolazione lineare sui 21 livelli 0,01…0,99 del modello, resa monotona con il massimo cumulativo.
-- Code: il livello di campionamento è limitato a [0,01; 0,99]. Non c'è estrapolazione: i valori fuori da questo intervallo sono bloccati al quantile 0,01 o 0,99. Motivo: un'estrapolazione inventerebbe code non osservate; il blocco le rende conservative e uguali per tutti i metodi a confronto.
-- Campioni: N = 1000 nel benchmark. Nel prodotto il default è 1000 e il massimo 10000.
-- Seme: costante di benchmark, derivata per unità di valutazione in modo deterministico. Nel prodotto il seme è un'opzione dichiarata.
-- Candidati (esattamente tre):
-  - C1, Schaake con pannelli di errore di Timestral (osservato − mediana) delle origini precedenti già mature, cioè con tutti i valori reali disponibili (`available_at`) entro l'origine corrente.
-  - C2, copula gaussiana con correlazione di rango stimata da pannelli di errore di seasonal naive dalla storia completa. Il lag per l'orizzonte h è periodo × ⌈h/periodo⌉, riferito all'origine. Correlazione di rango, con restringimento R_s = 0,5·R + 0,5·I e riparazione a matrice definita positiva (autovalori ≥ 10⁻⁶, diagonale 1).
-  - C3, Schaake con gli stessi pannelli di C2.
-- Schaake: per cella d, il rango r_{k,d} del pannello k tra i K pannelli (1…K). Il campione i usa il pannello k(i) = i mod K e u_{i,d} = (r_{k(i),d} − 1 + U_{i,d}) / K, con U uniforme indipendente e seme fisso. Il valore è x_{i,d} = Q_d(u_{i,d}).
-- Supporto minimo: almeno 20 pannelli mature per gruppo di celle. Sotto il minimo l'errore è `insufficient_joint_support`. Nessuna ricaduta silenziosa sull'indipendenza.
-- Identità: `sample_group_id` lega metodo, previsione base, digest del supporto, `as_of`, seme e numero di campioni. Le assumptions registrano metodo, numero di pannelli e il fatto che i marginali vengono da Timestral.
+Numbers stay in the local artifacts (`.local/phase1c/phase5-r1/report.json`).
 
-### Quantità e candidato per dominio (benchmark)
+## Phase 6: stability of the choice, and reliability
 
-- Quantità primaria, con unità = gruppo × origine:
-  - retail: totale a 28 giorni dei 10 negozi (somma tra serie e nel tempo);
-  - energy: totale a 24 ore per serie;
-  - macro: totale a 14 giorni per serie;
-  - web_traffic: totale a 7 giorni.
-- Evento secondario, `any_exceed`: il massimo sulla finestra supera la soglia (confronto strict). La soglia è il 75° percentile dei massimi di finestra delle unità exploration, con interpolazione lineare. Su retail l'evento è sul totale giornaliero dei 10 negozi.
-- CRPS confrontato: CRPS campionario divisa per la scala di storia della serie (`history_scale`; per retail la somma delle scale dei 10 negozi). La CRPS grezza è riportata a titolo informativo.
-- Candidato JOINT per dominio: tra C1, C2 e C3, quello con CRPS scalato medio più basso sulle origini exploration comuni. A parità vince il più semplice, nell'ordine C2, C3, C1. Un candidato è eleggibile se ha supporto in almeno metà delle unità exploration. Le origini comuni sono le unità in cui tutti i candidati eleggibili hanno supporto; servono almeno 8 unità comuni.
-- Baseline, tutte con gli stessi marginali di `timestral_123m`:
-  - B1, somma dei quantili: campioni comonotoni, x_i,d = Q_d((i + 0,5)/N) sommati;
-  - B2, indipendenza: campioni indipendenti per cella con stesso N e stesso seme;
-  - B3, somma delle mediane: punto deterministico, CRPS = errore assoluto, evento con probabilità 0 o 1.
+Phase 6 changes only the choice rule. It introduces no models and retrains nothing: it reuses the Phase 5 checkpoint forecasts and reruns post-processing.
 
-### Validazione e metriche
+The principle is that a higher-level candidate must win consistently over time, not only on average. The rule is the same for every domain and for the product.
 
-- Insieme valutato: unità selection in cui il JOINT scelto ha supporto. Tutti i metodi sono valutati su questo stesso insieme, e il numero di unità è riportato.
-- Metriche: CRPS campionario della quantità primaria; copertura empirica degli intervalli centrali al 50, 80 e 90%, con intervallo binomiale di Wilson al 95% e numerosità; Brier dell'evento (probabilità campionaria); Brier della frequenza storica come riferimento descrittivo.
-- Confronti: bootstrap a blocchi accoppiato per unità sul miglioramento relativo del CRPS scalato di JOINT rispetto a B1, B2 e B3, con seme fisso e blocchi di lunghezza ceil(orizzonte/stride). Diebold-Mariano con correzione di Newey-West sulle perdite medie per origine, e correzione di Holm sui tre confronti per dominio.
+### Stability rule
 
-### Criterio V2
+The rule is implemented in `src/forecast_anything/providers/pipeline_selection.py` and shared by `pipeline_auto` and the benchmark.
 
-Un dominio passa se, sulla quantità primaria:
-- (a) il CRPS scalato di JOINT è migliore di B1, B2 e B3, con limite inferiore al 95% del bootstrap relativo > 0 per ciascuno;
-- (b) la copertura dell'intervallo all'80% di JOINT è tra 77% e 83%.
+**Blocks.** The exploration origins are the union of the candidates' origins, in chronological order. They are split into K = 3 consecutive blocks whose sizes differ by at most one origin; the older blocks receive the extra origin.
 
-V2 è raggiunto se passano almeno tre domini principali su quattro. Il Brier è secondario e non conta per V2. I domini GIFT non partecipano.
+**Applicability.** Replacement beyond level 1 needs at least 8 origins in total and at least 4 per block. Below these thresholds level 1 stays, as in Phase 5.
 
-### Prodotto: opzione `joint_paths` del nodo di previsione
+**Replacement.** A higher-level challenger replaces the current choice only if all of these hold:
 
-- Un nodo `forecast` chiede traiettorie congiunte con `options.joint_paths = {method, samples, seed, seasonal_period}`. Senza questa opzione il nodo espone solo `point` e `marginal_quantiles`, come prima.
-- `method`: `seasonal_naive_gaussian_copula` (C2) oppure `seasonal_naive_schaake` (C3). C1 non è offerto nel prodotto, perché richiede previsioni passate. `samples` va da 1 a 10000, con default 1000. `seed` e `seasonal_period` sono obbligatori.
-- Il provider di base fornisce i quantili marginali. Il runtime li converte in traiettorie congiunte, con la stessa logica di pannelli del benchmark, sulla storia dello snapshot disponibile all'origine (ultimo istante osservato).
-- Il risultato ha un `sample_group_id` che lega metodo, previsione base, supporto, origine, seme e numero di campioni. Operatori `any_exceed` e `sum_aligned` accettano queste traiettorie senza modifiche, a condizione che gli input condividano il gruppo.
-- La presentazione del risultato dichiara metodo e numero di campioni solo quando il risultato è congiunto.
+- (a) the lower 95% bound of the paired block bootstrap, on exploration origins, of the relative MASE improvement is > 0 (the Phase 5 rule);
+- (b) the mean relative MASE improvement is > 0 in each of the three blocks;
+- (c) the lower 95% bound of the same bootstrap, computed on the most recent block alone, is ≥ −0.5%. This is the same materiality tolerance already used for CRPS;
+- (d) the Phase 5 raw CRPS guard still holds.
 
-### Limiti dichiarati
+When in doubt, the simpler candidate stays. The bootstrap is the shared one, with a fixed seed and blocks of length ceil(horizon/stride). The decision record reports, for each challenger, the mean improvement in each block, the lower bound on the recent block and the reason for the outcome.
 
-- Pannelli C2 e C3 dalla storia completa (modifica del 2026-11-21 alle 10:10:21 CET, dopo il conteggio dei pannelli e prima di ogni run di validazione; vedi sezione «Modifica del pre-registro»). La finestra di `series_context` negli artefatti è troppo corta per il supporto richiesto.
-- Nel prodotto C1 non è disponibile, perché non ci sono previsioni passate nella richiesta. Il prodotto usa C2 o C3 con pannelli dalla storia dello snapshot.
-- La somma tra nodi distinti richiede un gruppo congiunto comune. Il grafo oggi la rifiuta con `incompatible_samples`: la dipendenza tra serie vive nello stesso nodo.
+### Reliability indicator
 
-### Modifica del pre-registro (2026-11-21 alle 10:10:21 CET)
+The indicator uses exploration origins only, and has three levels:
 
-Motivo: lo `series_context` degli artefatti contiene solo 28 osservazioni per serie e origine. Contando i pannelli, il supporto di C2 e C3 è risultato insufficiente sui domini con poche origini exploration. La modifica è stata fissata prima di qualsiasi run di validazione. Non ho letto metriche di validazione per fissarla.
+- **`low`:**
+  - fewer than 8 development origins; or
+  - no alternative candidate to compare; or
+  - the chosen candidate has the lowest mean loss in no block.
+- **`high`:** all of these hold:
+  - at least 12 development origins;
+  - the chosen candidate has the lowest mean loss in all three blocks, comparing only series-origin pairs common to every candidate;
+  - the lower 95% bootstrap bound of its relative improvement over the runner-up, the best development MAE among the other candidates, is > 0.
+- **`medium`:** otherwise.
 
-- Fonte dei pannelli C2 e C3: la storia completa dei dati preparati (`.local/phase1c/data/<dataset>.csv`), con solo osservazioni con `available_at` ≤ origine corrente. Un pannello usa solo valori già disponibili all'origine e alla sua scadenza.
-- Passo tra i pannelli storici: un'unità di frequenza (un giorno, o un'ora per energia). I pannelli si sovrappongono, perché l'orizzonte è più lungo del passo.
-- Cella completa: un pannello è utilizzabile solo se tutti i suoi valori sono osservati. Nessuna imputazione.
-- Finestra massima: i 365 pannelli utilizzabili più recenti, stesso tetto per tutti i domini. Motivo: la storia lontana è meno rappresentativa (non stazionaria) e il costo di calcolo cresce con la storia. Non è scelto in base ai risultati.
-- Invariati: MIN_PANELS = 20, la regola di eleggibilità (supporto in almeno metà delle unità exploration) e ogni altra regola. C1 (pannelli Timestral) resta costruito sugli artefatti: dove non ha supporto in exploration non è eleggibile, e viene riportato.
-- Prodotto: la stessa logica, con i pannelli dalla storia dello snapshot disponibile all'as_of.
-- Dichiarazione: durante il test di fumo, prima di questa modifica, ho stampato metriche su 30 unità selection di un dominio (web_traffic) su un sottoinsieme. Non ho usato quelle metriche per la modifica: il motivo è il conteggio dei pannelli.
+The level is recorded in the decision record, in the forecast assumptions and in the result presentation. It does not depend on actual values at selection origins or on the validation.
 
-### Verifica e riproduzione
+### Verification and reproduction
 
-- Test sintetici: marginali riprodotti entro l'errore Monte Carlo; con dipendenza positiva nota JOINT migliora B2; con dipendenza nulla JOINT ≈ B2; anti-leakage su valori non ancora maturi; supporto insufficiente con errore esplicito; determinismo rispetto a seme, ordine degli input e prefisso dei campioni per C2 e B2.
-- Riproduzione del post-processing dagli artefatti della Fase 5, senza modelli: `python -m benchmarks.phase7_joint --artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --data-dir .local/phase1c/data --output .local/phase1c/phase7-r1`.
-- Il metodo è stato fissato il 2026-11-21 alle 09:58:18 CET; la modifica dei pannelli è del 2026-11-21 alle 10:10:21 CET; entrambe sono prima del run di validazione. Il test definitivo resta l'holdout della Fase 11.
+**Synthetic tests:**
 
-## Fase 7b — pannelli di errore di Timestral per il candidato C1 (analisi adattiva)
+- a candidate that wins on average but loses in the recent block is not chosen;
+- one that wins in every block is chosen;
+- with fewer than 4 origins per block, level 1 stays;
+- changing the values at selection origins changes neither the choice nor the indicator;
+- the indicator takes its three values in the expected cases.
 
-Questa fase è decisa DOPO aver visto la validazione della Fase 7. È un'analisi adattiva, dichiarata come tale. La prova definitiva resta l'holdout della Fase 11.
+**Criterion.** The MASE of the automatic choice must be at most 1.01, and its CRPS at most 1.05, relative to the best single Timestral, on retail, energy, macro and web_traffic. The GIFT domains are exploratory. The holdout stays at 0/0, and two replicas must have the same projection hash.
 
-Motivazione: nella Fase 7, C1 non era eleggibile su retail, energy e macro, perché gli artefatti non contenevano abbastanza origini passate. C2 e C3 stimano la dipendenza dagli errori del seasonal naive. Ipotesi: la dipendenza degli errori di Timestral è diversa da quella del seasonal naive. Questa fase cambia solo la fonte dei pannelli di C1. Tutto il resto del protocollo della Fase 7 resta identico.
+**Reproduction.** Post-processing can be rerun from the Phase 5 checkpoint, without models:
 
-- Origini storiche: per ciascun dataset dei quattro domini principali (`m5_hierarchy`, `m4_daily`, `energy_active`, `energy_reactive`, `wikipedia`) e per ciascun gruppo di calendario, un'origine ogni `selection_stride` del manifest (7, 7, 24, 24, 14 passi). La prima origine ha almeno `min_history` osservazioni nella storia completa senza valori mancanti. L'ultima origine ha l'ultimo target ≤ `selection_end` della serie, preso come minimo nel gruppo. Nessun target cade nella partizione final.
-- Batch: le serie di un gruppo di calendario valide all'origine secondo la regola della Fase 1c (storia completa senza valori mancanti, almeno `min_history` osservazioni, target non mancanti). Il batch è quindi quello della Fase 1c quando le serie coincidono, e viene verificato.
-- Previsioni: `timestral_123m`, con la stessa configurazione della Fase 7. È il provider di `_providers()` della Fase 1c (checkpoint `5a147287…`, CPU fp32, 4 thread, 21 livelli). La richiesta è costruita con `request_for` e `_member_request`, con opzioni vuote. Per il retail (`m5_hierarchy`) il membro `timestral_123m` della Fase 5 è la variante cov_v1, che riceve covariate note in anticipo (calendario, SNAP e prezzi) da `M5FeatureContext`: le richieste 7b di quel dominio le replicano con lo stesso contesto. Identità verificata prima del run: la revisione del provider deve coincidere con `provider_revision` degli artefatti di Fase 5.
-- Correzione del pre-registro, fissata il 2026-11-21 alle 10:47:17 CET, prima del nuovo run. Il testo precedente diceva «nessuna covariata» per tutti i domini, ma il retail usa covariate note in anticipo nel membro della Fase 5. Il controllo di coincidenza su un campione (Fase 7b, prima di qualsiasi metrica) ha trovato differenze su retail e coincidenza esatta su m4; energia e web non erano ancora nel campione al momento del controllo e saranno verificati sul checkpoint completo. Il run abortito con la configurazione errata è conservato in `checkpoint-aborted-no-m5-covariates.jsonl` e non è usato.
-- Pannello C1 di un'origine storica `s` per la serie `x`: errore `e_s,h = osservato − mediana (quantile 0,5)` per h = 1…H. Usato solo se tutte le celle sono osservate. Nessuna imputazione. Per retail il gruppo è quello della Fase 7 (i 10 negozi, 28 giorni).
-- Eleggibilità per l'origine valutata `t`: un pannello `s` è eleggibile solo se `s < t` e tutti i suoi target hanno `available_at ≤ t`. Si usano i 365 pannelli eleggibili più recenti, come per C2 e C3.
-- Coincidenza con gli artefatti di Fase 5: per le origini comuni (stesso gruppo e stessa origine), il quantile 0,5 deve coincidere con tolleranza relativa 10⁻⁶. Se non coincide, il run si ferma e le differenze vanno riportate.
-- Invariati: MIN_PANELS = 20, regola di eleggibilità (almeno metà delle unità exploration, almeno 8 unità comuni), regola di scelta sulle sole origini exploration con CRPS scalato medio minimo (a parità C2, C3, C1), quantità primarie e secondarie, soglie degli eventi, B1, B2, B3, metriche, bootstrap, Holm, seme, N = 1000, criterio V2.
-- Se C1 resta senza supporto in un dominio, non è eleggibile e va riportato.
-- Costo: stimato prima del run con le latenze di `run-01/performance.json` e riportato nel report locale. Soglia di arresto: 4 ore.
-- Riprendibilità: checkpoint append-only in `.local/phase1c/phase7b-panels/`, con identità di input nell'intestazione. Alla ripresa si verificano identità e assenza di duplicati.
-- Riproduzione: `python -m benchmarks.phase7b_panels --output .local/phase1c/phase7b-panels` (con le approvazioni Timestral e l'extra `timestral`), poi `python -m benchmarks.phase7_joint --artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --data-dir .local/phase1c/data --timestral-panels .local/phase1c/phase7b-panels --output .local/phase1c/phase7b-r1`.
+```sh
+python -m benchmarks.pipeline_ablation --replicate 1 --manifest benchmarks/phase1c-manifest.yaml --prepared .local/phase1c/data --split-file benchmarks/splits/phase1c.json --reuse-artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --output .local/phase1c/phase6-r1
+```
 
-Modifica del pre-registro: fissato il 2026-11-21 alle 10:40:12 CET, dopo la validazione della Fase 7 e prima di qualsiasi chiamata del modello per questa fase.
+The rule was fixed on 2026-11-20 at 21:56 (CET), after the Phase 5 validation and before the Phase 6 post-processing. Its definitive test was the final holdout, evaluated once under [the V1 protocol](v1-holdout-protocol.md).
 
-## Riproduzione
+## Phase 7: composite uncertainty with joint paths
 
-Comandi e dipendenze: [README benchmark](README.md#phase-1c--seasonal-multi-series-pipeline).
-Run: `benchmarks.pipeline_ablation`; artefatti e dati in `.local/phase1c/`.
+Goal: answer composite questions from the marginal quantiles of `timestral_123m`, without loading the model. Examples are totals over a horizon, sums across series, and events within a window.
+
+The model on its own gives quantiles for each single point, and does not say how to combine them. Joint paths are the form that makes combination possible.
+
+### Joint path generator
+
+- **Marginals:**
+  - For each cell (series, instant), the quantile function is the linear interpolation over the model's 21 levels 0.01…0.99, made monotone with a cumulative maximum.
+  - Tails are not extrapolated: the sampling level is limited to [0.01, 0.99], and values outside it are held at the 0.01 or 0.99 quantile.
+  - Reason: extrapolation would invent unobserved tails. Clamping keeps them conservative and the same for every method compared.
+- **Samples:** N = 1000 in the benchmark. In the product the default is 1000 and the maximum 10000.
+- **Seed:** a benchmark constant, derived deterministically for each evaluation unit. In the product the seed is a declared option.
+- **Candidates** (exactly three):
+  - **C1:** Schaake with Timestral error panels (observed − median) from earlier origins that are already mature, meaning all their actual values are available (`available_at`) by the current origin.
+  - **C2:** a Gaussian copula with rank correlation estimated from seasonal-naive error panels over the full history.
+    - The lag for horizon h is period × ⌈h/period⌉, relative to the origin.
+    - The rank correlation is shrunk, R_s = 0.5·R + 0.5·I, then repaired to a positive-definite matrix (eigenvalues ≥ 10⁻⁶, unit diagonal).
+  - **C3:** Schaake with the same panels as C2.
+- **Schaake:** for cell d, r_{k,d} is the rank of panel k among the K panels (1…K).
+  - Sample i uses panel k(i) = i mod K and u_{i,d} = (r_{k(i),d} − 1 + U_{i,d}) / K, with U uniform, independent and seeded.
+  - The value is x_{i,d} = Q_d(u_{i,d}).
+- **Minimum support:** at least 20 mature panels per group of cells. Below the minimum the error is `insufficient_joint_support`; there is no silent fallback to independence.
+- **Identity:**
+  - `sample_group_id` binds the method, the base forecast, the support digest, `as_of`, the seed and the number of samples.
+  - The assumptions record the method, the number of panels and the fact that the marginals come from Timestral.
+
+### Quantity and candidate per domain (benchmark)
+
+**Primary quantity**, with one unit = group × origin:
+
+- retail: the 28-day total of the 10 stores, summed across series and time;
+- energy: the 24-hour total per series;
+- macro: the 14-day total per series;
+- web_traffic: the 7-day total.
+
+**Secondary event** (`any_exceed`): the window maximum exceeds a threshold (strict comparison).
+
+- The threshold is the 75th percentile of the window maxima of the exploration units, with linear interpolation.
+- On retail the event is on the daily total of the 10 stores.
+
+**Compared CRPS.** The sample CRPS divided by the series' history scale (`history_scale`; for retail, the sum of the 10 stores' scales). The raw CRPS is reported for information.
+
+**JOINT candidate per domain.**
+
+- Among C1, C2 and C3, the one with the lowest mean scaled CRPS on the common exploration origins wins. Ties go to the simpler candidate, in the order C2, C3, C1.
+- A candidate is eligible if it has support in at least half of the exploration units.
+- The common origins are the units where every eligible candidate has support; at least 8 common units are needed.
+
+**Baselines**, all with the same marginals as `timestral_123m`:
+
+- **B1, sum of quantiles:** comonotone samples, x_{i,d} = Q_d((i + 0.5)/N), summed;
+- **B2, independence:** independent samples per cell, with the same N and seed;
+- **B3, sum of medians:** a deterministic point; its CRPS is the absolute error, and its event probability is 0 or 1.
+
+### Validation and metrics
+
+- **Evaluated set:** the selection units where the chosen JOINT has support. Every method is evaluated on this same set, and the number of units is reported.
+- **Metrics:**
+  - the sample CRPS of the primary quantity;
+  - empirical coverage of the 50, 80 and 90% central intervals, with a 95% Wilson binomial interval and the count;
+  - the Brier score of the event (sample probability);
+  - the Brier score of the historical frequency, as a descriptive reference.
+- **Comparisons:**
+  - a paired block bootstrap per unit on the relative improvement of JOINT's scaled CRPS over B1, B2 and B3, with a fixed seed and blocks of length ceil(horizon/stride);
+  - Diebold–Mariano with Newey–West correction on the mean losses per origin, and Holm correction over the three comparisons per domain.
+
+### V2 criterion
+
+A domain passes if, on the primary quantity:
+
+- (a) JOINT's scaled CRPS is better than B1, B2 and B3, with a lower 95% bound of the relative bootstrap > 0 for each;
+- (b) the coverage of JOINT's 80% interval is between 77% and 83%.
+
+V2 is reached if at least three of the four main domains pass. The Brier score is secondary and does not count for V2. The GIFT domains do not take part.
+
+### Product: the `joint_paths` option of a forecast node
+
+- **Request.** A `forecast` node asks for joint paths with `options.joint_paths = {method, samples, seed, seasonal_period}`. Without this option the node exposes only `point` and `marginal_quantiles`, as before.
+- **Options.**
+  - `method` is `seasonal_naive_gaussian_copula` (C2) or `seasonal_naive_schaake` (C3).
+  - C1 is not offered in the product, because it needs past forecasts.
+  - `samples` ranges from 1 to 10000, with default 1000.
+  - `seed` and `seasonal_period` are required.
+- **Computation.** The base provider supplies the marginal quantiles. The runtime turns them into joint paths with the same panel logic as the benchmark, on the snapshot history available at the origin (the last observed instant).
+- **Identity.** The result carries a `sample_group_id` binding the method, base forecast, support, origin, seed and number of samples.
+- **Operators.** `any_exceed` and `sum_aligned` accept these paths unchanged, provided the inputs share the group.
+- **Presentation.** The result presentation states the method and number of samples only when the result is joint.
+
+### Declared limits
+
+- C2 and C3 panels come from the full history. This was changed on 2026-11-21 at 10:10:21 CET, after counting panels and before any validation run (see "Pre-registration change" below). The `series_context` window in the artifacts is too short for the required support.
+- In the product, C1 is not available, because the request holds no past forecasts. The product uses C2 or C3, with panels from the snapshot history.
+- A sum across distinct nodes needs a common joint group. The graph refuses it today with `incompatible_samples`: cross-series dependence lives within one node.
+
+### Pre-registration change (2026-11-21 at 10:10:21 CET)
+
+**Reason.** The artifacts' `series_context` holds only 28 observations per series and origin. Counting panels showed that C2 and C3 support was insufficient on domains with few exploration origins. The change was fixed before any validation run, and no validation metric was read to fix it.
+
+**Changes:**
+
+- C2 and C3 panels come from the full history of the prepared data (`.local/phase1c/data/<dataset>.csv`), using only observations with `available_at` ≤ the current origin. A panel uses only values already available at the origin and at its maturity.
+- The step between historical panels is one frequency unit (one day, or one hour for energy). Panels overlap, because the horizon is longer than the step.
+- A panel is usable only if all its values are observed. There is no imputation.
+- At most the 365 most recent usable panels are used, the same cap for every domain. Distant history is less representative (non-stationary) and its cost grows with history; the cap was not chosen from results.
+- The product uses the same logic, with panels from the snapshot history available at `as_of`.
+
+**Unchanged:**
+
+- MIN_PANELS = 20, the eligibility rule (support in at least half of the exploration units) and every other rule.
+- C1 (Timestral panels) is still built from the artifacts. Where it has no exploration support it is not eligible, and that is reported.
+
+**Declaration.** During the smoke test, before this change, metrics were printed for 30 selection units of one domain (web_traffic), on a subset. Those metrics were not used for the change; its reason is the panel count.
+
+### Verification and reproduction
+
+**Synthetic tests:**
+
+- marginals are reproduced within Monte Carlo error;
+- with known positive dependence, JOINT improves on B2; with no dependence, JOINT ≈ B2;
+- values not yet mature do not leak;
+- insufficient support raises an explicit error;
+- C2 and B2 are deterministic with respect to the seed, the input order and the sample prefix.
+
+**Reproduction.** Post-processing can be rerun from the Phase 5 artifacts, without models:
+
+```sh
+python -m benchmarks.phase7_joint --artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --data-dir .local/phase1c/data --output .local/phase1c/phase7-r1
+```
+
+The method was fixed on 2026-11-21 at 09:58:18 CET, and the panel change on 2026-11-21 at 10:10:21 CET, both before the validation run.
+
+## Phase 7b: Timestral error panels for candidate C1 (adaptive analysis)
+
+This phase was decided **after** seeing the Phase 7 validation. It is an adaptive analysis, declared as such.
+
+**Motivation.** In Phase 7, C1 was not eligible on retail, energy and macro, because the artifacts did not contain enough past origins. C2 and C3 estimate dependence from seasonal-naive errors. The hypothesis is that the dependence of Timestral's errors differs from that of seasonal naive. This phase changes only the source of the C1 panels; everything else in the Phase 7 protocol stays identical.
+
+**Historical origins.**
+
+- Taken for each dataset of the four main domains (`m5_hierarchy`, `m4_daily`, `energy_active`, `energy_reactive`, `wikipedia`) and each calendar group.
+- One origin every `selection_stride` of the manifest: 7, 7, 24, 24 and 14 steps.
+- The first origin has at least `min_history` observations, with no missing values, in the full history.
+- The last origin's last target is ≤ the series' `selection_end`, taken as the minimum within the group. No target falls in the final partition.
+
+**Batch.** The series of a calendar group that are valid at the origin under the Phase 1c rule: full history without missing values, at least `min_history` observations and no missing targets. The batch is therefore the Phase 1c one when the series coincide, and this is verified.
+
+**Forecasts.**
+
+- `timestral_123m`, with the same configuration as Phase 7: the provider from the Phase 1c `_providers()` (checkpoint `5a147287…`, CPU fp32, 4 threads, 21 levels).
+- Requests are built with `request_for` and `_member_request`, with empty options.
+- For retail (`m5_hierarchy`), the Phase 5 `timestral_123m` member is the cov_v1 variant, which receives known-future covariates (calendar, SNAP and prices) from `M5FeatureContext`. The 7b requests for that domain replicate them with the same context.
+- The identity is verified before the run: the provider revision must match the `provider_revision` of the Phase 5 artifacts.
+
+**Pre-registration correction**, fixed on 2026-11-21 at 10:47:17 CET, before the new run.
+
+- The earlier text said "no covariates" for every domain, but retail uses known-future covariates in the Phase 5 member.
+- The match check on a sample, run before any metric, found differences on retail and an exact match on m4. Energy and web were not yet in the sample at that point, and are verified on the full checkpoint.
+- The aborted run with the wrong configuration is kept in `checkpoint-aborted-no-m5-covariates.jsonl` and is not used.
+
+**C1 panel** for historical origin `s` and series `x`: the error `e_{s,h} = observed − median (quantile 0.5)` for h = 1…H.
+
+- It is used only if every cell is observed; there is no imputation.
+- For retail the group is the Phase 7 one: the 10 stores over 28 days.
+
+**Eligibility** for an evaluated origin `t`: a panel `s` is eligible only if `s < t` and all its targets have `available_at ≤ t`. The 365 most recent eligible panels are used, as for C2 and C3.
+
+**Match with the Phase 5 artifacts.** At common origins (same group and same origin), the 0.5 quantile must match within a relative tolerance of 10⁻⁶. If it does not, the run stops and the differences are reported.
+
+**Unchanged:**
+
+- MIN_PANELS = 20;
+- the eligibility rule: at least half of the exploration units, and at least 8 common units;
+- the choice rule: on exploration origins only, by minimum mean scaled CRPS, with ties in the order C2, C3, C1;
+- the primary and secondary quantities, the event thresholds, and the baselines B1, B2 and B3;
+- the metrics, the bootstrap, Holm, the seed, N = 1000 and the V2 criterion.
+
+If C1 still has no support in a domain, it is not eligible, and this is reported.
+
+**Cost.** Estimated before the run from the `run-01/performance.json` latencies, and reported in the local report. The stopping threshold was 4 hours.
+
+**Resumability.** An append-only checkpoint in `.local/phase1c/phase7b-panels/`, with the input identity in its header. On resume, the identity and the absence of duplicates are verified.
+
+**Reproduction.** First run `python -m benchmarks.phase7b_panels --output .local/phase1c/phase7b-panels`, with the Timestral approvals and the `timestral` extra. Then run:
+
+```sh
+python -m benchmarks.phase7_joint --artifacts .local/phase1c/phase5-r1/forecast_artifacts.jsonl --data-dir .local/phase1c/data --timestral-panels .local/phase1c/phase7b-panels --output .local/phase1c/phase7b-r1
+```
+
+This pre-registration was fixed on 2026-11-21 at 10:40:12 CET, after the Phase 7 validation and before any model call for this phase.
+
+## Reproduction
+
+Commands and dependencies are in the [benchmark README](README.md#phase-1c--seasonal-multi-series-pipeline). The runner is `benchmarks.pipeline_ablation`; artifacts and data are in `.local/phase1c/`.
