@@ -1,0 +1,65 @@
+name: Linux login service
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/forecast_anything/service_systemd.py"
+      - "src/forecast_anything/setup_local.py"
+      - "src/forecast_anything/cli*.py"
+      - ".github/workflows/linux-service.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  systemd-user:
+    name: systemd --user lifecycle from the built wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          python-version: "3.12"
+      - name: Start a systemd user manager for the runner user
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          for attempt in $(seq 1 20); do
+            test -S "/run/user/$(id -u)/bus" && break
+            sleep 1
+          done
+          XDG_RUNTIME_DIR="/run/user/$(id -u)" systemctl --user is-system-running || true
+      - name: Build and install the wheel outside the checkout
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          uv venv --python 3.12 "$RUNNER_TEMP/venv"
+          wheel=$(ls "$RUNNER_TEMP"/dist/*.whl)
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" "${wheel}[mcp]"
+      - name: Install, start, inspect, stop and remove the unit
+        run: |
+          cli="$RUNNER_TEMP/venv/bin/forecast-anything"
+          # Spaces and % exercise systemd quoting and specifier escaping.
+          workspace="$RUNNER_TEMP/my work 100%"
+          mkdir -p "$RUNNER_TEMP/sources"
+          "$cli" init --workspace "$workspace" --csv-root "$RUNNER_TEMP/sources" --port 8191
+          config="$workspace/config.json"
+          "$cli" service install --config "$config" | tee install.json
+          unit=$(ls ~/.config/systemd/user/forecast-anything-*.service)
+          cat "$unit"
+          systemd-analyze --user verify "$unit"
+          "$cli" service start --config "$config" | tee start.json
+          systemctl --user is-enabled "$(basename "$unit")"
+          python3 - <<'EOF'
+          import json
+          start = json.load(open("start.json"))
+          assert start["service"]["installed"] is True, start
+          assert start["service"]["loaded"] is True, start
+          EOF
+          "$cli" service stop --config "$config" | tee stop.json
+          python3 -c 'import json; s=json.load(open("stop.json")); assert s["service"]["loaded"] is False, s'
+          "$cli" service remove --config "$config" | tee remove.json
+          python3 -c 'import json; s=json.load(open("remove.json")); assert s["service"]["installed"] is False, s'
+          test ! -e "$unit"

@@ -65,12 +65,13 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     )
     setup = commands.add_parser(
         "setup",
-        help="Set up a macOS login service and register its MCP server with an assistant",
+        help="Set up a login service (macOS LaunchAgent or systemd user unit) and register its MCP server with an assistant",
     )
     setup.add_argument(
         "--workspace",
         type=Path,
-        default=Path.home() / "Library/Application Support/Forecast Anything",
+        default=None,
+        help="Workspace folder (default: ~/Library/Application Support/Forecast Anything on macOS, ~/.local/share/forecast-anything on Linux)",
     )
     setup.add_argument("--csv-root", type=Path)
     setup.add_argument("--port", type=int)
@@ -88,7 +89,9 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
         action="store_true",
         help="Explicitly allow downloading pinned Timestral weights after reviewing the model license",
     )
-    service = commands.add_parser("service", help="Manage the macOS user LaunchAgent")
+    service = commands.add_parser(
+        "service", help="Manage the login service (LaunchAgent or systemd user unit)"
+    )
     service.add_argument(
         "action", choices=("install", "start", "status", "stop", "restart", "remove")
     )

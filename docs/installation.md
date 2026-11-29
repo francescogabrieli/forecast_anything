@@ -1,6 +1,6 @@
 # Local installation and maintenance
 
-The guided route uses a macOS user LaunchAgent, an installed wheel, a local SQLite workspace and Codex stdio MCP. It needs Python 3.12+, uv and, for `--client codex` or `--client claude-code`, that client's CLI on PATH. The tested machine is Apple Silicon. The foreground route uses POSIX process supervision. The acceptance run here used macOS. See the [model guide](implementation/timestral.md) for the separate weights license and pin.
+The guided route uses a login service (a macOS user LaunchAgent, or a systemd user unit on Linux), an installed wheel, a local SQLite workspace and a stdio MCP entry in your assistant. It needs Python 3.12+, uv and, for `--client codex` or `--client claude-code`, that client's CLI on PATH. The tested machines are Apple Silicon (LaunchAgent) and the Ubuntu GitHub runner (systemd lifecycle, without model weights). The foreground route uses POSIX process supervision. The acceptance run here used macOS. See the [model guide](implementation/timestral.md) for the separate weights license and pin.
 
 ## Install the local artifact
 
@@ -99,6 +99,18 @@ The worker holds an OS lock keyed to the canonical ledger path, including one-sh
 | `mcp_entry_conflict` | Review the existing entry in the named client or choose a different `--mcp-name`. Unrelated entries remain available. |
 
 For an upgrade, stop the previous service and worker, make a private consistent SQLite backup, install the new wheel in a new runtime directory, and replace the managed plist and Codex registration deliberately. Migration 010 adds worker diagnostics. For rollback to an artifact that predates migration 010, stop the new service and restore the pre-upgrade backup before starting the older version. Never start a second supervisor against the same workspace.
+
+### Linux
+
+On Linux, `setup` and `service` manage a systemd user unit, `~/.config/systemd/user/forecast-anything-<id>.service`, that runs `forecast-anything up --config … --verify-model`. The default workspace is `~/.local/share/forecast-anything` (or `$XDG_DATA_HOME/forecast-anything`). The same commands apply: `service status|start|stop|restart|remove --config PATH`. Setup never replaces a different existing unit with the same name.
+
+A user unit stops when your last session ends. To keep the workspace running for scheduled work after logout or a reboot, enable lingering once:
+
+```sh
+loginctl enable-linger "$USER"
+```
+
+Claude Desktop has no official Linux build; on Linux use `--client claude-code`, `--client codex`, or `--client none` and paste the printed entry into your client.
 
 ## Portable foreground mode
 

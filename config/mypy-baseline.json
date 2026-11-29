@@ -104,7 +104,7 @@
     "has-type": 2,
     "misc": 1,
     "return": 1,
-    "union-attr": 10,
+    "union-attr": 9,
     "var-annotated": 1
   },
   "src/forecast_anything/jobs.py": {
@@ -168,8 +168,8 @@
     "attr-defined": 11
   },
   "src/forecast_anything/runtime.py": {
-    "arg-type": 2,
-    "assignment": 2,
+    "arg-type": 1,
+    "assignment": 1,
     "index": 1,
     "union-attr": 6,
     "var-annotated": 1
