@@ -109,7 +109,7 @@ def test_confirmation_rejects_replaced_file_and_captures_confirmed_bytes(tmp_pat
             await call(
                 client,
                 "confirm_csv_source",
-                error="conflict",
+                error="idempotency_conflict",
                 spec=spec,
                 key="capture-sales",
                 proposal_version=fresh["proposal_version"],

@@ -77,7 +77,7 @@ def test_assistant_watch_report_permissions_and_automatic_update(tmp_path):
             await call(
                 client,
                 "submit_backtest",
-                error="validation_error",
+                error="watch_backtest_selection_mismatch",
                 **{
                     **request,
                     "key": "mismatch",

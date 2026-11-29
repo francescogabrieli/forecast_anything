@@ -356,14 +356,22 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
     missing_values = _constant(spec.mapping, "missing_values")
     observations = []
     for number, row in enumerate(rows, start=1):
+        # Name the failing role so the caller can fix the mapping; the cell value
+        # itself is never echoed.
+        field, reason = None, "invalid_value"
         try:
-            values = {
-                role: row[mapping] if isinstance(mapping, str) else mapping["constant"]
-                for role in _ROLES
-                for mapping in (spec.mapping[role],)
-            }
-            if any(value == "[redacted]" for value in values.values()):
-                raise ValueError
+            values = {}
+            for role in _ROLES:
+                field, mapping = role, spec.mapping[role]
+                if isinstance(mapping, str):
+                    reason = "missing_column"
+                    values[role] = row[mapping]
+                else:
+                    values[role] = mapping["constant"]
+                reason = "invalid_value"
+                if values[role] == "[redacted]":
+                    raise ValueError
+            field = "value"
             missing = any(
                 type(values["value"]) is type(sentinel) and values["value"] == sentinel
                 for sentinel in missing_values
@@ -373,10 +381,21 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
             elif values["value"] is None or isinstance(values["value"], bool):
                 raise ValueError
             for role in ("event_time", "available_at"):
+                field, reason = role, "invalid_timestamp"
                 values[role] = _timestamp(values[role], zone)
+            field, reason = None, "invalid_value"
             observations.append(Observation.model_validate(values))
-        except (KeyError, ValueError, TypeError, ValidationError):
-            raise DomainError("invalid_source_row", {"row": number}) from None
+        except ValidationError as error:
+            location = error.errors()[0]["loc"] if error.errors() else ()
+            details = {"row": number, "reason": "invalid_type"}
+            if location and isinstance(location[0], str):
+                details["field"] = location[0]
+            raise DomainError("invalid_source_row", details) from None
+        except (KeyError, ValueError, TypeError):
+            details = {"row": number, "reason": reason}
+            if field is not None:
+                details["field"] = field
+            raise DomainError("invalid_source_row", details) from None
     return tuple(observations)
 
 

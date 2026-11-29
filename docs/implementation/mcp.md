@@ -125,6 +125,12 @@ Suggested starting requests: “Help me forecast this CSV; ask me about anything
 
 The [initialization instructions](../../src/forecast_anything/mcp_adapter/instructions.md) cover workspace access, source confirmation and durable jobs. Tool descriptions carry their own prerequisites and follow-up steps.
 
+### Profiles
+
+Every tool definition is loaded into the assistant's context, so `forecast-anything mcp` exposes the **essential** profile by default: the tools of the core journey (connect a CSV, forecast, evaluate, backtest). The list is `ESSENTIAL` in [catalog.py](../../src/forecast_anything/mcp_adapter/catalog.py), and its agent-facing descriptions are in [agent_descriptions.py](../../src/forecast_anything/mcp_adapter/agent_descriptions.py). Start the server with `--profile full`, or set `FORECAST_ANYTHING_MCP_PROFILE=full`, to expose every tool, including questions, operations, watches, webhooks and raw evidence reads. A call to a tool outside the active profile returns `tool_not_in_profile`.
+
+Failures carry the core's specific `code` and, when available, `details` naming what failed, for example `{"code": "unresolved_source_mapping", "details": {"unresolved": ["timezone"]}}`. Only allow-listed keys with identifier-shaped values pass; messages, paths and data values never do.
+
 | Need | Preferred read |
 | --- | --- |
 | Show one forecast and its baseline | `get_forecast_presentation` |

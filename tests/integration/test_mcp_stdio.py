@@ -155,7 +155,7 @@ def test_stdio_forecast_survives_disconnect_and_evaluates_same_source(tmp_path):
             await call(
                 client,
                 "submit_evaluation",
-                error="validation_error",
+                error="source_snapshot_lineage_mismatch",
                 run_id=run["run_id"],
                 actuals_snapshot_id=other_snapshot,
                 key="wrong-source",
@@ -177,7 +177,7 @@ def test_stdio_forecast_survives_disconnect_and_evaluates_same_source(tmp_path):
             await call(
                 client,
                 "submit_evaluation",
-                error="validation_error",
+                error="assumed_evaluation_forbidden",
                 run_id=run["run_id"],
                 actuals_snapshot_id=assumed_id,
                 key="assumed-outcome",
@@ -221,7 +221,7 @@ def test_stdio_forecast_survives_disconnect_and_evaluates_same_source(tmp_path):
             await call(
                 client,
                 "submit_evaluation",
-                error="validation_error",
+                error="ambiguous_actuals_bindings",
                 run_id=multi_job["result"]["run_id"],
                 actuals_snapshot_id=actuals_id,
                 key="multi-history-evaluation",

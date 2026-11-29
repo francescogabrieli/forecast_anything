@@ -28,6 +28,9 @@ class McpConfig:
     workspace_token: str = field(default="", repr=False)
     csv_roots: tuple[Path, ...] = field(default=(), repr=False)
     source_ids: frozenset[str] = field(default_factory=frozenset, repr=False)
+    # The library default keeps every tool; the stdio entry point defaults to
+    # the essential profile (see from_env).
+    profile: str = "full"
 
     def __post_init__(self):
         try:
@@ -58,6 +61,8 @@ class McpConfig:
                 for item in self.source_ids
             ):
                 raise ValueError
+            if self.profile not in {"essential", "full"}:
+                raise ValueError
             object.__setattr__(self, "api_url", self.api_url.rstrip("/"))
             object.__setattr__(self, "csv_roots", tuple(roots))
             object.__setattr__(self, "source_ids", frozenset(self.source_ids))
@@ -84,6 +89,7 @@ class McpConfig:
                 workspace_token=os.environ.get("FORECAST_ANYTHING_WORKSPACE_TOKEN", ""),
                 csv_roots=tuple(Path(root) for root in roots),
                 source_ids=frozenset(ids),
+                profile=os.environ.get("FORECAST_ANYTHING_MCP_PROFILE", "essential"),
             )
         except (ValueError, TypeError, OSError):
             raise McpConfigError() from None
