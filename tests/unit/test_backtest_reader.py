@@ -6,6 +6,7 @@ import pytest
 
 from forecast_anything.contracts import DomainError, Observation, SourceSpec
 from forecast_anything.sources import profiling
+from forecast_anything.sources.calendar_days import CALENDAR_DAY_ASSUMPTION
 from forecast_anything.sources.catalog import source_revision
 from forecast_anything.temporal import freeze
 
@@ -40,14 +41,15 @@ def test_reader_retains_revisions_and_ingest_bytes_remain_unchanged(tmp_path):
     spec = source(tmp_path, "2026-10-23,2026-10-23,a,-0\n2026-10-23,2026-10-25,b,2\n")
     rows = profiling.read_observations(spec)
     assert tuple(row.revision for row in rows) == ("a", "b")
-    assert rows[0].event_time.isoformat() == "2026-10-23T00:00:00+02:00"
+    # Date-only values on a daily grid are calendar days at 00:00 UTC.
+    assert rows[0].event_time.isoformat() == "2026-10-23T00:00:00+00:00"
     as_of = datetime(2026, 10, 24, tzinfo=UTC)
     expected = freeze(
         (
             Observation(
                 series_id="sales",
-                event_time="2026-10-23T00:00:00+02:00",
-                available_at="2026-10-23T00:00:00+02:00",
+                event_time="2026-10-23T00:00:00+00:00",
+                available_at="2026-10-23T00:00:00+00:00",
                 revision="a",
                 value=-0.0,
                 unit="count",
@@ -57,6 +59,7 @@ def test_reader_retains_revisions_and_ingest_bytes_remain_unchanged(tmp_path):
         (
             f"source_revision={source_revision(spec)}",
             "Explicit source mapping and time semantics.",
+            CALENDAR_DAY_ASSUMPTION,
         ),
     )
     assert (

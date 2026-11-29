@@ -52,6 +52,7 @@ from ..contracts import (
     SourceSpec,
 )
 from ..temporal import freeze
+from .calendar_days import DATE_ONLY, calendar_day_assumptions, is_daily
 from .catalog import source_revision
 
 _MAX_GUIDED_CSV_BYTES = 64 * 1024 * 1024
@@ -313,9 +314,14 @@ def _csv_identity(spec: SourceSpec, content: bytes, as_of: datetime) -> tuple[st
     return digest, sha256(proposal.encode()).hexdigest()
 
 
-def _timestamp(value: Any, zone: ZoneInfo) -> datetime:
+def _timestamp(value: Any, zone: ZoneInfo, *, calendar_day: bool = False) -> datetime:
     if not isinstance(value, str):
         raise ValueError
+    if calendar_day and DATE_ONLY.fullmatch(value):
+        # A calendar day has no instant. Anchoring it to local midnight would make
+        # consecutive days 23 or 25 hours apart across DST changes, so it is kept
+        # as the same date at 00:00 UTC; the date itself never shifts.
+        return datetime.fromisoformat(value).replace(tzinfo=UTC)
     parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is not None and parsed.utcoffset() is not None:
         return parsed
@@ -337,13 +343,24 @@ def read_observations(
     max_rows: int | None = None,
 ) -> tuple[Observation, ...]:
     """Normalize supplied revisions without selecting a vintage or reordering."""
+    return _read_with_assumptions(
+        spec, secret_resolver=secret_resolver, max_rows=max_rows
+    )[0]
+
+
+def _read_with_assumptions(
+    spec: SourceSpec,
+    *,
+    secret_resolver: SecretResolver | None = None,
+    max_rows: int | None = None,
+) -> tuple[tuple[Observation, ...], tuple[str, ...]]:
     if max_rows is not None and (type(max_rows) is not int or max_rows < 1):
         raise DomainError("invalid_row_limit", {})
     limit = None if max_rows is None else max_rows + 1
     rows = _read(spec, limit, secret_resolver, read_limit=limit)
     if max_rows is not None and len(rows) > max_rows:
         raise DomainError("source_row_limit", {"max_rows": max_rows})
-    return _observations_from_rows(spec, rows)
+    return _observations_from_rows(spec, rows), calendar_day_assumptions(spec, rows)
 
 
 def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
@@ -353,6 +370,7 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
             "unresolved_source_mapping", {"unresolved": profile.unresolved}
         )
     zone = ZoneInfo(_constant(spec.mapping, "timezone"))
+    calendar_day = is_daily(spec)
     missing_values = _constant(spec.mapping, "missing_values")
     observations = []
     for number, row in enumerate(rows, start=1):
@@ -382,7 +400,7 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
                 raise ValueError
             for role in ("event_time", "available_at"):
                 field, reason = role, "invalid_timestamp"
-                values[role] = _timestamp(values[role], zone)
+                values[role] = _timestamp(values[role], zone, calendar_day=calendar_day)
             field, reason = None, "invalid_value"
             observations.append(Observation.model_validate(values))
         except ValidationError as error:
@@ -416,6 +434,7 @@ def capture_confirmed_csv(spec: SourceSpec, proposal_version: str, as_of: dateti
             f"source_revision={source_revision(spec)}",
             f"csv_content_sha256={preview.content_digest}",
             "Explicit source mapping and time semantics.",
+            *calendar_day_assumptions(spec, rows),
         ),
     )
     return preview.profile, snapshot
@@ -427,11 +446,15 @@ def ingest_source(
     """Require explicit semantics, normalize observations, then core freeze."""
     if as_of.tzinfo is None or as_of.utcoffset() is None:
         raise DomainError("naive_timestamp", {"field": "as_of"})
+    observations, assumptions = _read_with_assumptions(
+        spec, secret_resolver=secret_resolver
+    )
     return freeze(
-        read_observations(spec, secret_resolver=secret_resolver),
+        observations,
         as_of,
         (
             f"source_revision={source_revision(spec)}",
             "Explicit source mapping and time semantics.",
+            *assumptions,
         ),
     )
