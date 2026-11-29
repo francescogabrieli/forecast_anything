@@ -189,6 +189,19 @@ class Worker(
             self._schedule_requalifications(self._now(now))
         return tuple(completed)
 
+    def _run_failure(self, run) -> dict:
+        """Name the failed node and its stable code; adapter messages stay out."""
+        details: dict = {"run_id": run.run_id}
+        for event in self.runtime.ledger.run_events(run.run_id):
+            if event.kind == "run_failed":
+                error = event.payload.get("error") or {}
+                details["node_id"] = event.payload.get("node_id")
+                details["node_error"] = error.get("code")
+                series_id = (error.get("details") or {}).get("series_id")
+                if series_id is not None:
+                    details["series_id"] = series_id
+        return details
+
     def _execute(self, job: Job, now: datetime) -> dict | None:
         payload = job.payload
         context = provider_epoch_context(self.runtime)
@@ -263,7 +276,7 @@ class Worker(
                 ),
             )
             if run.state == "failed":
-                raise DomainError("run_failed", {"run_id": run.run_id})
+                raise DomainError("run_failed", self._run_failure(run))
             if watch_id is not None:
                 self._publish_watch_run(run, payload, job)
             return {"run_id": run.run_id}

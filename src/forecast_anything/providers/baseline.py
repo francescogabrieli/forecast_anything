@@ -43,12 +43,11 @@ class SeasonalNaiveProvider:
         series_ids = tuple(sorted(groups))
         point = []
         for series_id in series_ids:
-            values = [o.value for o in groups[series_id]]
-            if any(value is None for value in values):
+            # Only the last season is repeated, so only it must be observed.
+            season = [o.value for o in groups[series_id]][-period:]
+            if any(value is None for value in season):
                 raise DomainError("missing_observation", {"series_id": series_id})
-            point.append(
-                tuple(values[-period:][i % period] for i in range(request.horizon))
-            )
+            point.append(tuple(season[i % period] for i in range(request.horizon)))
         capability = self.capabilities()
         step = frequency_step(request.frequency)
         return ForecastResult(

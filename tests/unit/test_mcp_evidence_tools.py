@@ -137,6 +137,10 @@ def test_backtest_permission_precedes_every_api_call_and_configured_needs_no_sou
             assert payload(await client.call_tool("submit_backtest", BACKTEST)) == {
                 "ok": False,
                 "code": "source_forbidden",
+                "details": {
+                    "reason": "not_granted_in_this_session",
+                    "source_id": BACKTEST["source_id"],
+                },
             }
         async with connected(
             monkeypatch, lambda request: httpx.Response(202, json=JOB)

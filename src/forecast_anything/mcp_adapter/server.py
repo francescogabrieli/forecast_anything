@@ -148,7 +148,10 @@ def create_server(config: McpConfig) -> MCPServer:
                 failure["details"] = error.details
             return _result(failure)
         except McpConfigError as error:
-            return _result({"ok": False, "code": error.code})
+            failure = {"ok": False, "code": error.code}
+            if error.details:
+                failure["details"] = error.details
+            return _result(failure)
         except ValidationError:
             return _result({"ok": False, "code": "invalid_response"})
         except Exception:

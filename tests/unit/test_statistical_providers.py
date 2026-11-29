@@ -76,3 +76,13 @@ def test_autoarima_order_search_is_reproducible():
 def test_classical_providers_reject_missing_history(provider_type):
     with pytest.raises(DomainError, match="missing_observation"):
         provider_type().forecast(_request((1.0, None, 3.0)))
+
+
+def test_seasonal_naive_needs_only_the_last_season_observed():
+    from forecast_anything.providers.baseline import SeasonalNaiveProvider
+
+    provider = SeasonalNaiveProvider(2)
+    result = provider.forecast(_request((1.0, None, 3.0, 4.0, 5.0), horizon=3))
+    assert result.point == ((4.0, 5.0, 4.0),)
+    with pytest.raises(DomainError, match="missing_observation"):
+        provider.forecast(_request((1.0, 2.0, 3.0, None, 5.0)))

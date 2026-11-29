@@ -261,7 +261,14 @@ def test_create_watch_requires_source_allowlist_before_mutation(monkeypatch):
                     },
                 )
             )
-            assert result == {"ok": False, "code": "source_forbidden"}
+            assert result == {
+                "ok": False,
+                "code": "source_forbidden",
+                "details": {
+                    "reason": "not_granted_in_this_session",
+                    "source_id": "sales",
+                },
+            }
         assert len(calls) == 1
         assert calls[0].url.path == "/v1/candidates/candidate-1"
 

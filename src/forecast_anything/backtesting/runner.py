@@ -111,6 +111,21 @@ def _history(plan, origin):
         timestamp for timestamp in plan.calendar if timestamp <= origin.nominal_origin
     )
     if tuple(row.event_time for row in history.observations) != expected:
+        missing = set(expected) - {row.event_time for row in history.observations}
+        first: dict = {}
+        for row in plan.archive.observations:
+            if row.event_time in missing:
+                first[row.event_time] = min(
+                    row.available_at, first.get(row.event_time, row.available_at)
+                )
+        # Every missing value exists but was first published once the target
+        # had started, so no forecast could have been issued in time.
+        if (
+            missing
+            and missing == set(first)
+            and min(first.values()) >= (origin.target_start)
+        ):
+            return None, "history_published_after_target_start"
         return None, "missing_history"
     if any(row.value is None for row in history.observations):
         return None, "missing_history"

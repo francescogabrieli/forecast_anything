@@ -176,6 +176,13 @@ def prepare_backtest(
     if cardinality > 100000:
         raise DomainError("backtest_calendar_limit", {"max_instants": 100000})
     calendar = tuple(start + step * index for index in range(cardinality))
+    # A forecast is issued once its origin's value is first published, so a
+    # declared publication delay does not exclude every origin.
+    published: dict[datetime, datetime] = {}
+    for row in eligible:
+        first = published.get(row.event_time)
+        if first is None or row.available_at < first:
+            published[row.event_time] = row.available_at
     actuals = actuals_from_archive(archive)
     origins = []
     if len(calendar) >= 4:
@@ -191,12 +198,16 @@ def prepare_backtest(
                 )
             for nominal in members[: settings.max_origins_per_partition]:
                 index = positions[nominal]
+                issuance = max(nominal + offset, published.get(nominal, nominal))
+                if issuance >= calendar[index + 1]:
+                    # Published once the target has started: the runner reports it.
+                    issuance = nominal + offset
                 origins.append(
                     PlannedOrigin(
                         ordinal=len(origins),
                         partition=partition,
                         nominal_origin=nominal,
-                        issuance_time=nominal + offset,
+                        issuance_time=issuance,
                         target_start=calendar[index + 1],
                         target_end=calendar[index + selection.horizon],
                     )
