@@ -28,6 +28,15 @@ class FinalOriginPoint(Contract):
     reason_code: Identifier | None = None
 
 
+class UnscoredOrigins(Contract):
+    """How many origins of a partition were not scored, and why."""
+
+    partition: Literal["exploration", "selection", "final"]
+    status: Literal["excluded", "failed", "insufficient_evidence"]
+    reason_code: Identifier | None
+    count: int
+
+
 class WatchBacktestSummary(Contract):
     migration_reason: Identifier | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -68,6 +77,7 @@ class BacktestSummary(Contract):
     final_origin_points: Annotated[tuple[FinalOriginPoint, ...], Field(max_length=50)]
     assumptions: tuple[str, ...]
     watch: WatchBacktestSummary | None = None
+    unscored_origins: tuple[UnscoredOrigins, ...] = ()
 
 
 class BacktestPresentation(Contract):
@@ -168,6 +178,29 @@ def summarize_backtest_records(
         ),
         assumptions=report.assumptions,
         watch=watch_summary,
+        unscored_origins=_unscored(origins),
+    )
+
+
+_PARTITION_ORDER = {"exploration": 0, "selection": 1, "final": 2}
+
+
+def _unscored(origins) -> tuple[UnscoredOrigins, ...]:
+    counts: dict[tuple, int] = {}
+    for item in origins:
+        if item.status != "evaluated":
+            key = (item.partition, item.status, item.reason_code)
+            counts[key] = counts.get(key, 0) + 1
+    return tuple(
+        UnscoredOrigins(partition=p, status=s, reason_code=r, count=n)
+        for (p, s, r), n in sorted(
+            counts.items(),
+            key=lambda entry: (
+                _PARTITION_ORDER[entry[0][0]],
+                entry[0][1],
+                entry[0][2] or "",
+            ),
+        )
     )
 
 

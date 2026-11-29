@@ -371,6 +371,19 @@ def test_stdio_missing_targets_and_unavailable_revision_keep_planned_origins(tmp
                 ("excluded", "missing_history"),
                 ("excluded", "missing_history"),
             ]
+            unscored = legacy_summary["unscored_origins"]
+            assert sum(item["count"] for item in unscored) == 6
+            assert {
+                (item["partition"], item["status"], item["reason_code"]): item["count"]
+                for item in unscored
+            } == {
+                (o["partition"], o["status"], o["reason_code"]): sum(
+                    (x["partition"], x["status"], x["reason_code"])
+                    == (o["partition"], o["status"], o["reason_code"])
+                    for x in origins
+                )
+                for o in origins
+            }
             assert origins[1]["nominal_origin"] == "2026-01-03T00:00:00Z"
             assert origins[2]["target_start"] == "2026-01-13T00:00:00Z"
             assert origins[2]["target_end"] == "2026-01-14T00:00:00Z"

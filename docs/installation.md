@@ -30,7 +30,7 @@ forecast-anything up --config "$HOME/forecast-workspace/config.json" --verify-mo
 {"mcpServers": {"forecast-anything": {"command": "/absolute/path/to/forecast-anything", "args": ["mcp", "--config", "/absolute/path/to/forecast-workspace/config.json"]}}}
 ```
 
-Tell the assistant the full path of each CSV inside the folder you passed to `--csv-root`; it cannot list that folder itself.
+Put your CSV files in the folder you passed to `--csv-root`. The assistant sees that folder and the CSV files in it through `get_diagnostics`, shown as `~/...` so your account name is not sent to the model.
 
 ## Install the local artifact
 

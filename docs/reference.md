@@ -60,7 +60,7 @@ Tools per profile: **essential** 13, **full** 58. `forecast-anything mcp` serves
 | `submit_backtest` | essential | mutating, open world | `key`, `source_id`, `selection`, `settings`?, `watch_id`? | Measure how a model would have performed on this source's history. |
 | `get_backtest` | full | read | `backtest_id` | Read the full completed immutable backtest report. |
 | `get_backtest_presentation` | full | read | `backtest_id`, `watch_id`? | Read a bounded, chart-ready presentation of a completed backtest by backtest_id. |
-| `summarize_backtest` | essential | read | `backtest_id`, `watch_id`? | Explain a completed backtest: origins per partition, model and baseline MAE (relative_mae below 1 favours the model on these cells only), final-origin chart points and assumptions. |
+| `summarize_backtest` | essential | read | `backtest_id`, `watch_id`? | Explain a completed backtest: origins per partition, model and baseline MAE (relative_mae below 1 favours the model on these cells only), final-origin chart points, assumptions, and unscored_origins: how many origins per partition were not scored and their reason codes. |
 | `list_backtest_origins` | full | read | `backtest_id`, `offset`?, `limit`? | Read a bounded page of recorded origin outcomes for a completed backtest. |
 | `get_run` | full | read | `run_id` | Read immutable issued forecast values, provider and evidence identities. |
 | `get_forecast_presentation` | essential | read | `run_id` | Show a recorded forecast by run_id: chart-ready points, quantiles when available, the provider actually used, the seasonal-naive baseline and any model-selection evidence. |

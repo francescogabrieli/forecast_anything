@@ -388,6 +388,14 @@
             "title": "Status",
             "type": "string"
           },
+          "unscored_origins": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UnscoredOrigins"
+            },
+            "title": "Unscored Origins",
+            "type": "array"
+          },
           "watch": {
             "anyOf": [
               {
@@ -4480,6 +4488,54 @@
           "refresh_seconds"
         ],
         "title": "SourceView",
+        "type": "object"
+      },
+      "UnscoredOrigins": {
+        "additionalProperties": false,
+        "description": "How many origins of a partition were not scored, and why.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "partition": {
+            "enum": [
+              "exploration",
+              "selection",
+              "final"
+            ],
+            "title": "Partition",
+            "type": "string"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "status": {
+            "enum": [
+              "excluded",
+              "failed",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "partition",
+          "status",
+          "reason_code",
+          "count"
+        ],
+        "title": "UnscoredOrigins",
         "type": "object"
       },
       "VerificationProtocol": {

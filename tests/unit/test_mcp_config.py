@@ -178,7 +178,8 @@ def test_csv_guard_rejects_unapproved_files_and_capabilities(
         "symlink": link,
         "directory": root,
         "missing": root / "missing.csv",
-        "relative": "data.csv",
+        # A relative path resolves inside the only folder; escaping it fails.
+        "relative": "../private.csv",
         "kind": inside,
         "secret": inside,
     }

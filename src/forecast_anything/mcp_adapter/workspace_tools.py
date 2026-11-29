@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import TypeAdapter
+from pydantic import Field, TypeAdapter
 
 from ..contracts import CapabilitiesView, Contract, EventRecord
 from .arguments import EventsArguments, NoArguments
@@ -17,6 +17,12 @@ class DiagnosticPermissions(Contract):
     source_grants: int
 
 
+class CsvFolder(Contract):
+    folder: str
+    files: list[str]
+    files_truncated: bool
+
+
 class DiagnosticsView(Contract):
     api: str
     authentication: str
@@ -27,6 +33,7 @@ class DiagnosticsView(Contract):
     permissions: DiagnosticPermissions
     ready: bool
     recovery: list[str]
+    csv_folders: list[CsvFolder] = Field(default_factory=list)
 
 
 class EventPage(Contract):

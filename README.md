@@ -20,7 +20,7 @@ uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 
-The package is not on PyPI yet, so the first command installs a wheel from a reviewed build (`uv build` in this checkout makes one). Restart Claude Desktop, put a CSV in the `sources` folder of the workspace that `setup` reports, tell the assistant the file's full path, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). On macOS and Linux, `setup` runs the workspace as a login service. The [installation guide](docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](docs/reference.md) lists every tool, provider and operator.
+The package is not on PyPI yet, so the first command installs a wheel from a reviewed build (`uv build` in this checkout makes one). Restart Claude Desktop, put a CSV in the `sources` folder of the workspace that `setup` reports, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). On macOS and Linux, `setup` runs the workspace as a login service. The [installation guide](docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](docs/reference.md) lists every tool, provider and operator.
 
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question. [Real-data demo and 30-second video](docs/real-data-demo.md).
 

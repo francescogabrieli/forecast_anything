@@ -26,6 +26,7 @@ from .config import McpConfig, McpConfigError
 from .context_views import BrowserLink as BrowserLink
 from .context_views import ContextViewResult as ContextViewResult
 from .context_views import render_context_view
+from .csv_folders import folders as csv_folders
 from .dispatch import ToolContext
 from .protocol import VIEW_META, VIEW_MIME, VIEW_URI
 from .protocol import Envelope as Envelope
@@ -51,13 +52,14 @@ async def _delegate(
     if tool.name == "get_diagnostics":
         # Keep the diagnostic callable at the server boundary, including when
         # the core client cannot connect.
-        return await asyncio.to_thread(
+        report = await asyncio.to_thread(
             diagnose,
             config.api_url,
             config.workspace_token,
             config.csv_roots,
             allowed.copy(),
         )
+        return {**report, "csv_folders": csv_folders(config.csv_roots)}
     handler = DELEGATES.get(tool.name)
     if handler is None:
         raise CoreRequestError("unknown_tool")
