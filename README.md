@@ -1,16 +1,32 @@
 # Forecast Anything
 
-Connect explicit data sources, compose forecasts in a **Future Graph**, and inspect what changed, which inputs were available, and which results have evidence behind them.
+**Timestral, from your assistant.** Connect a CSV, ask Claude (or another MCP client) for a forecast, and check later whether it was right.
 
-Forecast Anything is a local predictive observatory. The **assistant connected over MCP is the main interface**: ask a question, keep its forecast and evidence, and return after new data arrives. The public site explains setup and shows a [reproducible synthetic journey](docs/release-demo.md); contextual views expose exact results and their evidence. [The advanced console](apps/console/) is optional. The local stdio adapter is tested with the official Python SDK; host-specific acceptance is tracked separately in the [MCP compatibility matrix](docs/capabilities.md).
+Forecast Anything runs Mistral's [Timestral](docs/implementation/timestral.md) forecasting model locally and exposes it to your assistant over MCP. You talk in plain language; the assistant previews your file, asks what it cannot infer (when each value becomes known, its unit and cadence), and returns a forecast with its uncertainty band and a comparison against a simple baseline. Your data stays on your machine.
 
-The current implementation is a local forecasting observatory. The Python runtime validates typed graphs, freezes point-in-time inputs, records immutable forecasts in SQLite, and evaluates them against later observations. A React console uses the same authenticated API. Forecasting runs in your local workspace.
+### Why not just call Timestral from a script?
+
+A script gives you numbers. This gives you numbers you can check:
+
+- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff.
+- **A record you can revisit.** Every forecast is stored immutably with its inputs, model revision and assumptions, so you can score it later against what actually happened.
+- **An honest comparison.** Backtests replay past cutoffs and compare Timestral with a seasonal-naive baseline on the same cells, and the report says when there is not enough evidence.
+- **No code.** The assistant assembles the requests; the core validates them and computes every number. Model prose is never used as evidence.
+
+### Quick start
+
+```sh
+uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"
+forecast-anything setup --client claude-desktop --prepare-model
+```
+
+The package is not on PyPI yet, so the first command installs a wheel from a reviewed build (`uv build` in this checkout makes one). Restart Claude Desktop, put a CSV in the `sources` folder of the workspace that `setup` reports, tell the assistant the file's full path, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). On macOS and Linux, `setup` runs the workspace as a login service. The [installation guide](docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](docs/reference.md) lists every tool, provider and operator.
 
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question. [Real-data demo and 30-second video](docs/real-data-demo.md).
 
 ## Connect your assistant
 
-Install the local wheel and its locked MCP dependencies, prepare the pinned local Timestral model, and connect the stdio server to your assistant. On macOS and Linux, `forecast-anything setup --client claude-code --prepare-model` starts the workspace as a login service and registers the MCP server; `--client` also accepts `claude-desktop` and `codex`. For another MCP client, use `--client none` to print a config snippet, or follow the [MCP connection guide](docs/implementation/mcp.md). The [generated reference](docs/reference.md) lists every tool, provider and operator. Then ask for a CSV preview, confirm its explicit time and unit assumptions, and submit the first forecast. The [quickstart](docs/quickstart.md) and [installation guide](docs/installation.md) walk through the same path.
+The [quickstart](docs/quickstart.md) walks through the guided journey: preview a CSV, confirm when each value becomes known and its unit, forecast, then compare with history. The [MCP guide](docs/implementation/mcp.md) covers other clients and the two tool profiles: the default **essential** profile covers that journey; saved questions, recurring watches and raw evidence reads need `--profile full`.
 
 The [release demo](docs/release-demo.md) reproduces a synthetic CSV, historical Timestral-versus-baseline comparison, saved question, disconnected worker update and change explanation. Its scores do not establish predictive accuracy.
 
@@ -41,10 +57,10 @@ For the assistant/MCP path, see the [MCP guide](docs/implementation/mcp.md). For
 | Path | Implemented behavior | Evidence and limits |
 | --- | --- | --- |
 | Local model demo | Real pinned Timestral computation, deterministic discovery templates and immutable ledger | Prepared weights required; no remote inference key. Seasonal-naive is the comparison baseline, never a silent substitute. |
-| MCP stdio | Typed tools for CSV registration/refresh, candidate and configured forecasts, frozen multi-origin CSV backtests, recurring-question watches, report/change summaries, immutable evidence reads and single-run evaluation | The official Python SDK exercised real Timestral forecasts, backtests, reconnect and replay through the product API and worker. Earlier Desktop acceptance covered source correction, qualification, automatic refresh and textual reports using the historical baseline runtime. The connected Desktop MCP tools have also read the current Timestral capabilities and a stored real Timestral run. |
+| MCP stdio | Typed tools for CSV registration/refresh, candidate and configured forecasts, frozen multi-origin CSV backtests, report/change summaries and single-run evaluation; with `--profile full`, also recurring-question watches and immutable evidence reads | The official Python SDK exercised real Timestral forecasts, backtests, reconnect and replay through the product API and worker. Earlier Desktop acceptance covered source correction, qualification, automatic refresh and textual reports using the historical baseline runtime. The connected Desktop MCP tools have also read the current Timestral capabilities and a stored real Timestral run. |
 | Console and API | Source inspection, explicit first forecast and refresh, discoveries, graph/run details, durable events and isolated scenario comparison | Component/API tests and two Playwright journeys against a real local API/worker: first forecast and two-source evaluation/update/scenario. |
 | Composition | Aligned sum, cumulative balance and empirical window events | Representation, unit and sample-identity checks; marginal quantiles cannot be converted into joint paths. |
-| Timestral | Required pinned local forecasting adapter for point forecasts and marginal quantiles | CPU fp32 parity against the pinned official API passed. Weight terms apply separately to each user/deployment. |
+| Timestral | Required pinned local forecasting adapter for point forecasts and marginal quantiles | CPU fp32 parity against the pinned official API passed. Backtests score point MAE only; quantile coverage and calibration are not yet measured. Weight terms apply separately to each user/deployment. |
 | Joint residual trajectories | Experimental shared-origin residual-panel sampling with temporal and cross-series sample identity | Experimental and available for research; calibrated joint forecast probabilities are not yet part of the product. |
 | Joint paths from quantiles (experimental) | An optional `joint_paths` option on a forecast node samples joint paths from Timestral's marginal quantiles, with seasonal-naive dependence estimated from the request history | Experimental and not calibrated. Sums across separately sampled nodes are refused. See the [capability matrix](docs/capabilities.md). |
 

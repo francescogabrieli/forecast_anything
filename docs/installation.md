@@ -2,6 +2,36 @@
 
 The guided route uses a login service (a macOS user LaunchAgent, or a systemd user unit on Linux), an installed wheel, a local SQLite workspace and a stdio MCP entry in your assistant. It needs Python 3.12+, uv and, for `--client codex` or `--client claude-code`, that client's CLI on PATH. The tested machines are Apple Silicon (LaunchAgent) and the Ubuntu GitHub runner (systemd lifecycle, without model weights). The foreground route uses POSIX process supervision. The acceptance run here used macOS. See the [model guide](implementation/timestral.md) for the separate weights license and pin.
 
+## Quick install
+
+With [uv](https://docs.astral.sh/uv/) installed, from the folder that holds the wheel:
+
+```sh
+uv tool install "forecast_anything-0.1.1-py3-none-any.whl[mcp]"
+forecast-anything setup --client claude-desktop --prepare-model
+```
+
+`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. Once the package is on PyPI, use `"forecast-anything[mcp]"` instead of the wheel name. The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
+
+### Run without a login service
+
+To try it without installing a service, create a workspace and run it in the foreground. The CSV folder must exist first:
+
+```sh
+mkdir -p "$HOME/forecast-data"
+forecast-anything init --workspace "$HOME/forecast-workspace" --csv-root "$HOME/forecast-data" --port 8000
+forecast-anything model prepare
+forecast-anything up --config "$HOME/forecast-workspace/config.json" --verify-model
+```
+
+`up` keeps the API and worker running until you stop it. Register the stdio server with your assistant yourself, for example in Claude Desktop's `claude_desktop_config.json` (use absolute paths; `which forecast-anything` gives the command):
+
+```json
+{"mcpServers": {"forecast-anything": {"command": "/absolute/path/to/forecast-anything", "args": ["mcp", "--config", "/absolute/path/to/forecast-workspace/config.json"]}}}
+```
+
+Tell the assistant the full path of each CSV inside the folder you passed to `--csv-root`; it cannot list that folder itself.
+
 ## Install the local artifact
 
 Obtain the wheel, source archive, `uv.lock`, `requirements-mcp.txt` and `SHA256SUMS` from the same reviewed build. Run the following from a directory holding those files. Use a new, stable environment path for each version and keep it available to launchd and Codex.
