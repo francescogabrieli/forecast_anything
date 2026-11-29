@@ -227,6 +227,8 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 2
+        if args.profile:
+            os.environ["FORECAST_ANYTHING_MCP_PROFILE"] = args.profile
         return run_stdio()
     try:
         if args.command == "model":

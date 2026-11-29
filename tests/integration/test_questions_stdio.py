@@ -110,7 +110,7 @@ def test_question_revisions_and_references_survive_mcp_reconnect(tmp_path):
             await call(
                 client,
                 "create_operation",
-                error="conflict",
+                error="idempotency_conflict",
                 **{**operation_args, "phase": "collecting"},
             )
             submit_args = {

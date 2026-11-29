@@ -95,6 +95,11 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     status.add_argument("--config", type=Path, required=True)
     mcp = commands.add_parser("mcp", help="Serve optional MCP tools over stdio")
     mcp.add_argument("--config", type=Path)
+    mcp.add_argument(
+        "--profile",
+        choices=("essential", "full"),
+        help="Tools to expose: essential (default, the core journey) or full",
+    )
     permissions = commands.add_parser(
         "permissions", help="Manage persistent MCP source permissions"
     )

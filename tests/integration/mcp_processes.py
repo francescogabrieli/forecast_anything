@@ -219,7 +219,13 @@ class LocalWorkspace:
 
     @asynccontextmanager
     async def client(
-        self, *, source_ids=(), token=None, extensions=None, mode="legacy"
+        self,
+        *,
+        source_ids=(),
+        token=None,
+        extensions=None,
+        mode="legacy",
+        profile="full",
     ):
         from mcp import Client
         from mcp.client.stdio import StdioServerParameters, stdio_client
@@ -245,6 +251,7 @@ class LocalWorkspace:
                 "FORECAST_ANYTHING_MCP_API_URL": self.url,
                 "FORECAST_ANYTHING_MCP_CSV_ROOTS": json.dumps([str(self.root)]),
                 "FORECAST_ANYTHING_MCP_SOURCE_IDS": json.dumps(list(source_ids)),
+                "FORECAST_ANYTHING_MCP_PROFILE": profile,
             },
         )
         with (self.root / f"mcp-{len(self.stderr)}.log").open("w+") as log:

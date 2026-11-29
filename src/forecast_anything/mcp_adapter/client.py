@@ -47,11 +47,77 @@ _STATUS_CODES = {
 
 
 class CoreRequestError(Exception):
-    """Stable public failure code; upstream content is never retained."""
+    """Stable public failure code plus allow-listed, identifier-shaped details.
 
-    def __init__(self, code: str):
+    Upstream messages, paths and data values are never retained: only the keys
+    in _DETAIL_KEYS survive, and only values shaped like short identifiers.
+    """
+
+    def __init__(self, code: str, details: dict | None = None):
         self.code = code
+        self.details = details or {}
         super().__init__(code)
+
+
+_CODE = re.compile(r"[a-z][a-z0-9_]{0,63}")
+_IDENTIFIER = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
+# Keys that name what failed (fields, roles, nodes, series) so an assistant can
+# correct its request. Values are kept only when they look like identifiers.
+_DETAIL_KEYS = frozenset(
+    {
+        "unresolved",
+        "field",
+        "fields",
+        "role",
+        "required",
+        "series_id",
+        "node_id",
+        "frequency",
+        "provider",
+        "row",
+        "column",
+        "minimum",
+        "maximum",
+        "reason",
+    }
+)
+
+
+def _safe_value(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and abs(value) < 10**12:
+        return value
+    if isinstance(value, str) and _IDENTIFIER.fullmatch(value):
+        return value
+    if isinstance(value, list) and len(value) <= 32:
+        if any(isinstance(item, (list, dict)) for item in value):
+            return None
+        items = [_safe_value(item) for item in value]
+        if all(item is not None for item in items):
+            return items
+    return None
+
+
+def public_error(body: bytes, fallback: str) -> CoreRequestError:
+    """Turn a bounded core DomainError body into a sanitized public error."""
+    try:
+        parsed = json.loads(body)
+        code = parsed.get("code")
+        details = parsed.get("details") or {}
+        if not isinstance(code, str) or not _CODE.fullmatch(code):
+            raise ValueError
+        if not isinstance(details, dict):
+            details = {}
+    except (ValueError, AttributeError, RecursionError):
+        return CoreRequestError(fallback)
+    safe = {}
+    for key, value in details.items():
+        if key in _DETAIL_KEYS:
+            cleaned = _safe_value(value)
+            if cleaned is not None:
+                safe[key] = cleaned
+    return CoreRequestError(code, safe)
 
 
 def encode_identifier(value: str) -> str:
@@ -151,32 +217,15 @@ class CoreClient:
                     params=params,
                 ) as response:
                     if not 200 <= response.status_code < 300:
-                        if path in {
-                            "/v1/sources/csv-confirm",
-                            "/v1/sources/csv-preview",
-                        } and response.status_code in {409, 422}:
-                            error_body = bytearray()
-                            async for chunk in response.aiter_bytes(chunk_size=4096):
-                                error_body.extend(chunk)
-                                if len(error_body) > 4096:
-                                    raise CoreRequestError("invalid_response")
-                            try:
-                                code = json.loads(error_body).get("code")
-                            except (ValueError, AttributeError):
-                                code = None
-                            if code in {
-                                "source_content_changed",
-                                "source_unavailable",
-                                "source_too_large",
-                                "source_row_limit",
-                                "unresolved_source_mapping",
-                                "invalid_source_row",
-                                "invalid_source_data",
-                            }:
-                                raise CoreRequestError(code)
-                        raise CoreRequestError(
-                            _STATUS_CODES.get(response.status_code, "upstream_error")
+                        fallback = _STATUS_CODES.get(
+                            response.status_code, "upstream_error"
                         )
+                        error_body = bytearray()
+                        async for chunk in response.aiter_bytes(chunk_size=4096):
+                            error_body.extend(chunk)
+                            if len(error_body) > 4096:
+                                raise CoreRequestError(fallback)
+                        raise public_error(bytes(error_body), fallback)
                     # Refuse compression rather than allocate an unbounded decoded
                     # chunk before counting it. The local API serves identity JSON.
                     if (

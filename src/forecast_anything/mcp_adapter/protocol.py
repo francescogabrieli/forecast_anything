@@ -33,7 +33,11 @@ class Envelope[T](Contract):
                     },
                     "required": ["data"],
                     "not": {
-                        "anyOf": [{"required": ["code"]}, {"required": ["errors"]}]
+                        "anyOf": [
+                            {"required": ["code"]},
+                            {"required": ["errors"]},
+                            {"required": ["details"]},
+                        ]
                     },
                 },
                 {
@@ -51,6 +55,8 @@ class Envelope[T](Contract):
     data: T | None = None
     code: str | None = None
     errors: list[InputErrors] | None = None
+    # Allow-listed, identifier-shaped hints about what failed (see client.py).
+    details: dict[str, bool | int | str | list[bool | int | str]] | None = None
 
 
 VIEW_URI = "ui://forecast-anything/context.html"
@@ -75,7 +81,8 @@ class Tool:
             output_schema=Envelope[self.result].model_json_schema(mode="serialization"),
             annotations=types.ToolAnnotations(
                 read_only_hint=not self.mutating,
-                destructive_hint=self.mutating,
+                # Writes append records; none deletes or rewrites stored data.
+                destructive_hint=False,
                 # Only caller-keyed mutations have a replay guarantee; source
                 # registration and profiling can advance discovery state.
                 idempotent_hint=self.name

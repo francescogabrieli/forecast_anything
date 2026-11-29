@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import (
+    agent_descriptions,
     context_views,
     forecast_tools,
     operation_tools,
@@ -21,7 +24,14 @@ _GROUPS = (
     watch_tools,
     forecast_tools,
 )
-_DEFINITIONS = {tool.name: tool for group in _GROUPS for tool in group.TOOLS}
+_DEFINITIONS = {
+    tool.name: replace(
+        tool,
+        description=agent_descriptions.DESCRIPTIONS.get(tool.name, tool.description),
+    )
+    for group in _GROUPS
+    for tool in group.TOOLS
+}
 DELEGATES = {tool.name: group.delegate for group in _GROUPS for tool in group.TOOLS}
 
 # Discovery preserves the server's existing presentation order.
@@ -89,3 +99,26 @@ TOOLS = tuple(
     )
 )
 CATALOG = {tool.name: tool for tool in TOOLS}
+
+# The default profile covers the core journey: connect a CSV, forecast it,
+# check the result later and compare against a baseline. Every definition is
+# loaded into the assistant's context, so the full catalog is opt-in.
+ESSENTIAL = (
+    "get_diagnostics",
+    "list_sources",
+    "preview_csv_source",
+    "confirm_csv_source",
+    "refresh_source",
+    "get_job",
+    "submit_configured_forecast",
+    "get_forecast_presentation",
+    "submit_evaluation",
+    "list_run_evaluations",
+    "submit_backtest",
+    "summarize_backtest",
+    "get_browser_link",
+)
+PROFILES = {
+    "essential": tuple(tool for tool in TOOLS if tool.name in ESSENTIAL),
+    "full": TOOLS,
+}

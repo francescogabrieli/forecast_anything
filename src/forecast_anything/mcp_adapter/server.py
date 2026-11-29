@@ -20,8 +20,7 @@ from ..diagnostics import diagnose, runtime_version
 from .arguments import NonNegative as NonNegative
 from .arguments import ToolIdentifier as ToolIdentifier
 from .catalog import CATALOG as _CATALOG
-from .catalog import DELEGATES
-from .catalog import TOOLS as _TOOLS
+from .catalog import DELEGATES, PROFILES
 from .client import CoreClient, CoreRequestError
 from .config import McpConfig, McpConfigError
 from .context_views import BrowserLink as BrowserLink
@@ -71,6 +70,8 @@ def create_server(config: McpConfig) -> MCPServer:
     """Create an official SDK v2 server; one async HTTP client per connection."""
     allowed = set(config.source_ids)
     adapter_session = uuid4().hex
+    exposed = PROFILES[config.profile]
+    exposed_names = {tool.name for tool in exposed}
 
     @asynccontextmanager
     async def lifespan(server):
@@ -78,7 +79,7 @@ def create_server(config: McpConfig) -> MCPServer:
             yield client
 
     async def list_tools(context, params):
-        return types.ListToolsResult(tools=[tool.schema() for tool in _TOOLS])
+        return types.ListToolsResult(tools=[tool.schema() for tool in exposed])
 
     async def list_resources(context, params):
         return types.ListResourcesResult(
@@ -109,6 +110,8 @@ def create_server(config: McpConfig) -> MCPServer:
     async def call_tool(context, params):
         if not isinstance(params.name, str) or params.name not in _CATALOG:
             return _result({"ok": False, "code": "unknown_tool"})
+        if params.name not in exposed_names:
+            return _result({"ok": False, "code": "tool_not_in_profile"})
         tool = _CATALOG[params.name]
         try:
             arguments = tool.arguments.model_validate(
@@ -139,7 +142,12 @@ def create_server(config: McpConfig) -> MCPServer:
             if tool.name == "open_context_view":
                 return render_context_view(data, result)
             return _result(result)
-        except (CoreRequestError, McpConfigError) as error:
+        except CoreRequestError as error:
+            failure = {"ok": False, "code": error.code}
+            if error.details:
+                failure["details"] = error.details
+            return _result(failure)
+        except McpConfigError as error:
             return _result({"ok": False, "code": error.code})
         except ValidationError:
             return _result({"ok": False, "code": "invalid_response"})
