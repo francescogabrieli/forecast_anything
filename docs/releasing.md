@@ -1,6 +1,6 @@
 # Releasing to PyPI
 
-`.github/workflows/publish.yml` publishes `forecast-anything` when a tag `vX.Y.Z` that matches `version` in `pyproject.toml` is pushed. It builds the wheel and source distribution, runs `scripts/check_release.py --artifact-only`, then uploads with PyPI trusted publishing. No PyPI token is stored in the repository.
+`.github/workflows/publish.yml` publishes `forecast-anything` when a tag `vX.Y.Z` that matches `version` in `pyproject.toml` is pushed. It builds the wheel and source distribution, runs `scripts/check_release.py --artifact-only`, then uploads with PyPI trusted publishing. After PyPI succeeds, it creates a GitHub Release for the same tag, attaches the wheel and source distribution, and generates release notes. No PyPI token is stored in the repository.
 
 ## One-time setup (owner)
 
@@ -22,7 +22,8 @@
    git push origin v0.2.0
    ```
 
-3. Approve the `pypi` environment deployment if reviewers are required, then check the project page on PyPI.
+3. Approve the `pypi` environment deployment if reviewers are required.
+4. Check the PyPI project page and the automatically created GitHub Release. The release job runs only after the PyPI upload succeeds.
 
 A tag that does not match `pyproject.toml` stops the workflow before anything is built or uploaded.
 
