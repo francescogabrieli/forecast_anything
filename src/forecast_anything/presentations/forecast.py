@@ -13,6 +13,7 @@ from ..contracts import (
     RunRecord,
 )
 from ..evaluation.selection_stability import reliability_from_assumptions
+from ..uncertainty.joint_provider import joint_summary_from_assumptions
 
 
 class ForecastProviderUse(Contract):
@@ -41,6 +42,12 @@ class ForecastPresentation(Contract):
         default=None, exclude_if=lambda value: value is None
     )
     selection_reliability: Literal["high", "medium", "low"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    joint_method: Identifier | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    joint_sample_count: Annotated[int, Field(ge=1, strict=True)] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     primary_node_id: Identifier | None = None
@@ -163,10 +170,21 @@ def present_run(run: RunRecord) -> ForecastPresentation:
         if primary is not None
         else None
     )
+    joint = (
+        joint_summary_from_assumptions(primary.assumptions)
+        if primary is not None and primary.paths is not None
+        else None
+    )
     return ForecastPresentation(
         run_id=run.run_id,
         model_selection=run.model_selection,
         selection_reliability=selection_reliability,
+        joint_method=joint[0] if joint else None,
+        joint_sample_count=(
+            len(primary.paths)
+            if joint and primary and primary.paths is not None
+            else None
+        ),
         primary_node_id=primary_id,
         baseline_node_id=baseline_id,
         graph_id=run.graph_id,

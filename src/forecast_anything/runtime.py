@@ -30,6 +30,7 @@ from .operators.base import Operator
 from .providers.base import ForecastProvider, frequency_step, observation_grid
 from .runtime_results import _require_representations, _result, apply_operator
 from .store import Ledger
+from .uncertainty.joint_provider import JOINT_OPTION, apply_joint_paths
 
 if TYPE_CHECKING:
     from .jobs import LeaseGuard
@@ -38,6 +39,13 @@ if TYPE_CHECKING:
 def _digest(value: dict) -> str:
     wire = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return sha256(wire.encode()).hexdigest()
+
+
+def node_representations(capability, request) -> tuple[str, ...]:
+    """Representations a forecast node exposes: joint paths only when requested."""
+    if JOINT_OPTION in request.options:
+        return ("point", "joint_paths")
+    return tuple(capability.representations)
 
 
 class Runtime:
@@ -57,6 +65,18 @@ class Runtime:
             operators,
             clock,
         )
+
+    def _forecast(self, provider_id: str, request):
+        """Call the provider; a node that asks for joint paths gets them from its quantiles."""
+        if JOINT_OPTION not in request.options:
+            return self.providers[provider_id].forecast(request.model_copy(deep=True))
+        base_options = {
+            key: value for key, value in request.options.items() if key != JOINT_OPTION
+        }
+        base = self.providers[provider_id].forecast(
+            request.model_copy(update={"options": base_options}, deep=True)
+        )
+        return apply_joint_paths(base, request, request.options[JOINT_OPTION])
 
     def run(
         self,
@@ -298,9 +318,7 @@ class Runtime:
                     result = _result(
                         reusable[node_id]
                         if node_id in reusable
-                        else self.providers[config.provider].forecast(
-                            requests[node_id].model_copy(deep=True)
-                        )
+                        else self._forecast(config.provider, requests[node_id])
                     )
                     source = configs[config.history]
                     expected_units = dict(
@@ -321,8 +339,12 @@ class Runtime:
                         raise DomainError(
                             "invalid_provider_output", {"node_id": node_id}
                         )
-                    _require_representations(result, capability.representations)
-                    guaranteed[node_id] = set(capability.representations)
+                    _require_representations(
+                        result, node_representations(capability, requests[node_id])
+                    )
+                    guaranteed[node_id] = set(
+                        node_representations(capability, requests[node_id])
+                    )
                     bindings = {"history": config.history}
                     if config.known_future:
                         bindings["known_future"] = config.known_future
