@@ -13,6 +13,10 @@ A script gives you numbers. This gives you numbers you can check:
 - **An honest comparison.** Backtests replay past cutoffs and compare Timestral with a seasonal-naive baseline on the same cells, and the report says when there is not enough evidence.
 - **No code.** The assistant assembles the requests; the core validates them and computes every number. Model prose is never used as evidence.
 
+### Measured once, on data no decision had seen
+
+On a [pre-registered, single-use holdout](benchmarks/v1-holdout-protocol.md) of four public domains (M5 retail, household electricity, M4 daily macro series and Wikipedia traffic), the automatic model choice was as accurate as the best single Timestral checkpoint: MASE within 0.1% and CRPS within 0.1% in every domain. On the same origins, Timestral 123M had a lower MASE than the seasonal-naive baseline in all four domains (relative MASE 0.57 to 0.81), and its 80% intervals covered 79–84% of outcomes. These numbers describe those frozen origins only. The full results, including where the classical models came close, are in [the results page](benchmarks/v1-holdout-results.md).
+
 ### Quick start
 
 ```sh
@@ -60,7 +64,7 @@ For the assistant/MCP path, see the [MCP guide](docs/implementation/mcp.md). For
 | MCP stdio | Typed tools for CSV registration/refresh, candidate and configured forecasts, frozen multi-origin CSV backtests, report/change summaries and single-run evaluation; with `--profile full`, also recurring-question watches and immutable evidence reads | The official Python SDK exercised real Timestral forecasts, backtests, reconnect and replay through the product API and worker. Earlier Desktop acceptance covered source correction, qualification, automatic refresh and textual reports using the historical baseline runtime. The connected Desktop MCP tools have also read the current Timestral capabilities and a stored real Timestral run. |
 | Console and API | Source inspection, explicit first forecast and refresh, discoveries, graph/run details, durable events and isolated scenario comparison | Component/API tests and two Playwright journeys against a real local API/worker: first forecast and two-source evaluation/update/scenario. |
 | Composition | Aligned sum, cumulative balance and empirical window events | Representation, unit and sample-identity checks; marginal quantiles cannot be converted into joint paths. |
-| Timestral | Required pinned local forecasting adapter for point forecasts and marginal quantiles | CPU fp32 parity against the pinned official API passed. Backtests score point MAE only; quantile coverage and calibration are not yet measured. Weight terms apply separately to each user/deployment. |
+| Timestral | Required pinned local forecasting adapter for point forecasts and marginal quantiles | CPU fp32 parity against the pinned official API passed. Product backtests score point MAE only; the single V1 holdout also measured interval coverage (see above). Weight terms apply separately to each user/deployment. |
 | Joint residual trajectories | Experimental shared-origin residual-panel sampling with temporal and cross-series sample identity | Experimental and available for research; calibrated joint forecast probabilities are not yet part of the product. |
 | Joint paths from quantiles (experimental) | An optional `joint_paths` option on a forecast node samples joint paths from Timestral's marginal quantiles, with seasonal-naive dependence estimated from the request history | Experimental and not calibrated. Sums across separately sampled nodes are refused. See the [capability matrix](docs/capabilities.md). |
 

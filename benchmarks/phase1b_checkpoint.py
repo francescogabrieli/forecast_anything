@@ -10,7 +10,16 @@ from pathlib import Path
 class ForecastCheckpoint:
     """Append completed forecast jobs and resume only matching frozen runs."""
 
-    def __init__(self, directory: Path, identity: dict, expected_keys: set[str]):
+    def __init__(
+        self,
+        directory: Path,
+        identity: dict,
+        expected_keys: set[str],
+        *,
+        splits: tuple[str, ...] = ("exploration", "selection"),
+    ):
+        """Only the guarded V1 holdout runner passes splits=("final",)."""
+        self.splits = frozenset(splits)
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.data_path = self.directory / "forecast_checkpoint.jsonl"
@@ -49,7 +58,7 @@ class ForecastCheckpoint:
                 artifact = record.get("artifact", {})
                 if key not in self.expected_keys or key in self.records:
                     raise ValueError("forecast checkpoint has an unexpected job key")
-                if artifact.get("split") not in {"exploration", "selection"}:
+                if artifact.get("split") not in self.splits:
                     raise ValueError(
                         "forecast checkpoint contains a reserved holdout row"
                     )
@@ -59,10 +68,7 @@ class ForecastCheckpoint:
         key = record.get("job_key")
         if key not in self.expected_keys or key in self.records:
             raise ValueError("forecast checkpoint job key is invalid or duplicated")
-        if record.get("artifact", {}).get("split") not in {
-            "exploration",
-            "selection",
-        }:
+        if record.get("artifact", {}).get("split") not in self.splits:
             raise ValueError("forecast checkpoint cannot store a reserved holdout row")
         encoded = json.dumps(record, sort_keys=True, allow_nan=False) + "\n"
         with self.data_path.open("a") as stream:

@@ -263,13 +263,13 @@ def _prepare_existing(
     return rows, {"series_ids": [config["series_id"]], "series_count": 1}
 
 
-def _cutoff(split, dataset, series_id, config):
+def _cutoff(split, dataset, series_id, config, partitions=("exploration", "selection")):
     if split is None:
         return None
     series = split["datasets"][dataset]["series"][series_id]
     origins = [
         timestamp(value)
-        for partition in ("exploration", "selection")
+        for partition in partitions
         for value in series["origins"][partition]
     ]
     if not origins:
@@ -278,11 +278,11 @@ def _cutoff(split, dataset, series_id, config):
     return latest + frequency_step(config["frequency"]) * config["horizon"]
 
 
-def _cutoffs(split, dataset, config):
+def _cutoffs(split, dataset, config, partitions=("exploration", "selection")):
     if split is None or dataset not in split["datasets"]:
         return {}
     return {
-        series_id: _cutoff(split, dataset, series_id, config)
+        series_id: _cutoff(split, dataset, series_id, config, partitions)
         for series_id in split["datasets"][dataset]["series"]
     }
 
@@ -299,8 +299,13 @@ def prepare_phase1b(
     *,
     split_file: Path | None = None,
     calendar_only: bool = False,
+    final_datasets: frozenset[str] = frozenset(),
 ) -> dict:
-    """Freeze calendars first, then materialize scorable values through selection."""
+    """Freeze calendars first, then materialize scorable values through selection.
+
+    Only the guarded V1 holdout runner passes final_datasets, to materialize
+    those datasets' values through their final targets in its own directory.
+    """
     manifest = Path(manifest)
     source_directory, destination = Path(source_directory), Path(destination)
     specification = load_manifest(manifest)
@@ -319,7 +324,12 @@ def prepare_phase1b(
         "unavailable_optional": [],
     }
     for name, config in specification["datasets"].items():
-        dataset_cutoffs = _cutoffs(split, name, config) if split is not None else {}
+        partitions = ("exploration", "selection") + (
+            ("final",) if name in final_datasets else ()
+        )
+        dataset_cutoffs = (
+            _cutoffs(split, name, config, partitions) if split is not None else {}
+        )
         if config["recipe"] == "gift_development":
             path = _gift_path(source_directory, config["source_file"])
             if not path.is_file():

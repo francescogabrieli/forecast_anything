@@ -38,3 +38,13 @@ def test_checkpoint_rejects_different_frozen_identity_and_holdout_rows(tmp_path)
 
     with pytest.raises(ValueError, match="reserved holdout"):
         checkpoint.append(_record(key, split="final"))
+
+
+def test_only_the_v1_holdout_checkpoint_stores_and_resumes_final_rows(tmp_path):
+    key = forecast_job_key("tiny", "final", "origin", ("a",))
+    checkpoint = ForecastCheckpoint(tmp_path, {"v": 1}, {key}, splits=("final",))
+    checkpoint.append(_record(key, split="final"))
+    resumed = ForecastCheckpoint(tmp_path, {"v": 1}, {key}, splits=("final",))
+    assert key in resumed.records
+    with pytest.raises(ValueError, match="reserved holdout"):
+        ForecastCheckpoint(tmp_path, {"v": 1}, {key})
