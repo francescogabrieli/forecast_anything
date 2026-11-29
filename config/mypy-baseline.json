@@ -181,7 +181,6 @@
   "src/forecast_anything/sources/profiling.py": {
     "arg-type": 2,
     "assignment": 1,
-    "call-overload": 1,
     "index": 1
   },
   "src/forecast_anything/watch_updates.py": {

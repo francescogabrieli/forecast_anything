@@ -27,8 +27,13 @@ DESCRIPTIONS = {
         "spec.mapping needs all ten roles. series_id, event_time, available_at, "
         "revision, value and unit take a column name or "
         '{"constant": "<string>"}; frequency, timezone, calendar and '
-        'missing_values always take {"constant": ...}. Example: {"series_id": '
-        '{"constant": "shop"}, "event_time": "date", "available_at": "date", '
+        'missing_values always take {"constant": ...}. available_at also accepts '
+        '{"column": "<name>", "delay": "<n>h|<n>d"} for values known only after '
+        'their time: a daily total known at the end of its day is "delay": "1d"; '
+        "ask the user when values become known, because mapping available_at to "
+        "the event column claims they were known at the start of the period. "
+        'Example: {"series_id": {"constant": "shop"}, "event_time": "date", '
+        '"available_at": {"column": "date", "delay": "1d"}, '
         '"revision": {"constant": "1"}, "value": "sales", "unit": {"constant": '
         '"units"}, "frequency": {"constant": "1d"}, "timezone": {"constant": '
         '"UTC"}, "calendar": {"constant": "gregorian"}, "missing_values": '
