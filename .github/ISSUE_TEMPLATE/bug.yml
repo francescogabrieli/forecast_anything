@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please check the capability matrix first. For suspected vulnerabilities, follow SECURITY.md and avoid public exploit details. Never include tokens, private source URLs, credentials or private observations.
+        Please check the [capability matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md) first. For suspected vulnerabilities, follow SECURITY.md and avoid public exploit details. Never include tokens, private source URLs, credentials or private observations.
   - type: input
     id: revision
     attributes:
       label: Revision and environment
-      description: Commit or installed version, OS, Python/Node versions and installation path.
+      description: Commit or installed version, OS, Python/Node versions, installation path and, for MCP, the assistant client and its version.
     validations:
       required: true
   - type: dropdown
@@ -18,6 +18,8 @@ body:
     attributes:
       label: Execution path
       options:
+        - Assistant over MCP (Claude, Codex or another client)
+        - Setup or login service (forecast-anything setup / service)
         - Local CLI or example
         - Local API or worker
         - Console or deterministic browser E2E

@@ -10,7 +10,7 @@ The current implementation is a local forecasting observatory. The Python runtim
 
 ## Connect your assistant
 
-Install the local wheel and its locked MCP dependencies, prepare the pinned local Timestral model, and connect the stdio server to your assistant. On macOS, `forecast-anything setup --prepare-model` starts the workspace service and registers Codex. For another MCP client, follow the [MCP connection guide](docs/implementation/mcp.md). Then ask for a CSV preview, confirm its explicit time and unit assumptions, and submit the first forecast. The [quickstart](docs/quickstart.md) and [installation guide](docs/installation.md) walk through the same path.
+Install the local wheel and its locked MCP dependencies, prepare the pinned local Timestral model, and connect the stdio server to your assistant. On macOS and Linux, `forecast-anything setup --client claude-code --prepare-model` starts the workspace as a login service and registers the MCP server; `--client` also accepts `claude-desktop` and `codex`. For another MCP client, use `--client none` to print a config snippet, or follow the [MCP connection guide](docs/implementation/mcp.md). The [generated reference](docs/reference.md) lists every tool, provider and operator. Then ask for a CSV preview, confirm its explicit time and unit assumptions, and submit the first forecast. The [quickstart](docs/quickstart.md) and [installation guide](docs/installation.md) walk through the same path.
 
 The [release demo](docs/release-demo.md) reproduces a synthetic CSV, historical Timestral-versus-baseline comparison, saved question, disconnected worker update and change explanation. Its scores do not establish predictive accuracy.
 
@@ -50,7 +50,7 @@ For the assistant/MCP path, see the [MCP guide](docs/implementation/mcp.md). For
 
 See the [capability matrix](docs/capabilities.md) for precise boundaries and [Timestral status](docs/implementation/timestral.md) for the separate code/weights licenses. Historical replay and synthetic assumptions must remain labeled. Only a backtest bound to a watch’s frozen candidate can qualify it, with positive measured skill on at least 30 evaluated non-overlapping final origins and previously unused windows for the source revision. Generic reports and `summarize_backtest` show the recorded comparison. See the [MCP guide](docs/implementation/mcp.md).
 
-For a service that starts at macOS login, see [installation, updates and removal](docs/installation.md). See [public repository readiness](docs/public-repository.md) for the publication checklist.
+For a service that starts at login on macOS or Linux, see [installation, updates and removal](docs/installation.md). See [public repository readiness](docs/public-repository.md) for the publication checklist.
 
 ## Run the local API
 
@@ -71,7 +71,7 @@ The supported setup uses one SQLite ledger. Keep it on local disk and run one wo
 
 ## Contribute and verify
 
-Start with [CONTRIBUTING](CONTRIBUTING.md), the [connector guide](docs/connectors.md), or the [architecture overview](docs/implementation/core.md). The [roadmap](docs/roadmap.md) describes product priorities.
+Start with [CONTRIBUTING](CONTRIBUTING.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). The [connector guide](docs/connectors.md) and the [architecture overview](docs/implementation/core.md) go deeper. The [roadmap](docs/roadmap.md) describes product priorities.
 
 ```sh
 uv sync --locked --extra dev --extra mcp
@@ -82,7 +82,7 @@ uv run --locked --extra dev --extra mcp python scripts/export_contracts.py contr
 uv build
 ```
 
-Console and agent checks, including the deterministic browser test, are documented in [CONTRIBUTING](CONTRIBUTING.md). Passing offline tests does not prove live model acceptance.
+The full check list is in [CONTRIBUTING](CONTRIBUTING.md); console and browser checks are in [development details](docs/development.md). Passing offline tests does not prove live model acceptance.
 
 ## License and release status
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md
+    about: Report vulnerabilities privately, never in a public issue.
+  - name: Contributing guide
+    url: https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md
+    about: Setup, checks and how to add a connector, operator or assistant client.

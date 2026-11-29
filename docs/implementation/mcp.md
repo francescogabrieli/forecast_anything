@@ -144,36 +144,7 @@ These reads have separate typed outputs and stable names used by existing client
 
 Tools publish input/output JSON schemas. Extra arguments are rejected. Successful results are `{"ok":true,"data":...}`; failures are `{"ok":false,"code":"..."}` with MCP `isError=true`. Input failures may include safe field locations/types, without submitted values. Mutating and open-world tools are marked explicitly.
 
-| Tool | Arguments | Result |
-| --- | --- | --- |
-| `get_capabilities` | none | Actual installed provider/operator/template contracts |
-| `list_sources` | `offset=0`, `limit=25` (1–100) | Safe sources sorted by ID and `next_offset` |
-| `preview_csv_source` | `spec`, aware `as_of` | Sample profile, nonbinding hints, content digest and version bound to mapping and cutoff |
-| `confirm_csv_source` | `spec`, `as_of`, `proposal_version`, `key` | Validated frozen capture and recoverable discovery job; same intent replays without a new capture |
-| `register_csv_source` | `spec` | Sanitized registration, profile and discovery job ID |
-| `get_source_profile` | `source_id` | Profile of a process-permitted source; may enqueue durable discovery work |
-| `refresh_source` | `source_id`, `key` | Explicit refresh registration/job; preserves caller key |
-| `get_job` | `job_id` | Durable state, recorded result and safe error |
-| `get_candidate` | `candidate_id` | Exact candidate graph, executable status and support conditions |
-| `submit_forecast` | `candidate_id`, `snapshot_ids`, `as_of`, `key` | Accepted job; uses the candidate graph unchanged |
-| `submit_configured_forecast` | `source_id`, `snapshot_id`, `selection`, `key` | Accepted configured-run job using a stored vintage; no raw source read |
-| `submit_backtest` | `source_id`, `selection`, `settings`, `key`, `watch_id` (optional) | Accepted generic or candidate-bound backtest job; requires an operator-permitted CSV source |
-| `get_backtest` | `backtest_id` | Completed immutable summary with partition counts, matched-cell scores and assumptions |
-| `summarize_backtest` | `backtest_id`, `watch_id` (optional) | Partition interpretation, final-origin MAE chart points, assumptions, and optional watch state/linkage |
-| `list_backtest_origins` | `backtest_id`, `offset=0` (>=0), `limit=25` (1–50) | Stable origin outcomes and optional run/evaluation references |
-| `get_run` | `run_id` | Immutable issued forecast values, actual provider and evidence IDs; not an accuracy score |
-| `get_graph` | `graph_id`, `version` (>0) | Exact stored graph version |
-| `get_snapshot` | `snapshot_id` | Immutable availability-aware snapshot |
-| `list_run_evaluations` | `run_id` | Persisted evaluations; `[]` means unevaluated |
-| `get_evaluation` | `evaluation_id` | Recorded metrics and assumptions |
-| `submit_evaluation` | `run_id`, `actuals_snapshot_id`, `key` | Evaluation job; core computes metrics |
-| `get_events` | `after=0` (>=0), `limit=100` (1–1000) | Durable events and continuation cursor |
-| `create_watch` | `candidate_id`, `next_due_at` | Save a recurring question; core decides its lifecycle and owns its future schedule |
-| `list_watches` | `offset=0`, `limit=25` (1–100) | Bounded page of current watch states |
-| `get_watch` | `watch_id` | Current lifecycle, evidence quality, controls and next due time |
-| `update_watch` | `watch_id`, `muted?`, `priority?` | Mute or reprioritize; cannot qualify or activate a watch |
-| `get_watch_history` | `watch_id`, `offset=0`, `limit=25` (1–100) | Page of append-only transitions and state snapshots |
-| `summarize_watch_change` | `watch_id`, `previous_run_id`, `current_run_id` | Observed differences and snapshots for comparable recorded runs |
+The [generated reference](../reference.md) lists every tool with its profile, effect and arguments. It is produced from the catalog by `scripts/export_reference.py`, and CI fails when it drifts.
 
 Profiling is a mutating operation (`readOnlyHint=false`): the existing core GET route inspects the source and enqueues template discovery. A changed profile can create a new durable job; its worker can persist epochs, snapshots, candidates and graphs. The profile response contains the profile only, without that job ID. Profiling has no caller key, so it advertises `idempotentHint=false`; do not assume that repeating it is side-effect-free.
 
