@@ -52,6 +52,13 @@ class SystemdUserService:
     both are free. User services stop at logout unless lingering is enabled.
     """
 
+    config_path: Path
+    config: dict
+    executable: Path
+    label: str
+    unit_name: str
+    unit: Path
+
     def __init__(self, config_path: Path, executable: Path) -> None:
         if not sys.platform.startswith("linux"):
             raise DomainError(
