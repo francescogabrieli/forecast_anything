@@ -30,6 +30,7 @@ from ..graph import compile_graph
 from ..operators import register_builtin_operators
 from ..providers.baseline import SeasonalNaiveProvider
 from ..providers.configuration import pinned_timestral_provider
+from ..sources.calendar_days import delayed_column
 
 # Questions use existing numerical operators, with no inferred causal relation.
 TEMPLATES = {
@@ -74,6 +75,9 @@ def _resolved(profile):
         "unit",
     ):
         mapping = profile.proposed_mapping.get(name)
+        delayed = delayed_column(mapping) if name == "available_at" else None
+        if delayed is not None:
+            mapping = delayed[0]
         if isinstance(mapping, str):
             if mapping not in profile.fields:
                 raise ValueError("unresolved_source_mapping")

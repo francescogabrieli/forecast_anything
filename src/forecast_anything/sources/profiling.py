@@ -52,7 +52,12 @@ from ..contracts import (
     SourceSpec,
 )
 from ..temporal import freeze
-from .calendar_days import calendar_day_assumptions, is_daily, parse_timestamp
+from .calendar_days import (
+    calendar_day_assumptions,
+    is_daily,
+    parse_timestamp,
+    without_delay,
+)
 from .catalog import source_revision
 
 _MAX_GUIDED_CSV_BYTES = 64 * 1024 * 1024
@@ -144,8 +149,9 @@ def _profile(spec: SourceSpec, rows) -> SourceProfile:
     for role in _ROLES:
         value = spec.mapping.get(role)
         resolved = False
-        if isinstance(value, str):
-            resolved = value in fields and not sensitive_key(value)
+        column, _ = without_delay(role, value)
+        if isinstance(column, str):
+            resolved = column in fields and not sensitive_key(column)
         elif isinstance(value, dict) and set(value) == {"constant"}:
             constant = value["constant"]
             resolved = not isinstance(constant, (dict, list)) and (
@@ -357,8 +363,10 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
         field, reason = None, "invalid_value"
         try:
             values = {}
+            delays = {}
             for role in _ROLES:
-                field, mapping = role, spec.mapping[role]
+                field = role
+                mapping, delays[role] = without_delay(role, spec.mapping[role])
                 if isinstance(mapping, str):
                     reason = "missing_column"
                     values[role] = row[mapping]
@@ -378,8 +386,9 @@ def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:
                 raise ValueError
             for role in ("event_time", "available_at"):
                 field, reason = role, "invalid_timestamp"
-                values[role] = parse_timestamp(
-                    values[role], zone, calendar_day=calendar_day
+                values[role] = (
+                    parse_timestamp(values[role], zone, calendar_day=calendar_day)
+                    + delays[role]
                 )
             field, reason = None, "invalid_value"
             observations.append(Observation.model_validate(values))
