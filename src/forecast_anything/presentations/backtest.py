@@ -13,6 +13,7 @@ from ..contracts import (
     Identifier,
     WatchView,
 )
+from ..providers.base import frequency_step
 
 
 class FinalOriginPoint(Contract):
@@ -78,6 +79,9 @@ class BacktestSummary(Contract):
     assumptions: tuple[str, ...]
     watch: WatchBacktestSummary | None = None
     unscored_origins: tuple[UnscoredOrigins, ...] = ()
+    # Steps from an evaluated origin to its first scored target: 1 is the next
+    # period; more means the periods in between had started before issuance.
+    scored_lead_steps: tuple[int, ...] = ()
 
 
 class BacktestPresentation(Contract):
@@ -179,10 +183,24 @@ def summarize_backtest_records(
         assumptions=report.assumptions,
         watch=watch_summary,
         unscored_origins=_unscored(origins),
+        scored_lead_steps=_leads(report.frequency, origins),
     )
 
 
 _PARTITION_ORDER = {"exploration": 0, "selection": 1, "final": 2}
+
+
+def _leads(frequency: str, origins) -> tuple[int, ...]:
+    step = frequency_step(frequency)
+    return tuple(
+        sorted(
+            {
+                (item.target_start - item.nominal_origin) // step
+                for item in origins
+                if item.status == "evaluated"
+            }
+        )
+    )
 
 
 def _unscored(origins) -> tuple[UnscoredOrigins, ...]:
