@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}body{width:1440px;height:900px;background:#070912;color:#e8ecff;font-family:"Helvetica Neue",Arial,sans-serif;overflow:hidden;position:relative}
+canvas{position:absolute;inset:0}
+nav{position:absolute;top:28px;left:48px;right:48px;display:flex;justify-content:space-between;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#aab3d6}
+h1{position:absolute;left:44px;bottom:150px;font-size:178px;line-height:.86;letter-spacing:-8px;font-weight:300}
+h1 b{font-weight:700;color:#ffb347}
+.sub{position:absolute;left:52px;bottom:96px;font-size:20px;color:#c8cfee;max-width:640px}
+.cta{position:absolute;right:48px;bottom:96px;display:flex;gap:12px}
+.btn{background:#ffb347;color:#070912;padding:16px 22px;font-weight:700;font-size:16px}
+.cmd{border:1px solid #3a4270;padding:15px 18px;font-family:Menlo,monospace;font-size:14px;color:#c8cfee}
+.lab{position:absolute;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#7f89b5}
+</style></head><body><canvas id="c" width="1440" height="900"></canvas>
+<nav><span>Forecast Anything</span><span>How it works · Results · Docs · GitHub ↗</span></nav>
+<div class="lab" style="left:52px;top:300px">Known · 296 days</div><div class="lab" style="left:700px;top:300px;color:#ffb347">Cutoff · now</div><div class="lab" style="right:52px;top:300px">1,000 possible futures</div>
+<h1>Forecast <b>anything.</b></h1>
+<p class="sub">Timestral, from your assistant. Local forecasts over MCP, with evidence you can check.</p>
+<div class="cta"><span class="btn">Star on GitHub ↗</span><span class="cmd">forecast-anything setup</span></div>
+<script>
+const c=document.getElementById('c').getContext('2d');let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
+const g=()=>{let u=r()||1e-9,v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283*v)};
+const cut=700,base=330;
+c.globalCompositeOperation='lighter';
+for(let k=0;k<420;k++){c.beginPath();let y=base,x=cut;c.moveTo(x,y);let v=0;for(let i=1;i<=74;i++){v+=g()*2.2;y=base+Math.sin(i/3.2)*18+v*Math.sqrt(i)*1.1;x=cut+i*10;c.lineTo(x,y)}
+const t=k/420;c.strokeStyle=`rgba(${255},${150+80*t|0},${70+120*t|0},0.05)`;c.lineWidth=1.2;c.stroke()}
+c.globalCompositeOperation='source-over';
+c.beginPath();for(let i=0;i<=70;i++){const x=cut-(70-i)*10;const y=base+Math.sin(i/3.2)*18+(g()*6);i?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle='#e8ecff';c.lineWidth=2;c.stroke();
+c.fillStyle='#ffb347';c.fillRect(cut-1,120,2,420);
+const grd=c.createRadialGradient(cut,base,0,cut,base,90);grd.addColorStop(0,'rgba(255,179,71,.55)');grd.addColorStop(1,'rgba(255,179,71,0)');c.fillStyle=grd;c.beginPath();c.arc(cut,base,90,0,7);c.fill();
+</script></body></html>
