@@ -9,13 +9,17 @@ Each value is a UTC calendar-day total, labelled with its date. It counts as
 usable one full day after its day closes, a conservative bound on how late the
 provider publishes. History is the provider's current data: earlier vintages are
 unavailable, so a value the provider later corrects is a revision of the source.
+
+npm reports zero downloads for every package on days its counter was down. A
+day whose registry-wide total is zero is therefore a missing value, never a
+measured zero.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from http.client import HTTPException
@@ -35,6 +39,7 @@ _MAX_BYTES = 5 * 1024 * 1024
 _NPM_CHUNK_DAYS = 500  # npm silently truncates ranges longer than 18 months.
 _DEFAULT_HISTORY_DAYS = 730
 _DELAY = "2d"
+_MISSING = ""  # The mapping's missing-value sentinel; providers never emit it.
 _COMMON = (
     "Public series history is the provider's current data; earlier vintages are "
     "unavailable.",
@@ -99,20 +104,28 @@ def _npm_target(target: str) -> str:
     return name
 
 
-def _npm_rows(target: str, start: date, end: date) -> list[tuple[date, int]]:
+def _npm_days(url: str) -> list[tuple[date, int]]:
+    data = fetch_json(url)
+    days = data.get("downloads") if isinstance(data, dict) else None
+    if not isinstance(days, list):
+        raise _invalid_data()
     rows = []
+    for item in days:
+        if not isinstance(item, dict):
+            raise _invalid_data()
+        rows.append((_day(item.get("day")), _count(item.get("downloads"))))
+    return rows
+
+
+def _npm_rows(target: str, start: date, end: date) -> list[tuple[date, int | None]]:
+    rows: list[tuple[date, int | None]] = []
     while start <= end:
         stop = min(end, start + timedelta(days=_NPM_CHUNK_DAYS - 1))
-        data = fetch_json(
-            f"https://api.npmjs.org/downloads/range/{start}:{stop}/{target}"
-        )
-        days = data.get("downloads") if isinstance(data, dict) else None
-        if not isinstance(days, list):
-            raise _invalid_data()
-        for item in days:
-            if not isinstance(item, dict):
-                raise _invalid_data()
-            rows.append((_day(item.get("day")), _count(item.get("downloads"))))
+        base = f"https://api.npmjs.org/downloads/range/{start}:{stop}"
+        # The registry-wide total is zero only when npm's counter was down.
+        outages = {day for day, total in _npm_days(base) if total == 0}
+        for day, value in _npm_days(f"{base}/{target}"):
+            rows.append((day, None if day in outages else value))
         start = stop + timedelta(days=1)
     return rows
 
@@ -179,7 +192,8 @@ class _Provider:
     unit: str
     earliest: date
     normalize: Callable[[str], str]
-    rows: Callable[[str, date, date], list[tuple[date, int]]]
+    # Sequence, not list: providers without outages return plain counts.
+    rows: Callable[[str, date, date], Sequence[tuple[date, int | None]]]
     notes: tuple[str, ...]
     default_start: bool = True
 
@@ -190,7 +204,11 @@ _PROVIDERS = {
         date(2015, 1, 10),
         _npm_target,
         _npm_rows,
-        ("npm counts every registry download, including automated installs.",),
+        (
+            "npm counts every registry download, including automated installs.",
+            "Days when npm's registry-wide total is zero were counter outages; "
+            "they stay missing.",
+        ),
     ),
     "pypi_downloads": _Provider(
         "downloads",
@@ -227,7 +245,7 @@ def _mapping(provider: str, target: str) -> dict[str, Any]:
         "frequency": {"constant": "1d"},
         "timezone": {"constant": "UTC"},
         "calendar": {"constant": "gregorian"},
-        "missing_values": {"constant": []},
+        "missing_values": {"constant": [_MISSING]},
     }
 
 
@@ -293,12 +311,13 @@ def load_public_series(
     provider, target, start = _parse(spec)
     end = _today() - timedelta(days=1)
     first = start if start is not None else _PROVIDERS[provider].earliest
-    values: dict[date, int] = {}
+    values: dict[date, int | None] = {}
     for day, value in _PROVIDERS[provider].rows(target, first, end):
         if values.setdefault(day, value) != value:
             raise _invalid_data()
     rows = tuple(
-        {"date": day.isoformat(), "value": values[day]} for day in sorted(values)
+        {"date": day.isoformat(), "value": _MISSING if value is None else value}
+        for day, value in sorted(values.items())
     )
     return rows if limit is None else rows[:limit]
 
