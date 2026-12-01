@@ -4,12 +4,6 @@
 
 Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model locally and exposes it to your assistant over MCP. You talk in plain language; the assistant previews your file, asks what it cannot infer (when each value becomes known, its unit and cadence), and returns a forecast with its uncertainty band and a comparison against a simple baseline. Your data stays on your machine.
 
-### How the code fits together
-
-![Animated floorplan of this repository, stepping through the "Forecast a CSV from your assistant" flow](https://github.com/francescogabrieli/forecast_anything/raw/main/docs/media/floorplan-map.gif)
-
-The map is generated with [Floorplan](https://github.com/haydenschmitty/floorplan), a Claude Code plugin that draws a codebase as an interactive, plain-English map. The animation follows one request: the assistant asks for a forecast, and it passes through the local API, the data layer, the models and the SQLite ledger.
-
 ### Why not just call Timestral from a script?
 
 A script gives you numbers. This gives you numbers you can check:
