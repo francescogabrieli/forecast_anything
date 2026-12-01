@@ -48,6 +48,7 @@ function draw(path: SVGPathElement, options: { duration: number; delay?: number;
   const length = path.getTotalLength();
   path.style.strokeDasharray = `${length}`;
   path.style.strokeDashoffset = `${length}`;
+  if (options.opacity) path.style.opacity = String(options.opacity[0]);
   const keyframes: Record<string, unknown> = { strokeDashoffset: [length, 0] };
   if (options.opacity) keyframes.opacity = options.opacity;
   return animate(path, keyframes, { duration: options.duration, delay: options.delay ?? 0, ease: [0.16, 1, 0.3, 1] }).then(() => {
@@ -61,7 +62,9 @@ function engrave() {
   draw(svg.querySelector<SVGPathElement>('.history')!, { duration: 1.4 });
   svg.querySelectorAll<SVGPathElement>('.future').forEach((path, i) => draw(path, { duration: 1.5, delay: 0.9 + i * 0.006, opacity: [0, 0.42] }));
   draw(svg.querySelector<SVGPathElement>('.median')!, { duration: 1.2, delay: 1.8 });
-  animate(svg.querySelectorAll('.later circle'), { opacity: [0, 0.75] }, { duration: 0.4, delay: stagger(0.015, { startDelay: 2.6 }) });
+  const dots = svg.querySelectorAll<SVGCircleElement>('.later circle');
+  dots.forEach(dot => (dot.style.opacity = '0'));
+  animate(dots, { opacity: [0, 0.75] }, { duration: 0.4, delay: stagger(0.015, { startDelay: 2.6 }) });
 }
 
 function enableDragging() {
@@ -136,7 +139,12 @@ function copyButtons() {
   });
 }
 
-engrave();
+try {
+  engrave();
+} finally {
+  // Release the pre-JS gate in styles.css only after the start state is set, in the same task, so the finished plate never paints.
+  document.documentElement.classList.remove('js');
+}
 enableDragging();
 sections();
 copyButtons();

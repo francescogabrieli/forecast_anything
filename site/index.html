@@ -11,8 +11,9 @@
     <meta property="og:type" content="website" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/src/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>document.documentElement.classList.add('js');</script>
     <link rel="stylesheet" href="/src/styles.css" />
-    <script type="module" src="/src/motion.ts"></script>
+    <script type="module" src="/src/motion.ts" onerror="document.documentElement.classList.remove('js')"></script>
   </head>
   <body><!--app--></body>
 </html>

@@ -141,6 +141,12 @@ figcaption > span:first-child, caption > span:first-child { font-style: normal; 
 .plate[data-draggable] svg { cursor: ew-resize; }
 .plate.dragging svg { cursor: grabbing; }
 .plate:has(input:focus-visible) .cut-index { stroke: var(--blue); stroke-width: 3; }
+/* Until motion.ts sets the start state (index.html adds `js`), hide what it draws, so the finished plate never flashes before the engraving. */
+.js .plate .history,
+.js .plate .median,
+.js .plate .future { stroke-dasharray: 100000; stroke-dashoffset: 100000; }
+.js .plate .future { opacity: 0; }
+.js .plate .later circle { opacity: 0; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cut-control { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
