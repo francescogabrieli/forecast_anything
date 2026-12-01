@@ -117,7 +117,7 @@ figcaption > span:first-child, caption > span:first-child { font-style: normal; 
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
     mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
   }
-  .plate figcaption { position: absolute; right: var(--gutter); bottom: 18px; max-width: min(40rem, 52vw); padding: 6px 0 6px 14px; z-index: 1; color: var(--ink-soft); }
+  .plate figcaption { position: absolute; right: var(--gutter); bottom: 18px; white-space: nowrap; padding: 6px 0 6px 14px; z-index: 1; color: var(--ink-soft); }
   .hero { overflow: visible; }
   main { overflow-x: clip; }
 }
@@ -131,7 +131,6 @@ figcaption > span:first-child, caption > span:first-child { font-style: normal; 
 .cut-index { fill: var(--red); }
 .hatch-line { stroke: var(--ink); stroke-width: 0.8; opacity: 0.55; }
 .future { fill: none; stroke: var(--ink); stroke-width: 0.65; opacity: 0.42; }
-.band { fill: url(#hatch); stroke: none; opacity: 0.7; }
 .later circle { fill: var(--blue); opacity: 0.8; }
 .history { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
 .median { fill: none; stroke: var(--red); stroke-width: 3; stroke-linejoin: round; }
@@ -147,6 +146,24 @@ figcaption > span:first-child, caption > span:first-child { font-style: normal; 
 .js .plate .median,
 .js .plate .futures,
 .js .plate .later { visibility: hidden; }
+
+/* The real plate: same inks as the hero, drawn on a measured grid instead of rings. */
+.vite { position: relative; margin: clamp(36px, 5vh, 56px) 0 0; }
+.vite svg { display: block; width: 100%; height: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: visible; }
+.vite .grid line { stroke: var(--blue-faint); stroke-width: 0.8; }
+.vite .grid .tick, .vite .grid .ruler-base { stroke: var(--ink); stroke-width: 1; }
+.axis-label { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; fill: var(--blue); }
+.vite .band { fill: url(#vite-hatch); stroke: none; opacity: 0.75; }
+.vite .history { stroke-width: 2; }
+.vite .median { stroke-width: 2.4; }
+.vite .later circle { opacity: 0.85; }
+.vite .readout { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.04em; color: var(--blue); }
+.vite .readout data { color: var(--ink); font-variant-numeric: tabular-nums; }
+.vite .readout .tally, .vite .readout .total { color: var(--ink-soft); }
+.vite .readout .total { margin-left: auto; }
+.vite[data-draggable] svg { cursor: ew-resize; }
+.vite.dragging svg { cursor: grabbing; }
+.vite:has(input:focus-visible) .cut-index { stroke: var(--blue); stroke-width: 3; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cut-control { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -222,6 +239,11 @@ td data { font-family: var(--mono); font-size: 1.25rem; }
   .coords { display: none; }
   .ruler-label { font-size: 27px; }
   .cut-label .long { display: none; }
+  .vite { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
+  .vite figcaption, .vite .readout { margin-left: var(--gutter); margin-right: var(--gutter); }
+  .vite figcaption { padding: 0; }
+  .vite .readout .total { margin-left: 0; }
+  .axis-label { font-size: 30px; }
   .day-label { font-size: 26px; }
   .publish-label { font-size: 22px; }
   .issue-label { font-size: 23px; letter-spacing: 0; }

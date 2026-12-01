@@ -21,10 +21,11 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' ').toLowerCase(), 'see what comes next. check it later.');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `no horizontal scroll at ${width}`);
-    assert.equal(await page.locator('#plate .future').count(), 8);
-    assert.equal(await page.locator('#plate .band').count(), 1);
+    assert.equal(await page.locator('#plate .future').count(), 96);
     assert.equal(await page.locator('#plate .history').count(), 1);
     assert.equal(await page.locator('#plate .median').count(), 1);
+    assert.equal(await page.locator('#vite-plate .future').count(), 8);
+    assert.equal(await page.locator('#vite-plate .band').count(), 1);
     for (const [name, value] of Object.entries(expected)) {
       const row = page.locator('tbody tr', { has: page.locator('th', { hasText: name }) });
       assert.equal(await row.locator('td').first().locator('data').innerText(), value, name);
@@ -50,13 +51,20 @@ try {
   // The cutoff control redraws the plate from the keyboard.
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(base);
-  const range = page.locator('.cut-control input');
+  const range = page.locator('#plate .cut-control input');
   assert.equal(await range.count(), 1);
   const before = await page.locator('#plate .history').getAttribute('d');
   await range.focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   assert.notEqual(await page.locator('#plate .history').getAttribute('d'), before);
+  // The real plate's cutoff redraws the forecast and the in-band count.
+  const vite = page.locator('#vite-plate .cut-control input');
+  const median = await page.locator('#vite-plate .median').getAttribute('d');
+  await vite.focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.notEqual(await page.locator('#vite-plate .median').getAttribute('d'), median);
+  assert.match(await page.locator('#vite-plate .tally').textContent(), /^\d+ of \d+ later days inside the band$/);
   assert.equal(await page.locator('.copy').first().isVisible(), true);
   for (const href of ['LICENSE.txt', 'font-license.txt', 'favicon.svg']) {
     assert.equal((await page.request.get(new URL(href, base).href)).status(), 200, href);
@@ -67,9 +75,10 @@ try {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const plain = await context.newPage();
   await plain.goto(base);
-  assert.equal(await plain.locator('#plate .future').count(), 8);
+  assert.equal(await plain.locator('#plate .future').count(), 96);
   assert.equal(await plain.locator('tbody tr').count(), 4);
-  assert.equal(await plain.locator('.cut-control').getAttribute('hidden'), '');
+  assert.equal(await plain.locator('#vite-plate .future').count(), 8);
+  for (const control of await plain.locator('.cut-control').all()) assert.equal(await control.getAttribute('hidden'), '');
   await context.close();
   console.log('OK interaction and no-JavaScript checks');
 } finally {
