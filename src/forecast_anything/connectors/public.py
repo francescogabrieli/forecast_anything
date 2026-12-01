@@ -11,8 +11,9 @@ provider publishes. History is the provider's current data: earlier vintages are
 unavailable, so a value the provider later corrects is a revision of the source.
 
 npm reports zero downloads for every package on days its counter was down. A
-day whose registry-wide total is zero is therefore a missing value, never a
-measured zero.
+package's zero on a day the registry-wide total is also zero is therefore a
+missing value, never a measured zero. The registry total alone is not enough:
+npm also reports it as zero on days when packages have real counts.
 """
 
 from __future__ import annotations
@@ -122,10 +123,12 @@ def _npm_rows(target: str, start: date, end: date) -> list[tuple[date, int | Non
     while start <= end:
         stop = min(end, start + timedelta(days=_NPM_CHUNK_DAYS - 1))
         base = f"https://api.npmjs.org/downloads/range/{start}:{stop}"
-        # The registry-wide total is zero only when npm's counter was down.
+        # Both zero means npm's counter was down. The registry total alone is
+        # zero on some days when packages have real counts, so it never hides a
+        # package's own non-zero value.
         outages = {day for day, total in _npm_days(base) if total == 0}
         for day, value in _npm_days(f"{base}/{target}"):
-            rows.append((day, None if day in outages else value))
+            rows.append((day, None if value == 0 and day in outages else value))
         start = stop + timedelta(days=1)
     return rows
 
@@ -206,8 +209,8 @@ _PROVIDERS = {
         _npm_rows,
         (
             "npm counts every registry download, including automated installs.",
-            "Days when npm's registry-wide total is zero were counter outages; "
-            "they stay missing.",
+            "A zero on a day when npm's registry-wide total is also zero was a "
+            "counter outage; it stays missing.",
         ),
     ),
     "pypi_downloads": _Provider(

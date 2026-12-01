@@ -115,17 +115,25 @@ def test_npm_history_is_read_in_bounded_chunks_up_to_yesterday(network):
 
 
 def test_npm_outage_days_are_missing_not_zero(network, monkeypatch):
-    outage = TODAY - timedelta(days=3)
-    quiet = TODAY - timedelta(days=2)
+    outage = TODAY - timedelta(days=4)
+    quiet = TODAY - timedelta(days=3)
+    # npm also reports a zero registry total on days packages were counted.
+    gap = TODAY - timedelta(days=2)
 
     def fetch(url):
         network.append(url)
         payload = npm_payload(url)
         for item in payload["downloads"]:
             day = date.fromisoformat(item["day"])
-            # The registry total is zero on the outage; the package alone is
-            # zero on a genuinely quiet day too, which must stay a measured zero.
-            if day == outage or (day == quiet and url.endswith("/react")):
+            # Outage: both zero. Quiet day: only the package is zero, a real
+            # measurement. Gap: only the registry total is zero, and the
+            # package's own count must survive.
+            package = url.endswith("/react")
+            if (
+                day == outage
+                or (day == quiet and package)
+                or (day == gap and not package)
+            ):
                 item["downloads"] = 0
         return payload
 
@@ -134,12 +142,13 @@ def test_npm_outage_days_are_missing_not_zero(network, monkeypatch):
     rows = {row["date"]: row["value"] for row in public.load_public_series(spec)}
     assert rows[f"{outage}"] == ""
     assert rows[f"{quiet}"] == 0
+    assert rows[f"{gap}"] == gap.day
     as_of = datetime.combine(TODAY, datetime.min.time(), UTC)
     snapshot = ingest_source(spec, as_of)
     by_day = {o.event_time.date(): o.value for o in snapshot.observations}
     assert by_day[outage] is None
     assert by_day[quiet] == 0
-    assert any("counter outages" in a for a in public.public_assumptions(spec))
+    assert any("counter outage" in a for a in public.public_assumptions(spec))
 
 
 def test_pypi_keeps_mirror_free_days_in_date_order(network):

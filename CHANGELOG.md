@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- npm outage handling no longer hides real counts. 0.3.0 treated any day with a zero registry-wide total as missing, but npm also reports a zero total on days when packages were counted (for example nine days between April and July 2025). Every later backtest origin was then excluded for `missing_history`. A day is now missing only when the package's own count and the registry total are both zero.
+- The MCP server introduces itself as **Forecast Anything**, with a description, the project link and an icon (SVG and PNG, sent inline), so clients that show server details no longer fall back to the raw entry name. The site, its touch icon and the console use the same mark.
+- `setup` registers the MCP server as `forecast-anything` instead of `forecast-anything-<id>`. A workspace already registered under its derived name keeps it, so rerunning setup adds no second entry. A second workspace falls back to the derived name.
+
 ## 0.3.0 (2026-12-01)
 
 Ask for a forecast of a public series by name, and check it against the past right away.
