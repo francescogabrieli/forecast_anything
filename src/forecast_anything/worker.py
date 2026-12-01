@@ -16,6 +16,7 @@ from ._worker_discovery import DiscoveryJobsMixin
 from ._worker_requalification import RequalificationMixin
 from ._worker_sources import SourceRefreshMixin
 from ._worker_watches import WatchUpdatesMixin
+from .backtesting.scoring_window import unstarted_run
 from .backtesting.service import execute_job as execute_backtest_job
 from .connectors.http_json import SecretResolver
 from .contracts import (
@@ -284,7 +285,7 @@ class Worker(
             ledger = self.runtime.ledger
             run = ledger.get_run(payload["run_id"])
             record = evaluate_run(
-                run,
+                unstarted_run(run),
                 ledger.get_snapshot(payload["actuals_snapshot_id"]),
                 ledger.get_graph(run.graph_id, run.graph_version),
                 scoring_version=payload.get("scoring_version", LEGACY_SCORING),

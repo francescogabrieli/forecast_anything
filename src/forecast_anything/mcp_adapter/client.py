@@ -28,7 +28,7 @@ _ROUTES = {
         rf"sources/{_SEGMENT}/profile|runs/{_SEGMENT}/(?:evaluations|presentation))"
     ),
     "POST": re.compile(
-        rf"/v1/(?:sources|sources/csv-preview|sources/csv-confirm|jobs|watches|questions|sources/{_SEGMENT}/refresh|"
+        rf"/v1/(?:sources|sources/csv-preview|sources/csv-confirm|sources/public|sources/public-preview|jobs|watches|questions|sources/{_SEGMENT}/refresh|"
         rf"questions/{_SEGMENT}/(?:revisions|references)|webhook-subscriptions|"
         rf"operations|operations/{_SEGMENT}/(?:submit|resume))"
     ),

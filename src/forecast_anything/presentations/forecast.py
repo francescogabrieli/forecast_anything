@@ -32,6 +32,11 @@ class ForecastPresentationPoint(Contract):
     quantiles: Annotated[dict[str, FiniteFloat], Field(max_length=3)]
     quantiles_truncated: bool
     sample_count: Annotated[int, Field(ge=0, strict=True)]
+    # The period had already started when the forecast was issued (timestamp at
+    # or before as_of). It is shown for continuity but never scored.
+    started_before_issue: bool = Field(
+        default=False, exclude_if=lambda value: value is False
+    )
 
 
 class ForecastPresentation(Contract):
@@ -127,6 +132,7 @@ def present_run(run: RunRecord) -> ForecastPresentation:
             },
             quantiles_truncated=quantiles_truncated,
             sample_count=len(result.paths or ()),
+            started_before_issue=result.timestamps[time_index] <= run.as_of,
         )
 
     def node_points(node_id, result):

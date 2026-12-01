@@ -367,6 +367,14 @@
             "title": "Report Id",
             "type": "string"
           },
+          "scored_lead_steps": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Scored Lead Steps",
+            "type": "array"
+          },
           "selection": {
             "$ref": "#/components/schemas/ForecastSelection"
           },
@@ -806,7 +814,8 @@
           "kind": {
             "enum": [
               "csv",
-              "http_json"
+              "http_json",
+              "public"
             ],
             "title": "Kind",
             "type": "string"
@@ -1532,6 +1541,11 @@
             "minLength": 1,
             "title": "Series Id",
             "type": "string"
+          },
+          "started_before_issue": {
+            "default": false,
+            "title": "Started Before Issue",
+            "type": "boolean"
           },
           "timestamp": {
             "format": "date-time",
@@ -2847,6 +2861,57 @@
         "title": "PartitionScore",
         "type": "object"
       },
+      "PublicSourceRequest": {
+        "additionalProperties": false,
+        "description": "A named public daily series; the core fixes its URL, mapping and timing.\n\ntarget is an npm package (``react``, ``@scope/name``), a PyPI project, or a\nWikipedia article as ``<language>:<title>`` (``en:Christmas``). start bounds\nthe history; when omitted the core uses its documented default window.",
+        "properties": {
+          "provider": {
+            "enum": [
+              "npm_downloads",
+              "pypi_downloads",
+              "wikipedia_pageviews"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "refresh_seconds": {
+            "default": 86400,
+            "exclusiveMinimum": 0.0,
+            "title": "Refresh Seconds",
+            "type": "integer"
+          },
+          "source_id": {
+            "minLength": 1,
+            "title": "Source Id",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "target": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "provider",
+          "target"
+        ],
+        "title": "PublicSourceRequest",
+        "type": "object"
+      },
       "QuestionCreateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4107,7 +4172,8 @@
           "kind": {
             "enum": [
               "csv",
-              "http_json"
+              "http_json",
+              "public"
             ],
             "title": "Kind",
             "type": "string"
@@ -4291,7 +4357,8 @@
           "kind": {
             "enum": [
               "csv",
-              "http_json"
+              "http_json",
+              "public"
             ],
             "title": "Kind",
             "type": "string"
@@ -4333,7 +4400,8 @@
           "kind": {
             "enum": [
               "csv",
-              "http_json"
+              "http_json",
+              "public"
             ],
             "title": "Kind",
             "type": "string"
@@ -4461,7 +4529,8 @@
           "kind": {
             "enum": [
               "csv",
-              "http_json"
+              "http_json",
+              "public"
             ],
             "title": "Kind",
             "type": "string"
@@ -9348,6 +9417,152 @@
           }
         ],
         "summary": "Preview Source"
+      }
+    },
+    "/v1/sources/public": {
+      "post": {
+        "operationId": "register_public_source_v1_sources_public_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceRegistration"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Register Public Source"
+      }
+    },
+    "/v1/sources/public-preview": {
+      "post": {
+        "operationId": "preview_public_source_v1_sources_public_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Public Source"
       }
     },
     "/v1/sources/{source_id}/configuration": {

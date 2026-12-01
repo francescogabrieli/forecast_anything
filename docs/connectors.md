@@ -1,6 +1,6 @@
 # Source connectors and extension guide
 
-The runtime has two source kinds: local CSV and bounded HTTP JSON GET. Both produce the same `Observation`/`Snapshot` contracts through explicit mapping and availability-aware freezing. The minimal CLI's normalized CSV loader is a separate convenience path; it requires exactly the six observation columns.
+The runtime has three source kinds: local CSV, bounded HTTP JSON GET, and named public series. All produce the same `Observation`/`Snapshot` contracts through explicit mapping and availability-aware freezing. The minimal CLI's normalized CSV loader is a separate convenience path; it requires exactly the six observation columns.
 
 ## Register an explicitly mapped source
 
@@ -60,6 +60,22 @@ Use `kind: "http_json"` and a configured URL. The response must be a top-level a
 The adapter performs GET requests with a 10-second timeout and a 5 MiB response bound. Redirects must preserve origin. HTTPS is required except for unauthenticated loopback HTTP sources. URLs cannot contain credentials; authenticated reads use `Authorization: Bearer` through an injected `secret_resolver(source_id, secret_ref) -> str`. The resolver must scope credentials to the requested source. The stock CLI does not provide arbitrary environment-secret lookup. CSV credentials are unsupported.
 
 Sensitive fields and credential-shaped strings are filtered/redacted before profiling; this is not a guarantee that arbitrary source text contains no private information. Treat source data as untrusted and review exposed samples. There is no general source destination allowlist: restrict network/filesystem access at deployment boundaries. See [SECURITY](../SECURITY.md).
+
+## Public series
+
+Use `POST /v1/sources/public` (MCP: `preview_public_source`, then `register_public_source`) with a `provider` and a `target`. There is no file or URL to prepare, and no mapping to confirm: the core builds the only spec it accepts for that series, with `kind: "public"`.
+
+| Provider | Target | History |
+| --- | --- | --- |
+| `npm_downloads` | npm package, such as `react` or `@scope/name` | From `start`, default two years; npm data begins on 2015-01-10 |
+| `pypi_downloads` | PyPI project, normalized as in PEP 503 | The last ~180 days that pypistats.org keeps |
+| `wikipedia_pageviews` | `<language>:<title>`, such as `en:Christmas` | From `start`, default two years; data begins on 2015-07-01 |
+
+Each value is a UTC calendar-day total labelled with its date. Its `available_at` is two days after that date, one full day after the day closes: a conservative bound on how late the providers publish. A forecast issued today therefore sees values up to the day before yesterday. History is the provider's current data, so earlier vintages are unavailable, and the snapshot assumptions say so.
+
+The connector reaches only `api.npmjs.org`, `pypistats.org` and `wikimedia.org`, over HTTPS, with no credentials. It sends the package or article name and a `User-Agent` naming the project. Changing the stored location or mapping of a public source is refused. PyPI's rolling window drops its oldest day at each refresh, which a watch reports as a historical deletion. Wikipedia days the provider omits stay missing.
+
+Backtests work on public series, with one difference from CSV sources. A forecast is issued when its origin's value is published, and with the current two-day `available_at` that is two days after the origin's date. Any period that had already started by then is forecast but not scored, so with that delay the first scored target lies three days after the origin, and the scored window spans the selection's horizon. The report's assumptions state this lead, the backtest summary reports it as `scored_lead_steps`, and each origin records its `issuance_time`, `target_start` and `target_end`. Live forecasts follow the same idea. A forecast starts the day after the last published value, so its first periods may already have begun when it is issued. The presentation flags those points with `started_before_issue`, and a later evaluation scores only the periods that start after the forecast's `as_of`. CSV backtests keep their rule: an origin whose value is published once its target has started is excluded with `history_published_after_target_start`. GitHub star history is not offered, because GitHub's stargazer listing requires authentication.
 
 ## Add a connector without changing the numerical runtime
 

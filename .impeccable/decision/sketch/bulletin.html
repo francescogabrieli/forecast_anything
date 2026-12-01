@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1440px;height:900px;font-family:"Courier New",monospace;background:#0b1f33;color:#e9eef2;overflow:hidden;padding:36px 56px}
+.top{display:flex;justify-content:space-between;border-bottom:1px solid #2f7f86;padding-bottom:12px;font-size:15px;letter-spacing:1px}
+h1{font-family:Georgia,serif;font-size:84px;line-height:1;margin:48px 0 14px;font-weight:400}
+.meta{color:#f0a020;font-size:20px;letter-spacing:2px;margin-bottom:30px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:40px}
+.map{height:430px;border:1px solid #2f7f86;position:relative;background:repeating-linear-gradient(0deg,transparent 0 47px,#12324e 47px 48px),repeating-linear-gradient(90deg,transparent 0 47px,#12324e 47px 48px)}
+.area{position:absolute;border:1px solid #e9eef2;padding:10px 12px;font-size:14px;line-height:1.5}
+.area b{color:#f0a020}
+.text p{font-size:19px;line-height:1.55;margin-bottom:18px}
+.btn{display:inline-block;background:#f0a020;color:#0b1f33;font-weight:700;padding:16px 22px;font-size:18px;margin-right:12px}
+.cmd{display:inline-block;border:1px solid #e9eef2;padding:15px 18px;font-size:15px}
+</style></head><body>
+<div class="top"><span>FORECAST ANYTHING · BULLETIN</span><span>GITHUB ↗ · DOCS · RESULTS</span></div>
+<h1>Timestral, from your assistant.</h1>
+<div class="meta">ISSUED 06:00 UTC · VALID TO 24:00 · KNOWN AT CUTOFF ONLY</div>
+<div class="grid"><div class="map">
+<div class="area" style="left:30px;top:30px">RETAIL · M5<br><b>0.57</b> vs naive · GOOD</div>
+<div class="area" style="left:330px;top:70px">ENERGY<br><b>0.77</b> vs naive · GOOD</div>
+<div class="area" style="left:90px;top:240px">MACRO · M4<br><b>0.81</b> vs naive · MODERATE</div>
+<div class="area" style="left:380px;top:280px">WEB TRAFFIC<br><b>0.74</b> vs naive · GOOD</div></div>
+<div class="text"><p>Connect a CSV, ask your assistant for a forecast, and check later whether it was right.</p><p>Every observation records when it became known. Every forecast is filed and can be scored.</p><span class="btn">GitHub ↗</span><span class="cmd">forecast-anything setup</span></div></div>
+</body></html>

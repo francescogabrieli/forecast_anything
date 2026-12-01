@@ -16,6 +16,7 @@ from ..evaluation.metrics import CURRENT_SCORING, LEGACY_SCORING
 from ..sources.profiling import read_observations
 from .contracts import canonical_json
 from .planning import (
+    BACKTEST_SOURCE_KINDS,
     _observed,
     _source_frequency,
     build_forecast_graph,
@@ -116,7 +117,7 @@ def _provider_contracts(runtime, selection, *, challenger=False):
 
 def backtest_payload(runtime, catalog, request: BacktestJobRequest) -> dict:
     revision = catalog.get(request.source_id)
-    if revision.spec.kind != "csv":
+    if revision.spec.kind not in BACKTEST_SOURCE_KINDS:
         raise DomainError("unsupported_backtest_source", {}) from None
     _observed(revision.assumptions)
     _, step = _source_frequency(revision)
@@ -196,7 +197,7 @@ def execute_job(runtime, catalog, job, now, *, secret_resolver=None) -> dict:
         revision = catalog.get(request.source_id)
         if revision.revision != job.payload["source_revision"]:
             raise DomainError("source_revision_changed", {}) from None
-        if revision.spec.kind != "csv":
+        if revision.spec.kind not in BACKTEST_SOURCE_KINDS:
             raise DomainError("unsupported_backtest_source", {}) from None
         watch_id = job.payload.get("watch_id")
         candidate_id = job.payload.get("candidate_id")

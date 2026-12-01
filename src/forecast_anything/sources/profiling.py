@@ -34,14 +34,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import ValidationError
 
-from ..connectors.csv import load_csv_rows, parse_csv_rows
+from ..connectors.csv import parse_csv_rows
 from ..connectors.http_json import (
     SecretResolver,
-    load_http_json,
     sanitize_rows,
     sanitize_text,
     sensitive_key,
 )
+from ..connectors.public import public_assumptions
 from ..contracts import (
     CsvPreview,
     DomainError,
@@ -59,6 +59,7 @@ from .calendar_days import (
     without_delay,
 )
 from .catalog import source_revision
+from .reading import read_rows, source_assumptions
 
 _MAX_GUIDED_CSV_BYTES = 64 * 1024 * 1024
 _MAX_GUIDED_CSV_ROWS = 100_000
@@ -71,26 +72,6 @@ _CANDIDATES = {
     "revision": {"revision", "edition"},
     "value": {"value", "amount"},
 }
-
-
-def _read(
-    spec: SourceSpec,
-    limit: int | None,
-    resolver: SecretResolver | None,
-    *,
-    read_limit: int | None = None,
-):
-    if spec.kind == "http_json":
-        return load_http_json(spec, limit=limit, secret_resolver=resolver)
-    if spec.secret_ref is not None:
-        raise DomainError(
-            "source_unavailable", {"reason": "csv_credentials_unsupported"}
-        )
-    return sanitize_rows(
-        load_csv_rows(Path(spec.location), limit=read_limit),
-        mapping=spec.mapping,
-        limit=limit,
-    )
 
 
 def _typed(value: Any) -> Any:
@@ -214,6 +195,7 @@ def _profile(spec: SourceSpec, rows) -> SourceProfile:
         assumptions=(
             "Column roles are proposals until explicitly mapped.",
             "Field types describe a sample of at most 100 rows.",
+            *public_assumptions(spec),
         ),
         sample_rows=rows,
     )
@@ -223,7 +205,7 @@ def inspect_source(
     spec: SourceSpec, *, secret_resolver: SecretResolver | None = None
 ) -> SourceProfile:
     """Scan source credentials and expose at most 100 sanitized sample rows."""
-    return _profile(spec, _read(spec, 100, secret_resolver))
+    return _profile(spec, read_rows(spec, 100, secret_resolver))
 
 
 def _read_guided_csv(location: str) -> bytes:
@@ -341,10 +323,10 @@ def _read_with_assumptions(
     if max_rows is not None and (type(max_rows) is not int or max_rows < 1):
         raise DomainError("invalid_row_limit", {})
     limit = None if max_rows is None else max_rows + 1
-    rows = _read(spec, limit, secret_resolver, read_limit=limit)
+    rows = read_rows(spec, limit, secret_resolver, read_limit=limit)
     if max_rows is not None and len(rows) > max_rows:
         raise DomainError("source_row_limit", {"max_rows": max_rows})
-    return _observations_from_rows(spec, rows), calendar_day_assumptions(spec, rows)
+    return _observations_from_rows(spec, rows), source_assumptions(spec, rows)
 
 
 def _observations_from_rows(spec: SourceSpec, rows) -> tuple[Observation, ...]:

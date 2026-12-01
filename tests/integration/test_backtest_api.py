@@ -336,7 +336,7 @@ def test_configured_http_snapshot_executes_without_raw_reads_or_network(
     monkeypatch.setattr(
         "forecast_anything.sources.profiling.read_observations", forbidden
     )
-    monkeypatch.setattr("forecast_anything.sources.profiling.load_http_json", forbidden)
+    monkeypatch.setattr("forecast_anything.sources.reading.load_http_json", forbidden)
     monkeypatch.setattr(
         "forecast_anything.connectors.http_json.build_opener", forbidden
     )

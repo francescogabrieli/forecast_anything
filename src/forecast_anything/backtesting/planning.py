@@ -23,11 +23,19 @@ from ..temporal import freeze
 from .contracts import BacktestPlan, ObservationArchive, PlannedOrigin
 
 PARTITIONS = ("exploration", "selection", "final")
+# Public series publish each day after it closes, so their origins skip the periods
+# that have already started at issuance; CSV origins keep their exclusion rule.
+BACKTEST_SOURCE_KINDS = frozenset({"csv", "public"})
 
 
 def _observed(assumptions: tuple[str, ...]) -> None:
     if any(item.startswith("assumed:") for item in assumptions):
         raise DomainError("assumed_backtest_input", {})
+
+
+def _lead(nominal: datetime, issuance: datetime, step: timedelta) -> int:
+    """Periods from an origin to the first target not yet started at issuance."""
+    return (issuance - nominal) // step + 1
 
 
 def _metadata(observations: tuple[Observation, ...]) -> tuple[str, str]:
@@ -44,8 +52,14 @@ def build_forecast_graph(
     frequency: str,
     *,
     graph_id: str,
+    horizon: int | None = None,
 ) -> GraphSpec:
-    """Build one explicit selected model and one independent seasonal comparator."""
+    """Build one explicit selected model and one independent seasonal comparator.
+
+    ``horizon`` overrides the selection's horizon when a backtest must forecast
+    skipped periods before the scored ones; the caller drops them before scoring.
+    """
+    horizon = selection.horizon if horizon is None else horizon
     snapshot = Snapshot.model_validate_json(snapshot.model_dump_json())
     selection = ForecastSelection.model_validate_json(selection.model_dump_json())
     _observed(snapshot.assumptions)
@@ -81,7 +95,7 @@ def build_forecast_graph(
                     "provider": provider,
                     "history": "source",
                     "known_future": None,
-                    "horizon": selection.horizon,
+                    "horizon": horizon,
                     "frequency": frequency,
                     "options": deepcopy(options),
                     "relation_type": {"source": "statistical"},
@@ -146,8 +160,9 @@ def prepare_backtest(
     selection = ForecastSelection.model_validate_json(selection.model_dump_json())
     settings = BacktestSettings.model_validate_json(settings.model_dump_json())
     spec = source_revision.spec
-    if spec.kind != "csv":
+    if spec.kind not in BACKTEST_SOURCE_KINDS:
         raise DomainError("unsupported_backtest_source", {})
+    skipping = spec.kind == "public"
     _observed(source_revision.assumptions)
     frequency, step = _source_frequency(source_revision)
     # Compare integers before constructing timedelta: offsets can be arbitrarily large.
@@ -186,30 +201,55 @@ def prepare_backtest(
     actuals = actuals_from_archive(archive)
     origins = []
     if len(calendar) >= 4:
-        splits = build_splits(calendar, selection.horizon)
+        # A skipping source reserves room for the periods it cannot score.
+        room = (
+            max(
+                _lead(
+                    nominal,
+                    max(nominal + offset, published.get(nominal, nominal)),
+                    step,
+                )
+                for nominal in calendar
+            )
+            - 1
+            if skipping
+            else 0
+        )
+        splits = build_splits(
+            calendar, selection.horizon + room, stride=selection.horizon
+        )
         positions = {timestamp: index for index, timestamp in enumerate(calendar)}
+
+        def timing(nominal):
+            """Return (issuance, lead) for one origin under the source's rule."""
+            issuance = max(nominal + offset, published.get(nominal, nominal))
+            if skipping:
+                return issuance, _lead(nominal, issuance, step)
+            if issuance >= calendar[positions[nominal] + 1]:
+                # Published once the target has started: the runner reports it.
+                issuance = nominal + offset
+            return issuance, 1
+
         for partition in PARTITIONS:
             members = splits.origins_for(partition, calendar)
             if partition == "final" and origin_target_after is not None:
                 members = tuple(
                     nominal
                     for nominal in members
-                    if calendar[positions[nominal] + 1] > origin_target_after
+                    if calendar[positions[nominal] + timing(nominal)[1]]
+                    > origin_target_after
                 )
             for nominal in members[: settings.max_origins_per_partition]:
                 index = positions[nominal]
-                issuance = max(nominal + offset, published.get(nominal, nominal))
-                if issuance >= calendar[index + 1]:
-                    # Published once the target has started: the runner reports it.
-                    issuance = nominal + offset
+                issuance, lead = timing(nominal)
                 origins.append(
                     PlannedOrigin(
                         ordinal=len(origins),
                         partition=partition,
                         nominal_origin=nominal,
                         issuance_time=issuance,
-                        target_start=calendar[index + 1],
-                        target_end=calendar[index + selection.horizon],
+                        target_start=calendar[index + lead],
+                        target_end=calendar[index + lead + selection.horizon - 1],
                     )
                 )
     if origin_target_after is not None:
@@ -222,6 +262,16 @@ def prepare_backtest(
             origin.model_copy(update={"ordinal": index})
             for index, origin in enumerate(origins)
         ]
+    leads = "/".join(
+        str(lead)
+        for lead in sorted(
+            {
+                (origin.target_start - origin.nominal_origin) // step
+                for origin in origins
+                if origin.nominal_origin in published
+            }
+        )
+    )
     plan = BacktestPlan(
         backtest_id=backtest_id,
         watch_id=watch_id,
@@ -243,6 +293,16 @@ def prepare_backtest(
             ),
             "Only supplied revisions are replayed; upstream-discarded vintages cannot be reconstructed.",
             "Frozen 50/25/25 partitions; earliest bounded origins; no tuning or imputation.",
+            *(
+                (
+                    "Skipped periods: a forecast is issued when its origin's value is "
+                    "published. Periods that had already started by then are forecast "
+                    "but not scored: scored targets start "
+                    f"{leads} steps after the origin and span {selection.horizon} steps.",
+                )
+                if skipping and origins
+                else ()
+            ),
             *(
                 (
                     "Requalification final targets occur strictly after the prior qualification snapshot floor.",

@@ -129,6 +129,7 @@ class RunStorageMixin:
 
     def _validate_discovery_evaluation(self, record: EvaluationRecord) -> None:
         """Bind claimed scores to stored emissions and vintages in trusted code."""
+        from ..backtesting.scoring_window import unstarted_run
         from ..evaluation.metrics import scoring_version_from_assumptions
         from ..evaluation.records import evaluate_run
 
@@ -185,7 +186,7 @@ class RunStorageMixin:
         ):
             raise DomainError("invalid_discovery_evidence", {})
         expected = evaluate_run(
-            run,
+            unstarted_run(run),
             actuals,
             candidate.graph,
             scoring_version=scoring_version_from_assumptions(record.assumptions),

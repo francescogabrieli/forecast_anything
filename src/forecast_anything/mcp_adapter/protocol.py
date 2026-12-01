@@ -86,7 +86,11 @@ class Tool:
                 # Only caller-keyed mutations have a replay guarantee; source
                 # registration and profiling can advance discovery state.
                 idempotent_hint=self.name
-                not in {"register_csv_source", "get_source_profile"},
+                not in {
+                    "register_csv_source",
+                    "register_public_source",
+                    "get_source_profile",
+                },
                 open_world_hint=self.open_world,
             ),
             meta={"ui": {"resourceUri": VIEW_URI}, "ui/resourceUri": VIEW_URI}

@@ -13,7 +13,7 @@ from ..contracts import Capabilities, DomainError
 from ..evaluation.metrics import relative_mae, scoring_version_from_assumptions
 from ..evaluation.records import evaluate_run
 from ..jobs import LeaseGuard
-from ..providers.base import ForecastProvider
+from ..providers.base import ForecastProvider, frequency_step
 from ..runtime import Runtime
 from ..temporal import freeze
 from .contracts import (
@@ -24,6 +24,7 @@ from .contracts import (
     PartitionScore,
 )
 from .planning import PARTITIONS, actuals_from_archive, build_forecast_graph
+from .scoring_window import scored_run
 from .store import BacktestStore
 
 
@@ -133,10 +134,11 @@ def _history(plan, origin):
 
 
 def _validate_results(run, plan, origin, graph):
+    # Forecasts cover every period after the origin, including skipped ones.
     expected = tuple(
         timestamp
         for timestamp in plan.calendar
-        if origin.target_start <= timestamp <= origin.target_end
+        if origin.nominal_origin < timestamp <= origin.target_end
     )
     source = graph.nodes[0].config
     for node_id, result in run.results.items():
@@ -172,6 +174,8 @@ def _execute_origin(runtime, store, plan, actuals, origin, lease_guard):
         plan.selection,
         plan.frequency,
         graph_id=f"backtest-{plan.backtest_id}-{origin.ordinal}",
+        horizon=(origin.target_end - origin.nominal_origin)
+        // frequency_step(plan.frequency),
     )
     run = runtime.run(
         graph,
@@ -192,7 +196,7 @@ def _execute_origin(runtime, store, plan, actuals, origin, lease_guard):
         )
     try:
         evaluation = evaluate_run(
-            run,
+            scored_run(run, origin.target_start, origin.target_end),
             actuals,
             graph,
             operators=runtime.operators,

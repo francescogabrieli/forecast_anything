@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Spectral:wght@400;500&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+:root{--skin:#eadfce;--ink:#3b1208;--pig:#b8412a;--iri:#0f8f8a}
+*{margin:0;box-sizing:border-box}body{width:1440px;height:900px;background:var(--skin);color:var(--ink);overflow:hidden;position:relative;font-family:Spectral,serif}
+canvas{position:absolute;inset:0}
+header{position:absolute;top:22px;left:40px;right:40px;display:flex;justify-content:space-between;align-items:baseline;z-index:2}
+nav{background:var(--skin);padding:8px 16px}
+.brand{font-family:Archivo;font-weight:800;font-size:21px;font-variation-settings:"wdth" 110}
+nav a{font-family:Archivo;font-size:15px;margin-left:28px}
+.panel{position:absolute;left:0;top:0;bottom:0;width:820px;background:linear-gradient(90deg,var(--skin) 80%,rgba(234,223,206,0));z-index:1}
+h1{position:absolute;left:52px;top:150px;font-family:Archivo;font-variation-settings:"wdth" 62;font-weight:900;font-size:176px;line-height:.82;letter-spacing:-3px;z-index:2;text-transform:uppercase}
+h1 em{font-style:normal;color:var(--pig)}
+.sub{position:absolute;left:56px;top:560px;width:500px;font-size:24px;line-height:1.32;z-index:2}
+.cta{position:absolute;left:56px;top:690px;display:flex;gap:24px;align-items:center;z-index:2}
+.btn{font-family:Archivo;background:var(--ink);color:var(--skin);font-weight:700;font-size:17px;padding:15px 22px}
+.cmd{font-family:"JetBrains Mono";font-size:14px;border-bottom:1px solid var(--ink);padding-bottom:6px}
+</style></head><body><canvas id="c" width="1440" height="900"></canvas><div class="panel"></div>
+<header><span class="brand">Forecast Anything</span><nav><a>How it works</a><a>Results</a><a>Docs</a><a>GitHub ↗</a></nav></header>
+<h1>Forecast<br><em>anything.</em></h1>
+<p class="sub">Every day of your data is a living cell. Timestral grows the forecast where the record stops, and leaves its doubt in plain sight.</p>
+<div class="cta"><span class="btn">Star on GitHub ↗</span><span class="cmd">$ forecast-anything setup</span></div>
+<script>
+const c=document.getElementById('c').getContext('2d');let s=5;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
+const step=13,cols=Math.ceil(1440/step),rows=Math.ceil(900/step),cutCol=88;
+for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+ const x=i*step+(j%2?step/2:0),y=j*step;
+ const wave=.5+.28*Math.sin(i/7+j/11)+.18*Math.sin(i/2.3)*Math.cos(j/5)+.1*Math.sin((i+j)/3.1);
+ let v=Math.max(.05,Math.min(1,wave+(r()-.5)*.18));
+ if(i>cutCol){const d=(i-cutCol)/(cols-cutCol);v=v*(1-d*.55)+r()*d*.35;c.fillStyle=`rgba(15,143,138,${.35+.55*v})`}
+ else c.fillStyle=`rgba(${150+80*v|0},${40+40*v|0},${25+15*v|0},${.4+.6*v})`;
+ c.beginPath();c.arc(x,y,step*.5*v,0,7);c.fill()}
+c.fillStyle='#0f8f8a';c.fillRect(cutCol*step+step/2,0,2,900);
+</script></body></html>
