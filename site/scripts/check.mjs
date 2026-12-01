@@ -60,10 +60,19 @@ try {
   assert.notEqual(await page.locator('#plate .history').getAttribute('d'), before);
   // The real plate's cutoff redraws the forecast and the in-band count.
   const vite = page.locator('#vite-plate .cut-control input');
+  // The latest published cutoff comes after the npm outage days, so their bridge is drawn.
+  assert.ok(await page.locator('#vite-plate .gap').getAttribute('d'));
   const median = await page.locator('#vite-plate .median').getAttribute('d');
   await vite.focus();
   await page.keyboard.press('ArrowLeft');
   assert.notEqual(await page.locator('#vite-plate .median').getAttribute('d'), median);
+  // Stepping back crosses the npm outage days without sticking: every step is a new published cutoff.
+  const dates = [];
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('ArrowLeft');
+    dates.push(await page.locator('#vite-plate .readout .cut-date').textContent());
+  }
+  assert.equal(new Set(dates).size, dates.length);
   assert.match(await page.locator('#vite-plate .tally').textContent(), /^\d+ of \d+ later days inside the band$/);
   assert.equal(await page.locator('.copy').first().isVisible(), true);
   for (const href of ['LICENSE.txt', 'font-license.txt', 'favicon.svg']) {
