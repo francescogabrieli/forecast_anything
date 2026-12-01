@@ -11,7 +11,9 @@ file written by the public demo protocol, for example:
   uv run --locked --extra dev python scripts/build_site_plate.py \
       .local/demo-series/raw/npm_vite.json site/src/plate-data.json
 
-It reads no network and is not part of routine checks.
+It reads no network and is not part of routine checks. npm reports 0 downloads
+for every package on days its counter was down (14, 19 and 20 October 2026), so
+a zero is kept as a missing value: never shown as an outcome, never counted.
 """
 
 from __future__ import annotations
@@ -53,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
             event_time=midnight(day),
             available_at=midnight(day) + DELAY,
             revision="published",
-            value=float(value),
+            value=float(value) if value else None,
             unit="downloads",
         )
         for day, value in rows
@@ -105,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         "levels": [float(q) for q in LEVELS],
         "first_day": first.isoformat(),
         "scale": SCALE,
-        "values": [round(value / SCALE) for _, value in shown],
+        "values": [round(value / SCALE) if value else None for _, value in shown],
         "cuts": cuts,
     }
     args.out.write_text(json.dumps(payload, separators=(",", ":")) + "\n")

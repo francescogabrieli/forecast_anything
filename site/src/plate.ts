@@ -1,38 +1,41 @@
-// The engraved plate: daily npm downloads of vite, a cutoff, and the forecast
-// Timestral 28M issued from what was published by that cutoff. The data comes
-// from scripts/build_site_plate.py; nothing here is simulated, so the static
+// The engraved plate: an illustrative daily series, the cutoff, and futures
+// sampled from what was known at that cutoff. Deterministic, so the static
 // render and the browser draw the same plate.
-import DATA from './plate-data.json';
 
 export const PLATE = {
   width: 1000,
   height: 1000,
   left: 40,
   step: 10,
-  horizon: DATA.horizon,
+  points: 93,
+  horizon: 44,
+  samples: 96,
   historyWindow: 22,
   defaultCut: 46,
-  minCut: DATA.cuts[0].cut,
-  maxCut: DATA.cuts[DATA.cuts.length - 1].cut,
+  minCut: 18,
+  maxCut: 78,
 } as const;
 
-export const PLATE_DATA = {
-  label: DATA.label,
-  firstDay: DATA.first_day,
-  delayDays: DATA.availability_delay_days,
-  model: DATA.model,
-  levels: DATA.levels,
-};
+function seeded(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+}
 
-// Higher values sit higher on the plate, inside the band the rings frame.
-const TOP = 380;
-const BOTTOM = 680;
-const all = [...DATA.values, ...DATA.cuts.flatMap(c => [...c.quantiles[0], ...c.quantiles[c.quantiles.length - 1]])];
-const low = Math.min(...all);
-const high = Math.max(...all);
-const yOf = (value: number) => BOTTOM - ((value - low) / (high - low)) * (BOTTOM - TOP);
+function normal(random: () => number) {
+  const u = random() || 1e-9;
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
+}
 
-export const SERIES: number[] = DATA.values.map(yOf);
+const level = (i: number) => 540 + 52 * Math.sin(i / 2.6) + 34 * Math.sin(i / 9);
+
+// The series a user would have observed, including what arrived later.
+export const SERIES: number[] = (() => {
+  const random = seeded(20261129);
+  return Array.from({ length: PLATE.points + PLATE.horizon }, (_, i) => level(i) + normal(random) * 11);
+})();
 
 export const xAt = (i: number) => PLATE.left + i * PLATE.step;
 
@@ -43,38 +46,36 @@ export interface Plate {
   cut: number;
   cutX: number;
   cutY: number;
-  cutDay: string;
   history: string;
   later: Array<[number, number]>;
-  band: string;
   futures: string[];
   median: string;
 }
 
-export function dayAt(index: number) {
-  const day = new Date(`${DATA.first_day}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() + index);
-  return day.toISOString().slice(0, 10);
-}
-
 export function drawPlate(cut: number = PLATE.defaultCut): Plate {
   const k = Math.max(PLATE.minCut, Math.min(PLATE.maxCut, Math.round(cut)));
-  const forecast = DATA.cuts[k - PLATE.minCut];
+  const random = seeded(7919 + k);
   const cutX = xAt(k);
   const cutY = SERIES[k];
   // The last stretch of history before the cutoff, so the line starts right of
   // the headline while the rings run beneath it.
   const from = Math.max(0, k - PLATE.historyWindow);
   const history = path(SERIES.slice(from, k + 1).map((y, i) => [xAt(from + i), y]));
+  const steps = Math.min(PLATE.horizon, PLATE.points - 1 - k + PLATE.horizon);
   const later: Array<[number, number]> = [];
-  for (let h = 1; h <= PLATE.horizon && k + h < SERIES.length; h++) later.push([xAt(k + h), SERIES[k + h]]);
-  // Each quantile starts at the last published value, so the fan opens from the cutoff.
-  const line = (values: number[]): Array<[number, number]> => [[cutX, cutY], ...values.map((v, h): [number, number] => [xAt(k + h + 1), yOf(v)])];
-  const lines = forecast.quantiles.map(line);
-  const middle = Math.floor(lines.length / 2);
-  const outer = lines[lines.length - 1];
-  const inner = lines[0];
-  const band = `${path(outer)}${path([...inner].reverse()).replace(/^M/, 'L')}Z`;
-  const futures = lines.filter((_, i) => i !== middle).map(path);
-  return { cut: k, cutX, cutY, cutDay: dayAt(k), history, later, band, futures, median: path(lines[middle]) };
+  for (let h = 1; h <= steps && k + h < SERIES.length; h++) later.push([xAt(k + h), SERIES[k + h]]);
+  // The model only knows the seasonal level and the last observed offset.
+  const offset = cutY - level(k);
+  const centre = (h: number) => level(k + h) + offset * Math.exp(-h / 6);
+  const median = path(Array.from({ length: steps + 1 }, (_, h) => [xAt(k + h), h ? centre(h) : cutY]));
+  const futures = Array.from({ length: PLATE.samples }, () => {
+    let drift = 0;
+    const points: Array<[number, number]> = [[cutX, cutY]];
+    for (let h = 1; h <= steps; h++) {
+      drift += normal(random) * 3.4;
+      points.push([xAt(k + h), centre(h) + drift * Math.sqrt(h) * 0.9 + normal(random) * 4]);
+    }
+    return path(points);
+  });
+  return { cut: k, cutX, cutY, history, later, futures, median };
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { PLATE, PLATE_DATA, drawPlate, xAt } from './plate';
+import { PLATE, drawPlate, xAt } from './plate';
 import { DOMAINS, PROTOCOL_URL, REPO, RESULTS_URL } from './results';
+import { DEFAULT_CUT, GRID, MONTHS, TOTAL, VITE, drawVite, vx } from './vitePlate';
 
 const DOCS = `${REPO}/tree/main/docs`;
 const ISSUES = `${REPO}/labels/good%20first%20issue`;
@@ -65,9 +66,9 @@ function PlateFigure() {
   return (
     <figure className="plate" id="plate" data-cut={plate.cut}>
       <svg viewBox="0 20 1000 940" preserveAspectRatio="xMinYMid slice" role="img" aria-labelledby="plate-title plate-desc">
-        <title id="plate-title">Engraved plate of a real forecast: daily npm downloads of vite</title>
+        <title id="plate-title">Engraved plate of an illustrative forecast</title>
         <desc id="plate-desc">
-          Daily npm downloads of vite up to a cutoff, the values that arrived later as dots, and the forecast Timestral 28M issued from what was published at that cutoff: its 10 to 90% quantile band hatched, its other quantiles as fine lines and its median in red.
+          An observed daily series up to a cutoff, the values that arrived later as dots, a fan of possible futures sampled from what was known at the cutoff, and their median in red.
         </desc>
         <defs>
           <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -76,7 +77,6 @@ function PlateFigure() {
         </defs>
         <Rings />
         <g className="futures">
-          <path d={plate.band} className="band" />
           {plate.futures.map((d, i) => (
             <path key={i} d={d} className="future" />
           ))}
@@ -92,10 +92,10 @@ function PlateFigure() {
         <circle className="cut-ring" cx={plate.cutX} cy={plate.cutY} r={26} />
         <circle className="cut-dot" cx={plate.cutX} cy={plate.cutY} r={11} />
         <text className="plate-label cut-label" x={plate.cutX + 14} y={168}>
-          CUTOFF <tspan className="cut-date">{plate.cutDay}</tspan><tspan className="long"> · KNOWN UNTIL HERE</tspan>
+          CUTOFF<tspan className="long"> · KNOWN UNTIL HERE</tspan>
         </text>
         <text className="plate-label observed-label" x={plate.cutX - 200} y={420}>OBSERVED</text>
-        <text className="plate-label" x={640} y={300}>FORECAST · 10–90%</text>
+        <text className="plate-label" x={640} y={300}>POSSIBLE FUTURES</text>
         <Ruler cutX={plate.cutX} />
       </svg>
       <label className="cut-control" hidden>
@@ -103,7 +103,80 @@ function PlateFigure() {
         <input type="range" min={PLATE.minCut} max={PLATE.maxCut} defaultValue={PLATE.defaultCut} step={1} />
       </label>
       <figcaption>
-        <span>Fig. 1.</span> Daily {PLATE_DATA.label}. At each cutoff, Timestral 28M forecast {PLATE.horizon} days ahead from the days published by then, counting each day {PLATE_DATA.delayDays} days after it starts. Dots are what arrived later. One series, chosen for the demo, not a measure of accuracy.
+        <span>Fig. 1.</span> An illustrative series. Dots are the values that arrived after the cutoff.
+      </figcaption>
+    </figure>
+  );
+}
+
+function VitePlateFigure() {
+  const plate = drawVite();
+  const axis = VITE.bottom + 24;
+  return (
+    <figure className="vite" id="vite-plate" data-cut={plate.cut}>
+      <p className="readout" aria-live="polite">
+        Cutoff <data className="cut-date" value={plate.cutDay}>{plate.cutDay}</data>
+        <span className="tally">
+          <data className="inside">{plate.inside}</data> of <data className="scored">{plate.scored}</data> later days inside the band
+        </span>
+        <span className="total">
+          All {VITE.maxCut - VITE.minCut + 1} cutoffs: <data value={TOTAL.inside}>{TOTAL.inside.toLocaleString('en')}</data> of <data value={TOTAL.scored}>{TOTAL.scored.toLocaleString('en')}</data>, {Math.round((100 * TOTAL.inside) / TOTAL.scored)}%
+        </span>
+      </p>
+      <svg viewBox={`0 0 ${VITE.width} ${VITE.height}`} role="img" aria-labelledby="vite-title vite-desc">
+        <title id="vite-title">Daily npm downloads of vite with a Timestral 28M forecast from one cutoff</title>
+        <desc id="vite-desc">
+          The downloads published by the cutoff as a black line, the values that arrived later as blue dots, and the forecast issued from the cutoff: its 10 to 90% band hatched, its other quantiles as fine lines and its median in red.
+        </desc>
+        <defs>
+          <pattern id="vite-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" className="hatch-line" />
+          </pattern>
+          <clipPath id="vite-clip">
+            <rect x={vx(0)} y={VITE.top - 20} width={vx(VITE.days) - vx(0)} height={VITE.bottom - VITE.top + 40} />
+          </clipPath>
+        </defs>
+        <g className="grid" aria-hidden="true">
+          {GRID.map(({ y, label }) => (
+            <g key={label}>
+              <line x1={vx(0)} x2={vx(VITE.days - 1)} y1={y} y2={y} />
+              <text x={vx(0) - 14} y={y + 5} textAnchor="end" className="axis-label">{label}</text>
+            </g>
+          ))}
+          <line x1={vx(0)} x2={vx(VITE.days - 1)} y1={axis} y2={axis} className="ruler-base" />
+          {MONTHS.map(({ x, label }) => (
+            <g key={label}>
+              <line x1={x} x2={x} y1={axis} y2={axis + 12} className="tick" />
+              <text x={x + 6} y={axis + 30} className="axis-label">{label}</text>
+            </g>
+          ))}
+          {Array.from({ length: VITE.maxCut - VITE.minCut + 1 }, (_, i) => (
+            <line key={i} x1={vx(VITE.minCut + i)} x2={vx(VITE.minCut + i)} y1={axis} y2={axis + 5} className="tick" />
+          ))}
+        </g>
+        <g className="futures" clipPath="url(#vite-clip)">
+          <path d={plate.band} className="band" />
+          {plate.futures.map((d, i) => (
+            <path key={i} d={d} className="future" />
+          ))}
+        </g>
+        <g className="later">
+          {plate.later.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={3} />
+          ))}
+        </g>
+        <path d={plate.history} className="history" />
+        <path d={plate.median} className="median" />
+        <line className="cut-rule" x1={plate.cutX} x2={plate.cutX} y1={VITE.top - 20} y2={axis} />
+        <path className="cut-index" d={`M${plate.cutX} ${axis - 4}l-7 -12h14z`} />
+        <circle className="cut-dot" cx={plate.cutX} cy={plate.cutY} r={7} />
+      </svg>
+      <label className="cut-control" hidden>
+        <span className="visually-hidden">Cutoff date</span>
+        <input type="range" min={VITE.minCut} max={VITE.maxCut} defaultValue={DEFAULT_CUT} step={1} aria-valuetext={plate.cutDay} />
+      </label>
+      <figcaption>
+        <span>Fig. 3.</span> Daily {VITE.label}. Each forecast runs {VITE.horizon} days from what npm had published at the cutoff; a day counts {VITE.delayDays} days after it starts. The hatched band runs from the 10th to the 90th percentile, so it should hold about 80% of what happens; dots are what did. npm reported no downloads for any package on 14, 19 and 20 October; those days are left blank.
       </figcaption>
     </figure>
   );
@@ -270,6 +343,17 @@ export function App() {
           <KnownFigure />
         </Section>
 
+        <Section
+          id="check"
+          title="Now on a series you know."
+          lede="Drag the cutoff. The forecast redraws from the days npm had published by then, and the dots show what came next."
+        >
+          <VitePlateFigure />
+          <p className="aside">
+            We fixed 25 public series and the pass mark before running anything: a lower week-ahead error than a weekly seasonal baseline in all three backtest periods, and 80% intervals that caught between 70 and 90% of outcomes. Timestral passed on 12. vite is one of them; react is not.
+          </p>
+        </Section>
+
         <Section id="how" title="Ask in plain language. The core does the arithmetic.">
           <ol className="steps">
             <li>
@@ -336,7 +420,7 @@ export function App() {
         <section className="close" aria-labelledby="close-title">
           <h2 id="close-title">Forecast anything. Check everything.</h2>
           <p>
-            Open source under Apache 2.0, built in the open. Parquet, Google Sheets, Cursor and VS Code support are waiting as{' '}
+            Open source under Apache 2.0. Parquet, Google Sheets, Cursor and VS Code support are waiting as{' '}
             <a href={ISSUES}>good first issues</a>.
           </p>
           <a className="button" href={REPO}>

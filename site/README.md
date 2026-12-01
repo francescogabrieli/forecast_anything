@@ -14,7 +14,9 @@ Open [the local preview](http://127.0.0.1:4176/). The generated site is in `site
 
 ## Content sources
 
-- `src/plate.ts` draws the hero plate from `src/plate-data.json`: daily npm downloads of vite and, for every cutoff on the scale, the quantiles Timestral 28M forecast from the days published by then. `scripts/build_site_plate.py` regenerates the file from a raw series captured by the public demo protocol; it needs the local weights. The same code runs at build time and in the browser.
+- `src/plate.ts` draws the hero plate. Its series is synthetic and seeded, and labelled on the page as illustrative.
+- `src/vitePlate.ts` draws Fig. 3 from `src/plate-data.json`: daily npm downloads of vite and, for every cutoff, the quantiles Timestral 28M forecast from the days published by then. `scripts/build_site_plate.py` regenerates the file from a raw series captured by the public demo protocol; it needs the local weights. The figure opens on the latest cutoff and always shows the in-band total across all cutoffs.
+- Both run the same code at build time and in the browser.
 - `src/results.ts` holds the V1 holdout numbers. They are copied from [`benchmarks/v1-holdout-results.md`](../benchmarks/v1-holdout-results.md); update both together.
 - Motion uses [Motion](https://motion.dev/). The fonts (Anton, Libre Caslon Text, JetBrains Mono) are bundled locally under the [SIL Open Font License](src/fonts/OFL.txt).
 
