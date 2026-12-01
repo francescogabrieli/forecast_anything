@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## 0.2.1 (2026-12-01)
+
+- The links on the PyPI project page work: the README now uses absolute URLs.
+- The README no longer includes the animated code map.
+- The website no longer flashes the finished chart before its drawing animation.
+
+No changes to the package code.
+
 ## 0.2.0 (2026-11-29)
 
 The first release on PyPI, as `forecast-anything`.
