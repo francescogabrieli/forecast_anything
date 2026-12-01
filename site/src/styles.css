@@ -117,7 +117,7 @@ figcaption > span:first-child, caption > span:first-child { font-style: normal; 
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
     mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
   }
-  .plate figcaption { position: absolute; right: var(--gutter); bottom: 18px; white-space: nowrap; padding: 6px 0 6px 14px; z-index: 1; color: var(--ink-soft); }
+  .plate figcaption { position: absolute; right: var(--gutter); bottom: 18px; max-width: min(40rem, 52vw); padding: 6px 0 6px 14px; z-index: 1; color: var(--ink-soft); }
   .hero { overflow: visible; }
   main { overflow-x: clip; }
 }
@@ -131,6 +131,7 @@ figcaption > span:first-child, caption > span:first-child { font-style: normal; 
 .cut-index { fill: var(--red); }
 .hatch-line { stroke: var(--ink); stroke-width: 0.8; opacity: 0.55; }
 .future { fill: none; stroke: var(--ink); stroke-width: 0.65; opacity: 0.42; }
+.band { fill: url(#hatch); stroke: none; opacity: 0.7; }
 .later circle { fill: var(--blue); opacity: 0.8; }
 .history { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
 .median { fill: none; stroke: var(--red); stroke-width: 3; stroke-linejoin: round; }
