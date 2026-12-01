@@ -20,6 +20,9 @@ function redraw(cut: number) {
   svg.querySelectorAll<SVGPathElement>('.future').forEach((path, i) => path.setAttribute('d', plate.futures[i]));
   svg.querySelector('.history')!.setAttribute('d', plate.history);
   svg.querySelector('.median')!.setAttribute('d', plate.median);
+  svg.querySelector('.band')!.setAttribute('d', plate.band);
+  const date = svg.querySelector('.cut-date')!;
+  date.textContent = plate.cutDay;
   const later = svg.querySelector('.later')!;
   later.replaceChildren(
     ...plate.later.map(([x, y]) => {

@@ -21,7 +21,8 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' ').toLowerCase(), 'see what comes next. check it later.');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `no horizontal scroll at ${width}`);
-    assert.equal(await page.locator('#plate .future').count(), 96);
+    assert.equal(await page.locator('#plate .future').count(), 8);
+    assert.equal(await page.locator('#plate .band').count(), 1);
     assert.equal(await page.locator('#plate .history').count(), 1);
     assert.equal(await page.locator('#plate .median').count(), 1);
     for (const [name, value] of Object.entries(expected)) {
@@ -66,7 +67,7 @@ try {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const plain = await context.newPage();
   await plain.goto(base);
-  assert.equal(await plain.locator('#plate .future').count(), 96);
+  assert.equal(await plain.locator('#plate .future').count(), 8);
   assert.equal(await plain.locator('tbody tr').count(), 4);
   assert.equal(await plain.locator('.cut-control').getAttribute('hidden'), '');
   await context.close();

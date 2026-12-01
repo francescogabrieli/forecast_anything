@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PLATE, drawPlate, xAt } from './plate';
+import { PLATE, PLATE_DATA, drawPlate, xAt } from './plate';
 import { DOMAINS, PROTOCOL_URL, REPO, RESULTS_URL } from './results';
 
 const DOCS = `${REPO}/tree/main/docs`;
@@ -65,9 +65,9 @@ function PlateFigure() {
   return (
     <figure className="plate" id="plate" data-cut={plate.cut}>
       <svg viewBox="0 20 1000 940" preserveAspectRatio="xMinYMid slice" role="img" aria-labelledby="plate-title plate-desc">
-        <title id="plate-title">Engraved plate of an illustrative forecast</title>
+        <title id="plate-title">Engraved plate of a real forecast: daily npm downloads of vite</title>
         <desc id="plate-desc">
-          An observed daily series up to a cutoff, the values that arrived later as dots, a fan of possible futures sampled from what was known at the cutoff, and their median in red.
+          Daily npm downloads of vite up to a cutoff, the values that arrived later as dots, and the forecast Timestral 28M issued from what was published at that cutoff: its 10 to 90% quantile band hatched, its other quantiles as fine lines and its median in red.
         </desc>
         <defs>
           <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -76,6 +76,7 @@ function PlateFigure() {
         </defs>
         <Rings />
         <g className="futures">
+          <path d={plate.band} className="band" />
           {plate.futures.map((d, i) => (
             <path key={i} d={d} className="future" />
           ))}
@@ -91,10 +92,10 @@ function PlateFigure() {
         <circle className="cut-ring" cx={plate.cutX} cy={plate.cutY} r={26} />
         <circle className="cut-dot" cx={plate.cutX} cy={plate.cutY} r={11} />
         <text className="plate-label cut-label" x={plate.cutX + 14} y={168}>
-          CUTOFF<tspan className="long"> · KNOWN UNTIL HERE</tspan>
+          CUTOFF <tspan className="cut-date">{plate.cutDay}</tspan><tspan className="long"> · KNOWN UNTIL HERE</tspan>
         </text>
         <text className="plate-label observed-label" x={plate.cutX - 200} y={420}>OBSERVED</text>
-        <text className="plate-label" x={640} y={300}>POSSIBLE FUTURES</text>
+        <text className="plate-label" x={640} y={300}>FORECAST · 10–90%</text>
         <Ruler cutX={plate.cutX} />
       </svg>
       <label className="cut-control" hidden>
@@ -102,7 +103,7 @@ function PlateFigure() {
         <input type="range" min={PLATE.minCut} max={PLATE.maxCut} defaultValue={PLATE.defaultCut} step={1} />
       </label>
       <figcaption>
-        <span>Fig. 1.</span> An illustrative series. Dots are the values that arrived after the cutoff.
+        <span>Fig. 1.</span> Daily {PLATE_DATA.label}. At each cutoff, Timestral 28M forecast {PLATE.horizon} days ahead from the days published by then, counting each day {PLATE_DATA.delayDays} days after it starts. Dots are what arrived later. One series, chosen for the demo, not a measure of accuracy.
       </figcaption>
     </figure>
   );
