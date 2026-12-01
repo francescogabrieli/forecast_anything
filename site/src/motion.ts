@@ -1,7 +1,7 @@
 // Progressive enhancement: the static page is complete without this script.
 import { animate, inView, stagger } from 'motion';
 import { PLATE, drawPlate, xAt } from './plate';
-import { VITE, drawVite, vx } from './vitePlate';
+import { CUTS, VITE, drawVite, vx } from './vitePlate';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
@@ -138,6 +138,7 @@ function viteCutoff() {
     svg.querySelector('.band')!.setAttribute('d', plate.band);
     svg.querySelectorAll<SVGPathElement>('.future').forEach((path, i) => path.setAttribute('d', plate.futures[i]));
     svg.querySelector('.history')!.setAttribute('d', plate.history);
+    svg.querySelector('.gap')!.setAttribute('d', plate.gaps);
     svg.querySelector('.median')!.setAttribute('d', plate.median);
     svg.querySelector('.later')!.replaceChildren(
       ...plate.later.map(([x, y]) => {
@@ -160,11 +161,13 @@ function viteCutoff() {
     figure.querySelector('.readout .inside')!.textContent = String(plate.inside);
     figure.querySelector('.readout .scored')!.textContent = String(plate.scored);
     range.setAttribute('aria-valuetext', plate.cutDay);
-    if (Number(range.value) !== plate.cut) range.value = String(plate.cut);
+    // The range steps through published cutoffs only, so the keyboard never sticks on a gap.
+    const index = CUTS.indexOf(plate.cut);
+    if (Number(range.value) !== index) range.value = String(index);
   };
   control.hidden = false;
   figure.dataset.draggable = '';
-  range.addEventListener('input', () => redraw(Number(range.value)));
+  range.addEventListener('input', () => redraw(CUTS[Number(range.value)]));
   const toCut = (event: PointerEvent) => {
     const matrix = svg.getScreenCTM();
     if (!matrix) return Number(figure.dataset.cut);

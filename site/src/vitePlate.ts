@@ -37,20 +37,29 @@ export const vy = (thousands: number) => VITE.bottom - ((thousands - low) / (hig
 const path = (points: Array<[number, number]>) =>
   points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 
-// A line that lifts the pen over missing days.
-const broken = (from: number, to: number) => {
-  let d = '';
-  let pen = false;
+// The observed line, plus dashed bridges over the days npm reported nothing.
+// A bridge joins the published days on either side; it is not a value.
+const observed = (from: number, to: number) => {
+  let line = '';
+  let gaps = '';
+  let previous: [number, number] | null = null;
+  let skipped = false;
   for (let i = from; i <= to; i++) {
     const v = DATA.values[i];
     if (v === null) {
-      pen = false;
+      skipped = true;
       continue;
     }
-    d += `${pen ? 'L' : 'M'}${vx(i).toFixed(1)},${vy(v).toFixed(1)}`;
-    pen = true;
+    const point: [number, number] = [vx(i), vy(v)];
+    const at = `${point[0].toFixed(1)},${point[1].toFixed(1)}`;
+    if (previous && skipped) {
+      gaps += `M${previous[0].toFixed(1)},${previous[1].toFixed(1)}L${at}`;
+      line += `M${at}`;
+    } else line += `${previous ? 'L' : 'M'}${at}`;
+    previous = point;
+    skipped = false;
   }
-  return d;
+  return { line, gaps };
 };
 
 export function dayAt(index: number) {
@@ -78,6 +87,7 @@ export interface VitePlate {
   cutY: number;
   cutDay: string;
   history: string;
+  gaps: string;
   later: Array<[number, number]>;
   band: string;
   futures: string[];
@@ -86,17 +96,23 @@ export interface VitePlate {
   scored: number;
 }
 
+// A cutoff stops only on days npm published, so the fan always opens from a value.
+export const CUTS = DATA.cuts.filter(({ cut }) => DATA.values[cut] !== null).map(({ cut }) => cut);
+export const CUT_COUNT = CUTS.length;
+
+// The nearest published cutoff, preferring the earlier one on a tie.
+const snap = (cut: number) =>
+  CUTS.reduce((best, c) => (Math.abs(c - cut) < Math.abs(best - cut) ? c : best), CUTS[0]);
+
 // The plate opens on the latest cutoff: a fixed rule, not the most flattering one.
-export const DEFAULT_CUT = VITE.maxCut;
+export const DEFAULT_CUT = CUTS[CUTS.length - 1];
 
 export function drawVite(cut: number = DEFAULT_CUT): VitePlate {
-  const k = Math.max(VITE.minCut, Math.min(VITE.maxCut, Math.round(cut)));
+  const k = snap(Math.round(cut));
   const { quantiles } = DATA.cuts[k - VITE.minCut];
   const cutX = vx(k);
-  // The last published value; on a missing day the fan opens from the median's first step.
-  const last = DATA.values[k];
-  const cutY = vy(last ?? quantiles[Math.floor(quantiles.length / 2)][0]);
-  const history = broken(0, k);
+  const cutY = vy(DATA.values[k] as number);
+  const { line: history, gaps } = observed(0, k);
   const later: Array<[number, number]> = [];
   for (let h = 1; h <= VITE.horizon && k + h < VITE.days; h++) {
     const v = DATA.values[k + h];
@@ -123,6 +139,7 @@ export function drawVite(cut: number = DEFAULT_CUT): VitePlate {
     cutY,
     cutDay: iso(k),
     history,
+    gaps,
     later,
     band,
     futures: lines.filter((_, i) => i !== middle).map(path),
@@ -133,8 +150,8 @@ export function drawVite(cut: number = DEFAULT_CUT): VitePlate {
 }
 
 // Every cutoff together, so a lucky or unlucky cutoff is read against the whole.
-export const TOTAL = DATA.cuts.reduce(
-  (sum, { cut }) => {
+export const TOTAL = CUTS.reduce(
+  (sum, cut) => {
     const { inside, scored } = drawVite(cut);
     return { inside: sum.inside + inside, scored: sum.scored + scored };
   },

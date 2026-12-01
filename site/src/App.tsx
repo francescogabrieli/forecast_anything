@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PLATE, drawPlate, xAt } from './plate';
 import { DOMAINS, PROTOCOL_URL, REPO, RESULTS_URL } from './results';
-import { DEFAULT_CUT, GRID, MONTHS, TOTAL, VITE, drawVite, vx } from './vitePlate';
+import { CUT_COUNT, GRID, MONTHS, TOTAL, VITE, drawVite, vx } from './vitePlate';
 
 const DOCS = `${REPO}/tree/main/docs`;
 const ISSUES = `${REPO}/labels/good%20first%20issue`;
@@ -120,7 +120,7 @@ function VitePlateFigure() {
           <data className="inside">{plate.inside}</data> of <data className="scored">{plate.scored}</data> later days inside the band
         </span>
         <span className="total">
-          All {VITE.maxCut - VITE.minCut + 1} cutoffs: <data value={TOTAL.inside}>{TOTAL.inside.toLocaleString('en')}</data> of <data value={TOTAL.scored}>{TOTAL.scored.toLocaleString('en')}</data>, {Math.round((100 * TOTAL.inside) / TOTAL.scored)}%
+          All {CUT_COUNT} cutoffs: <data value={TOTAL.inside}>{TOTAL.inside.toLocaleString('en')}</data> of <data value={TOTAL.scored}>{TOTAL.scored.toLocaleString('en')}</data>, {Math.round((100 * TOTAL.inside) / TOTAL.scored)}%
         </span>
       </p>
       <svg viewBox={`0 0 ${VITE.width} ${VITE.height}`} role="img" aria-labelledby="vite-title vite-desc">
@@ -165,6 +165,7 @@ function VitePlateFigure() {
             <circle key={i} cx={x} cy={y} r={3} />
           ))}
         </g>
+        <path d={plate.gaps} className="gap" />
         <path d={plate.history} className="history" />
         <path d={plate.median} className="median" />
         <line className="cut-rule" x1={plate.cutX} x2={plate.cutX} y1={VITE.top - 20} y2={axis} />
@@ -173,10 +174,10 @@ function VitePlateFigure() {
       </svg>
       <label className="cut-control" hidden>
         <span className="visually-hidden">Cutoff date</span>
-        <input type="range" min={VITE.minCut} max={VITE.maxCut} defaultValue={DEFAULT_CUT} step={1} aria-valuetext={plate.cutDay} />
+        <input type="range" min={0} max={CUT_COUNT - 1} defaultValue={CUT_COUNT - 1} step={1} aria-valuetext={plate.cutDay} />
       </label>
       <figcaption>
-        <span>Fig. 3.</span> Daily {VITE.label}. Each forecast runs {VITE.horizon} days from what npm had published at the cutoff; a day counts {VITE.delayDays} days after it starts. The hatched band runs from the 10th to the 90th percentile, so it should hold about 80% of what happens; dots are what did. npm reported no downloads for any package on 14, 19 and 20 October; those days are left blank.
+        <span>Fig. 3.</span> Daily {VITE.label}. Each forecast runs {VITE.horizon} days from what npm had published at the cutoff; a day counts {VITE.delayDays} days after it starts. The hatched band runs from the 10th to the 90th percentile, so it should hold about 80% of what happens; dots are what did. npm reported no downloads for any package on 14, 19 and 20 October; the dashed line bridges those days and they are not scored.
       </figcaption>
     </figure>
   );
