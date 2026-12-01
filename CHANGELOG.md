@@ -6,7 +6,7 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 - The links on the PyPI project page work: the README now uses absolute URLs.
 - The README no longer includes the animated code map.
-- The website no longer flashes the finished chart before its drawing animation.
+- The website no longer flashes the finished chart before its drawing animation, and the forecast lines no longer jitter while they appear.
 
 No changes to the package code.
 

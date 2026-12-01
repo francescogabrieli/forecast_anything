@@ -14,6 +14,8 @@ function redraw(cut: number) {
   if (!svg) return;
   const plate = drawPlate(cut);
   if (Number(figure!.dataset.cut) === plate.cut) return;
+  finishIntro();
+  finishIntro = () => {};
   figure!.dataset.cut = String(plate.cut);
   svg.querySelectorAll<SVGPathElement>('.future').forEach((path, i) => path.setAttribute('d', plate.futures[i]));
   svg.querySelector('.history')!.setAttribute('d', plate.history);
@@ -44,27 +46,51 @@ function redraw(cut: number) {
   if (range && Number(range.value) !== plate.cut) range.value = String(plate.cut);
 }
 
-function draw(path: SVGPathElement, options: { duration: number; delay?: number; opacity?: [number, number] }) {
-  const length = path.getTotalLength();
-  path.style.strokeDasharray = `${length}`;
-  path.style.strokeDashoffset = `${length}`;
-  if (options.opacity) path.style.opacity = String(options.opacity[0]);
-  const keyframes: Record<string, unknown> = { strokeDashoffset: [length, 0] };
-  if (options.opacity) keyframes.opacity = options.opacity;
-  return animate(path, keyframes, { duration: options.duration, delay: options.delay ?? 0, ease: [0.16, 1, 0.3, 1] }).then(() => {
-    path.style.strokeDasharray = '';
-    path.style.strokeDashoffset = '';
+// The lines never move while they are drawn: a single clip uncovers them from
+// left to right. Animating each of the jagged futures on its own made them jitter.
+let finishIntro = () => {};
+
+function wipe(targets: SVGElement[], from: number, to: number, options: { duration: number; delay?: number }) {
+  const clip = document.createElementNS(NS, 'clipPath');
+  clip.id = `wipe-${targets[0].getAttribute('class')}`;
+  const rect = clip.appendChild(document.createElementNS(NS, 'rect'));
+  for (const [name, value] of Object.entries({ x: from, y: 0, width: 0, height: PLATE.height })) rect.setAttribute(name, String(value));
+  svg!.querySelector('defs')!.append(clip);
+  targets.forEach(target => target.setAttribute('clip-path', `url(#${clip.id})`));
+  const done = () => {
+    targets.forEach(target => target.removeAttribute('clip-path'));
+    clip.remove();
+  };
+  const controls = animate(0, to - from, {
+    duration: options.duration,
+    delay: options.delay ?? 0,
+    ease: [0.45, 0, 0.25, 1],
+    onUpdate: width => rect.setAttribute('width', String(width)),
+    onComplete: done,
   });
+  return () => {
+    controls.stop();
+    done();
+  };
 }
 
 function engrave() {
   if (!svg || reduced) return;
-  draw(svg.querySelector<SVGPathElement>('.history')!, { duration: 1.4 });
-  svg.querySelectorAll<SVGPathElement>('.future').forEach((path, i) => draw(path, { duration: 1.5, delay: 0.9 + i * 0.006, opacity: [0, 0.42] }));
-  draw(svg.querySelector<SVGPathElement>('.median')!, { duration: 1.2, delay: 1.8 });
+  const history = svg.querySelector<SVGPathElement>('.history')!;
+  const futures = svg.querySelector<SVGGElement>('.futures')!;
+  const median = svg.querySelector<SVGPathElement>('.median')!;
+  const cutX = xAt(Number(figure!.dataset.cut));
+  // The margins keep the stroke ends inside the clip.
+  const past = history.getBBox();
+  const ahead = futures.getBBox();
+  const wipes = [
+    wipe([history], past.x - 4, cutX + 4, { duration: 1.1 }),
+    wipe([futures, median], cutX - 4, ahead.x + ahead.width + 4, { duration: 1.8, delay: 0.9 }),
+  ];
   const dots = svg.querySelectorAll<SVGCircleElement>('.later circle');
   dots.forEach(dot => (dot.style.opacity = '0'));
-  animate(dots, { opacity: [0, 0.75] }, { duration: 0.4, delay: stagger(0.015, { startDelay: 2.6 }) });
+  animate(dots, { opacity: [0, 0.75] }, { duration: 0.4, delay: stagger(0.015, { startDelay: 2.4 }) });
+  finishIntro = () => wipes.forEach(finish => finish());
 }
 
 function enableDragging() {
