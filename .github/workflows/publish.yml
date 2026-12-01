@@ -74,7 +74,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # No checkout in this job, so gh must be told the repository.
           gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" \
             --verify-tag \
             --title "Forecast Anything ${GITHUB_REF_NAME#v}" \
             --generate-notes
