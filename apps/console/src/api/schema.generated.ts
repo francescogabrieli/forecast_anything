@@ -291,7 +291,7 @@ export namespace SourceProfileGenerated {
 export type SourceProfile = SourceProfileGenerated.SourceProfile;
 
 export namespace SourceSpecGenerated {
-  export type Kind = "csv" | "http_json";
+  export type Kind = "csv" | "http_json" | "public";
   export type Location = string;
   export type JsonValue = unknown;
   export type RefreshSeconds = number;
@@ -319,7 +319,7 @@ export namespace SourceSpecGenerated {
 export type SourceSpec = SourceSpecGenerated.SourceSpec;
 
 export namespace SourceViewGenerated {
-  export type Kind = "csv" | "http_json";
+  export type Kind = "csv" | "http_json" | "public";
   export type RefreshSeconds = number;
   export type Revision = string;
   export type SourceId = string;
@@ -335,7 +335,7 @@ export type SourceView = SourceViewGenerated.SourceView;
 
 export namespace SourceConfigurationGenerated {
   export type HasSecretRef = boolean;
-  export type Kind = "csv" | "http_json";
+  export type Kind = "csv" | "http_json" | "public";
   export type Location = string;
   export type JsonValue = unknown;
   export type RefreshSeconds = number;
@@ -358,7 +358,7 @@ export type SourceConfiguration = SourceConfigurationGenerated.SourceConfigurati
 export namespace SourceRegistrationGenerated {
   export type EpochId = string;
   export type JobId = string;
-  export type Kind = "csv" | "http_json";
+  export type Kind = "csv" | "http_json" | "public";
   export type Assumptions = string[];
   export type DataType = "string" | "integer" | "number" | "boolean" | "datetime" | "null" | "mixed";
   export type Nullable = boolean;
@@ -2434,6 +2434,7 @@ export namespace ForecastPresentationGenerated {
   export type Representation = "point" | "marginal_quantiles" | "joint_paths";
   export type SampleCount = number;
   export type SeriesId1 = string;
+  export type StartedBeforeIssue = boolean;
   export type Timestamp = string;
   export type Unit = string;
   /**
@@ -2698,6 +2699,7 @@ export namespace ForecastPresentationGenerated {
     representation: Representation;
     sample_count: SampleCount;
     series_id: SeriesId1;
+    started_before_issue?: StartedBeforeIssue;
     timestamp: Timestamp;
     unit: Unit;
   }
@@ -2719,6 +2721,7 @@ export namespace ForecastPresentationPointGenerated {
   export type Representation = "point" | "marginal_quantiles" | "joint_paths";
   export type SampleCount = number;
   export type SeriesId = string;
+  export type StartedBeforeIssue = boolean;
   export type Timestamp = string;
   export type Unit = string;
 
@@ -2730,6 +2733,7 @@ export namespace ForecastPresentationPointGenerated {
     representation: Representation;
     sample_count: SampleCount;
     series_id: SeriesId;
+    started_before_issue?: StartedBeforeIssue;
     timestamp: Timestamp;
     unit: Unit;
   }
@@ -2788,6 +2792,7 @@ export namespace BacktestPresentationGenerated {
   export type RelativeMae1 = number | null;
   export type RelativeMaeReason1 = ("no_matched_cells" | "zero_baseline_mae" | "ratio_unrepresentable") | null;
   export type ReportId = string;
+  export type ScoredLeadSteps = number[];
   export type BaselinePeriod = number;
   export type Horizon = number;
   export type JsonValue = unknown;
@@ -2833,6 +2838,7 @@ export namespace BacktestPresentationGenerated {
     relative_mae: RelativeMae1;
     relative_mae_reason: RelativeMaeReason1;
     report_id: ReportId;
+    scored_lead_steps?: ScoredLeadSteps;
     selection: ForecastSelection;
     source_id: SourceId;
     source_revision: SourceRevision;
@@ -2937,6 +2943,7 @@ export namespace BacktestSummaryGenerated {
   export type RelativeMae1 = number | null;
   export type RelativeMaeReason1 = ("no_matched_cells" | "zero_baseline_mae" | "ratio_unrepresentable") | null;
   export type ReportId = string;
+  export type ScoredLeadSteps = number[];
   export type BaselinePeriod = number;
   export type Horizon = number;
   export type JsonValue = unknown;
@@ -2976,6 +2983,7 @@ export namespace BacktestSummaryGenerated {
     relative_mae: RelativeMae1;
     relative_mae_reason: RelativeMaeReason1;
     report_id: ReportId;
+    scored_lead_steps?: ScoredLeadSteps;
     selection: ForecastSelection;
     source_id: SourceId;
     source_revision: SourceRevision;

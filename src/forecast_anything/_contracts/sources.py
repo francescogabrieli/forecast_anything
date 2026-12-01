@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, FiniteFloat, JsonValue, StringConstraints
 
 from .common import Contract, Identifier
+
+SourceKind = Literal["csv", "http_json", "public"]
+PublicSourceProvider = Literal["npm_downloads", "pypi_downloads", "wikipedia_pageviews"]
 
 
 class Observation(Contract):
@@ -70,7 +74,7 @@ class SourceSpec(Contract):
     """
 
     source_id: Identifier
-    kind: Literal["csv", "http_json"]
+    kind: SourceKind
     location: Annotated[str, StringConstraints(min_length=1)] = Field(repr=False)
     secret_ref: Identifier | None = Field(default=None, repr=False)
     mapping: dict[str, JsonValue] = Field(default_factory=dict)
@@ -101,6 +105,21 @@ class SourceProfile(Contract):
     ] = ()
 
 
+class PublicSourceRequest(Contract):
+    """A named public daily series; the core fixes its URL, mapping and timing.
+
+    target is an npm package (``react``, ``@scope/name``), a PyPI project, or a
+    Wikipedia article as ``<language>:<title>`` (``en:Christmas``). start bounds
+    the history; when omitted the core uses its documented default window.
+    """
+
+    source_id: Identifier
+    provider: PublicSourceProvider
+    target: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    start: date | None = None
+    refresh_seconds: Annotated[int, Field(gt=0, strict=True)] = 86400
+
+
 class CsvPreviewRequest(Contract):
     spec: SourceSpec
     as_of: AwareDatetime
@@ -126,13 +145,13 @@ class CsvPreview(Contract):
 class SourceView(Contract):
     source_id: Identifier
     revision: Identifier
-    kind: Literal["csv", "http_json"]
+    kind: SourceKind
     refresh_seconds: int
 
 
 class SourceConfiguration(Contract):
     source_id: Identifier
-    kind: Literal["csv", "http_json"]
+    kind: SourceKind
     location: str = Field(repr=False)
     mapping: dict[str, JsonValue]
     refresh_seconds: int

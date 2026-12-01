@@ -16,7 +16,7 @@ DESCRIPTIONS = {
     "list_sources": (
         "List registered data sources with their IDs and status, sorted by ID. Use "
         "it to find an existing source_id; to add a CSV, start with "
-        "preview_csv_source. Read-only."
+        "preview_csv_source; for a public series, preview_public_source. Read-only."
     ),
     "preview_csv_source": (
         "Step 1 of connecting a CSV. Reads a file the local runtime can access under "
@@ -53,6 +53,29 @@ DESCRIPTIONS = {
         "and the snapshot ID used for forecasting. On source_content_changed, preview "
         "again. After a lost response, resend the same request and key."
     ),
+    "preview_public_source": (
+        "Step 1 of forecasting a named public series, with no file to prepare. "
+        "provider is npm_downloads (target: an npm package such as react or "
+        "@scope/name), pypi_downloads (a PyPI project) or wikipedia_pageviews "
+        "(<language>:<article title>, for example en:Christmas). Returns daily "
+        "sample rows and the fixed assumptions: values are UTC day totals, usable "
+        "one day after the day closes. Optional start (YYYY-MM-DD) bounds the "
+        "history; npm and Wikipedia default to two years, PyPI keeps about 180 "
+        "days. Only the package or article name is sent to the provider. "
+        "Read-only."
+    ),
+    "register_public_source": (
+        "Step 2 of forecasting a public series, once the user agrees with the "
+        "preview. Send the same source_id, provider, target and start. The core "
+        "fixes the URL, mapping and availability, so nothing is left to confirm. "
+        "Returns a job: poll get_job for the snapshot ID, then forecast with "
+        "submit_configured_forecast (baseline_period 7 suits the weekly pattern "
+        "of downloads and pageviews). Later, refresh_source captures the values "
+        "that score the forecast with submit_evaluation. submit_backtest works "
+        "on public series too: periods that had already started when each "
+        "forecast could be issued are skipped, not scored, and the report states "
+        "the horizon it scored (scored_lead_steps)."
+    ),
     "refresh_source": (
         "Capture a new snapshot of a registered source, for example the actual values "
         "needed to evaluate an earlier forecast. Supply a replay key, then poll "
@@ -85,14 +108,17 @@ DESCRIPTIONS = {
         "available, the provider actually used, the seasonal-naive baseline and any "
         "model-selection evidence. Call after get_job returns a run_id. A forecast is "
         "not evidence of accuracy; use submit_evaluation once actual values exist. "
-        "Read-only."
+        "Points with started_before_issue had already begun when the forecast was "
+        "issued (common for public series): say so, and never present them as a "
+        "prediction made in advance. Read-only."
     ),
     "submit_evaluation": (
         "Check a past forecast against what actually happened. Scores one run_id "
         "against a later snapshot of the same source that contains the actual values "
         "(capture it with refresh_source). Supply a replay key, poll get_job, then "
-        "read the metrics with list_run_evaluations. Scoring one run does not "
-        "qualify a watch."
+        "read the metrics with list_run_evaluations. Periods that had already "
+        "started when the forecast was issued are not scored. Scoring one run "
+        "does not qualify a watch."
     ),
     "list_run_evaluations": (
         "List the recorded accuracy evaluations of a run. An empty list means the run "
@@ -102,9 +128,10 @@ DESCRIPTIONS = {
         "Measure how a model would have performed on this source's history. Replays "
         "forecasts from frozen past origins, using only data available at each "
         "origin, and compares the model with the seasonal-naive baseline. Each "
-        "forecast is issued when its origin's value is first published; origins "
-        "excluded with history_published_after_target_start mean values are "
-        "published a whole period or more after their time. source_forbidden "
+        "forecast is issued when its origin's value is first published. CSV "
+        "origins excluded with history_published_after_target_start mean values "
+        "are published a whole period or more after their time; public series "
+        "skip the periods that had already started instead. source_forbidden "
         "with reason not_granted_in_this_session: preview and confirm that CSV "
         "again in this session, or ask the user to run `forecast-anything "
         "permissions grant <source_id> --config <workspace config.json>` and "
@@ -118,8 +145,10 @@ DESCRIPTIONS = {
         "Explain a completed backtest: origins per partition, model and baseline MAE "
         "(relative_mae below 1 favours the model on these cells only), final-origin "
         "chart points, assumptions, and unscored_origins: how many origins per "
-        "partition were not scored and their reason codes. It does not claim "
-        "future accuracy. Read-only."
+        "partition were not scored and their reason codes, and scored_lead_steps: "
+        "steps from an origin to its first scored target (1 is the next period; "
+        "more means the periods between had started before issuance). It does "
+        "not claim future accuracy. Read-only."
     ),
     "get_browser_link": (
         "Create a local browser link, without credentials, to inspect a run, question "

@@ -21,6 +21,7 @@ from forecast_anything.mcp_adapter.config import McpConfig
 MUTATIONS = {
     "confirm_csv_source",
     "register_csv_source",
+    "register_public_source",
     "get_source_profile",
     "refresh_source",
     "submit_forecast",
@@ -60,6 +61,8 @@ def test_discovery_has_typed_schemas_and_honest_annotations(monkeypatch):
                 name
                 in {
                     "get_source_profile",
+                    "preview_public_source",
+                    "register_public_source",
                     "refresh_source",
                     "submit_configured_forecast",
                     "submit_backtest",
@@ -72,7 +75,12 @@ def test_discovery_has_typed_schemas_and_honest_annotations(monkeypatch):
                 }
             )
             assert tool.annotations.idempotent_hint is (
-                name not in {"register_csv_source", "get_source_profile"}
+                name
+                not in {
+                    "register_csv_source",
+                    "register_public_source",
+                    "get_source_profile",
+                }
             )
         assert set(catalog["submit_forecast"].input_schema["required"]) == {
             "candidate_id",

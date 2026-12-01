@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- Public series by name, with no file to prepare: npm downloads, PyPI downloads and Wikipedia pageviews. The MCP tools `preview_public_source` and `register_public_source` join the essential profile, which now has 15 tools. The API adds `POST /v1/sources/public-preview` and `POST /v1/sources/public`, and sources gain the kind `public`.
+- The core fixes each public series' URL, mapping and availability: a daily value is usable one full day after its day closes.
+- Backtests on public series. A forecast is issued when its origin's value is published; periods that had already started by then are forecast but not scored, so the scored horizon starts after the publication lag. The report's assumptions state the lead, the backtest summary adds `scored_lead_steps`, and CSV backtests are unchanged.
+- Forecast presentations flag points whose period had already started at issuance (`started_before_issue`). Evaluations score only periods that start after the forecast's `as_of`, so a live forecast of a public series can be checked later; before, such a forecast failed evaluation with `invalid_forecast_calendar`.
+
 ## 0.2.1 (2026-12-01)
 
 - The links on the PyPI project page work: the README now uses absolute URLs.

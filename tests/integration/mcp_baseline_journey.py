@@ -38,6 +38,8 @@ TOOLS = {
     "preview_csv_source",
     "confirm_csv_source",
     "register_csv_source",
+    "preview_public_source",
+    "register_public_source",
     "get_source_profile",
     "refresh_source",
     "get_job",

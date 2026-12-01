@@ -39,14 +39,14 @@ your assistant  ──MCP (stdio)──▶  local adapter  ──HTTP, loopback�
 2. **Forecast.** The worker runs Timestral and a seasonal-naive baseline on that snapshot. The result carries point forecasts, quantiles, the model revision and every assumption.
 3. **Check it.** Replay past cutoffs with a backtest, or score the forecast later against the values that actually arrived. The assistant reports what the core computed, never its own estimate.
 
-The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/quickstart.md) walks through this journey. The [MCP guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/mcp.md) covers other clients and the two tool profiles. The default **essential** profile has 13 tools; `--profile full` adds saved questions, recurring watches and raw evidence reads.
+The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/quickstart.md) walks through this journey. The [MCP guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/mcp.md) covers other clients and the two tool profiles. The default **essential** profile has 15 tools; `--profile full` adds saved questions, recurring watches and raw evidence reads.
 
 ## What works today
 
 | Area | Status | Limits |
 | --- | --- | --- |
 | Assistant over MCP | Claude Desktop, Claude Code and Codex registration; any stdio MCP client by snippet. Tested with the official Python MCP SDK against a real API and worker. | Rendering inside each host varies; see the [compatibility matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md#compatibility-and-acceptance-matrix). |
-| Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. | No spreadsheets, databases or pagination yet: these are [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
+| Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. Public daily series by name: npm and PyPI downloads, Wikipedia pageviews. | No spreadsheets, databases or pagination yet: these are [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
 | Forecasting | Timestral 28M (default) or 123M, pinned and local, with point forecasts and quantiles. ETS, Theta, AutoARIMA and seasonal naive as comparators. | CPU only. Weights have their own license (see below). |
 | Evidence | Backtests over frozen past cutoffs, later scoring against observed values, immutable records. | Product backtests score MAE. Interval coverage was measured once, on the V1 holdout. |
 | Setup | `setup` installs a login service on macOS (LaunchAgent) and Linux (systemd user unit). | Windows is not supported yet: process supervision is POSIX only. |

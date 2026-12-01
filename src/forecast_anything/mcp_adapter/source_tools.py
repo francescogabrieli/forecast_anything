@@ -12,6 +12,7 @@ from ..contracts import (
     Contract,
     CsvConfirmationResult,
     CsvPreview,
+    PublicSourceRequest,
     SourceProfile,
     SourceRefreshRequest,
     SourceRegistration,
@@ -59,6 +60,21 @@ TOOLS = (
         CsvConfirmationResult,
         "After explicit user approval, capture the exact CSV proposal with its mapping, cutoff, proposal_version and replay key. Validates all rows and queues discovery. On source_content_changed, preview and confirm again. Poll get_job and retain the original request for replay.",
         mutating=True,
+    ),
+    Tool(
+        "preview_public_source",
+        PublicSourceRequest,
+        SourceProfile,
+        "Preview a named public daily series before registering it.",
+        open_world=True,
+    ),
+    Tool(
+        "register_public_source",
+        PublicSourceRequest,
+        SourceRegistration,
+        "Register a named public daily series and queue its first snapshot.",
+        mutating=True,
+        open_world=True,
     ),
     Tool(
         "register_csv_source",
@@ -130,6 +146,22 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
         if not registration.replayed or registration.session_grant:
             allowed.add(registration.source_id)
         return registration
+    if name == "preview_public_source":
+        return await client.request(
+            "POST", "/v1/sources/public-preview", body=arguments.model_dump(mode="json")
+        )
+    if name == "register_public_source":
+        public = PublicSourceRequest.model_validate(arguments.model_dump())
+        registered = SourceRegistration.model_validate(
+            await client.request(
+                "POST", "/v1/sources/public", body=public.model_dump(mode="json")
+            )
+        )
+        # Only a matching successful registration can authorize later source I/O.
+        if registered.source_id != public.source_id:
+            raise CoreRequestError("invalid_response")
+        allowed.add(registered.source_id)
+        return registered
     if name == "register_csv_source":
         spec = config.validate_csv(arguments.spec)
         registration = SourceRegistration.model_validate(

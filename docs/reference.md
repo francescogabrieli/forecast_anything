@@ -11,7 +11,7 @@ uv run --locked --extra dev --extra mcp --extra statistical python scripts/expor
 
 ## MCP tools
 
-Tools per profile: **essential** 13, **full** 58. `forecast-anything mcp` serves the essential profile by default; pass `--profile full` or set `FORECAST_ANYTHING_MCP_PROFILE=full` for every tool.
+Tools per profile: **essential** 15, **full** 60. `forecast-anything mcp` serves the essential profile by default; pass `--profile full` or set `FORECAST_ANYTHING_MCP_PROFILE=full` for every tool.
 
 | Tool | Profile | Effect | Arguments | Description |
 | --- | --- | --- | --- | --- |
@@ -51,6 +51,8 @@ Tools per profile: **essential** 13, **full** 58. `forecast-anything mcp` serves
 | `preview_csv_source` | essential | read | `spec`, `as_of` | Step 1 of connecting a CSV. |
 | `confirm_csv_source` | essential | mutating | `key`, `spec`, `proposal_version`, `as_of` | Step 2 of connecting a CSV, only after the user explicitly approves the preview. |
 | `register_csv_source` | full | mutating | `spec` | Register a CSV with an already agreed mapping under an approved runtime root. |
+| `preview_public_source` | essential | open world | `source_id`, `provider`, `target`, `start`?, `refresh_seconds`? | Step 1 of forecasting a named public series, with no file to prepare. |
+| `register_public_source` | essential | mutating, open world | `source_id`, `provider`, `target`, `start`?, `refresh_seconds`? | Step 2 of forecasting a public series, once the user agrees with the preview. |
 | `get_source_profile` | full | mutating, open world | `source_id` | Profile an operator-allowed source and enqueue deterministic template discovery. |
 | `refresh_source` | essential | mutating, open world | `source_id`, `key` | Capture a new snapshot of a registered source, for example the actual values needed to evaluate an earlier forecast. |
 | `get_job` | essential | read | `job_id` | Poll a job returned by a submit, confirm or refresh tool until its state is completed or failed. |
@@ -60,7 +62,7 @@ Tools per profile: **essential** 13, **full** 58. `forecast-anything mcp` serves
 | `submit_backtest` | essential | mutating, open world | `key`, `source_id`, `selection`, `settings`?, `watch_id`? | Measure how a model would have performed on this source's history. |
 | `get_backtest` | full | read | `backtest_id` | Read the full completed immutable backtest report. |
 | `get_backtest_presentation` | full | read | `backtest_id`, `watch_id`? | Read a bounded, chart-ready presentation of a completed backtest by backtest_id. |
-| `summarize_backtest` | essential | read | `backtest_id`, `watch_id`? | Explain a completed backtest: origins per partition, model and baseline MAE (relative_mae below 1 favours the model on these cells only), final-origin chart points, assumptions, and unscored_origins: how many origins per partition were not scored and their reason codes. |
+| `summarize_backtest` | essential | read | `backtest_id`, `watch_id`? | Explain a completed backtest: origins per partition, model and baseline MAE (relative_mae below 1 favours the model on these cells only), final-origin chart points, assumptions, and unscored_origins: how many origins per partition were not scored and their reason codes, and scored_lead_steps: steps from an origin to its first scored target (1 is the next period; more means the periods between had started before issuance). |
 | `list_backtest_origins` | full | read | `backtest_id`, `offset`?, `limit`? | Read a bounded page of recorded origin outcomes for a completed backtest. |
 | `get_run` | full | read | `run_id` | Read immutable issued forecast values, provider and evidence identities. |
 | `get_forecast_presentation` | essential | read | `run_id` | Show a recorded forecast by run_id: chart-ready points, quantiles when available, the provider actually used, the seasonal-naive baseline and any model-selection evidence. |
@@ -100,7 +102,7 @@ Tools per profile: **essential** 13, **full** 58. `forecast-anything mcp` serves
 
 ## Source kinds
 
-`csv`, `http_json`. See the [connector guide](connectors.md) to add one.
+`csv`, `http_json`, `public`. See the [connector guide](connectors.md) to add one.
 
 ## Assistant clients
 

@@ -1,5 +1,6 @@
 """Registered source and candidate routes."""
 
+from ..connectors.public import public_source_spec
 from ..contracts import (
     Candidate,
     CandidateRequest,
@@ -7,6 +8,7 @@ from ..contracts import (
     CsvConfirmationResult,
     CsvPreview,
     CsvPreviewRequest,
+    PublicSourceRequest,
     SourceConfiguration,
     SourceProfile,
     SourceRefreshRequest,
@@ -25,6 +27,14 @@ def register_sources(api, service):
     @api.post("/sources/preview", response_model=SourceProfile)
     def preview_source(spec: SourceSpec):
         return inspect_source(spec)
+
+    @api.post("/sources/public-preview", response_model=SourceProfile)
+    def preview_public_source(request: PublicSourceRequest):
+        return inspect_source(public_source_spec(request))
+
+    @api.post("/sources/public", response_model=SourceRegistration, status_code=201)
+    def register_public_source(request: PublicSourceRequest):
+        return service.register_source(public_source_spec(request))
 
     @api.post("/sources/csv-preview", response_model=CsvPreview)
     def preview_csv_source(request: CsvPreviewRequest):
