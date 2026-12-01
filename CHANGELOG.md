@@ -6,6 +6,7 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 - Public series by name, with no file to prepare: npm downloads, PyPI downloads and Wikipedia pageviews. The MCP tools `preview_public_source` and `register_public_source` join the essential profile, which now has 15 tools. The API adds `POST /v1/sources/public-preview` and `POST /v1/sources/public`, and sources gain the kind `public`.
 - The core fixes each public series' URL, mapping and availability: a daily value is usable one full day after its day closes.
+- npm counter outages are missing values, not zeros. npm reports zero downloads for every package on days its counter was down (for example 14, 19 and 20 October 2026). The connector reads the registry-wide total for each range and keeps a day whose total is zero as missing, so forecasts, backtests and evaluations no longer treat an outage as a real collapse.
 - Backtests on public series. A forecast is issued when its origin's value is published; periods that had already started by then are forecast but not scored, so the scored horizon starts after the publication lag. The report's assumptions state the lead, the backtest summary adds `scored_lead_steps`, and CSV backtests are unchanged.
 - Forecast presentations flag points whose period had already started at issuance (`started_before_issue`). Evaluations score only periods that start after the forecast's `as_of`, so a live forecast of a public series can be checked later; before, such a forecast failed evaluation with `invalid_forecast_calendar`.
 
