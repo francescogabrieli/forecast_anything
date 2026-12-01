@@ -221,6 +221,29 @@ def check_client(client, binary, name, executable, config_path) -> str:
     return "pending"
 
 
+def default_name(client, binary, executable, config_path, identity: str) -> str:
+    """Pick the entry name a client shows, without writing anything.
+
+    The plain name reads well in every client. A workspace already registered
+    under its hashed name keeps it, so rerunning setup never adds a second entry,
+    and the hashed name is used when another entry already holds the plain one.
+    """
+    plain, hashed = "forecast-anything", "forecast-anything-" + identity
+    try:
+        if check_client(client, binary, hashed, executable, config_path) == "existing":
+            return hashed
+    except DomainError as error:
+        if error.code != "mcp_entry_conflict":
+            raise
+    try:
+        check_client(client, binary, plain, executable, config_path)
+    except DomainError as error:
+        if error.code != "mcp_entry_conflict":
+            raise
+        return hashed
+    return plain
+
+
 def register_client(client, binary, name, executable, config_path) -> str:
     if client == "codex":
         return register_codex(binary, name, executable, config_path)

@@ -19,6 +19,7 @@ from .mcp_clients import (
     DEFAULT_CLIENT_BINARIES,
     check_client,
     client_snippet,
+    default_name,
     register_client,
 )
 from .providers.configuration import DEFAULT_TIMESTRAL_MODEL, configured_providers
@@ -325,9 +326,11 @@ def setup(
     workspace = workspace.resolve()
     with local_lock(workspace / ".setup.lock", "setup_busy"):
         config_path = (workspace / "config.json").resolve()
-        name = mcp_name or "forecast-anything-" + _identity(config_path)
         client_lock = _client_lock(client)
         with local_lock(client_lock, "mcp_setup_busy"):
+            name = mcp_name or default_name(
+                client, binary, executable, config_path, _identity(config_path)
+            )
             check_client(client, binary, name, executable, config_path)
         if config_path.exists():
             config = load_workspace(config_path)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from base64 import b64encode
 from contextlib import asynccontextmanager
 from importlib.resources import files
 from pathlib import Path
@@ -39,6 +40,25 @@ from .watch_tools import WatchPage as WatchPage
 from .workspace_tools import DiagnosticPermissions as DiagnosticPermissions
 from .workspace_tools import DiagnosticsView as DiagnosticsView
 from .workspace_tools import EventPage as EventPage
+
+
+def _icons() -> list[types.Icon]:
+    """The mark clients show next to the server, packaged and sent inline."""
+    package = files(__package__)
+    return [
+        types.Icon(
+            src="data:image/svg+xml;base64,"
+            + b64encode(package.joinpath("icon.svg").read_bytes()).decode(),
+            mime_type="image/svg+xml",
+            sizes=["any"],
+        ),
+        types.Icon(
+            src="data:image/png;base64,"
+            + b64encode(package.joinpath("icon.png").read_bytes()).decode(),
+            mime_type="image/png",
+            sizes=["256x256"],
+        ),
+    ]
 
 
 async def _delegate(
@@ -164,6 +184,10 @@ def create_server(config: McpConfig) -> MCPServer:
     server = MCPServer(
         "forecast-anything",
         version=runtime_version(),
+        title="Forecast Anything",
+        description="Local Timestral forecasts you can check later.",
+        website_url="https://github.com/francescogabrieli/forecast_anything",
+        icons=_icons(),
         lifespan=lifespan,
         instructions=files(__package__)
         .joinpath("instructions.md")
