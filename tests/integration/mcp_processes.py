@@ -266,6 +266,12 @@ class LocalWorkspace:
                     client.fixture_errors = self.errors
                     assert client.protocol_version
                     assert client.server_info.name == "forecast-anything"
+                    # Clients show this title and mark, not the raw entry name.
+                    assert client.server_info.title == "Forecast Anything"
+                    assert [i.mime_type for i in client.server_info.icons or []] == [
+                        "image/svg+xml",
+                        "image/png",
+                    ]
                     yield client
             finally:
                 log.flush()

@@ -75,7 +75,7 @@ try {
   assert.equal(new Set(dates).size, dates.length);
   assert.match(await page.locator('#vite-plate .tally').textContent(), /^\d+ of \d+ later days inside the band$/);
   assert.equal(await page.locator('.copy').first().isVisible(), true);
-  for (const href of ['LICENSE.txt', 'font-license.txt', 'favicon.svg']) {
+  for (const href of ['LICENSE.txt', 'font-license.txt', 'favicon.svg', 'apple-touch-icon.png']) {
     assert.equal((await page.request.get(new URL(href, base).href)).status(), 200, href);
   }
   await page.close();
