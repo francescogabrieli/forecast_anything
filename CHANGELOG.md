@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- The README opens with a question a reader can check. It shows the vite npm backtest prompt, the numbers the core returned for it, and the result on 25 public series: Timestral passed on 12 and failed on 13. The quick start comes next, then the reasons to trust the numbers and the V1 holdout.
+- The capability table says that backtests report relative MAE and 80% interval coverage. The V1 holdout is listed separately.
+- A Claude Desktop extension, `forecast-anything-<version>.mcpb`, is attached to each GitHub release. Claude Desktop installs it as an extension, not as a configuration entry labelled "Local dev". It contains no Python code: it starts the `forecast-anything` command installed with uv, through `forecast-anything mcp --config`, and the paths to that command and the workspace config are settings in Claude Desktop. `scripts/build_mcpb.py` builds it from `packaging/mcpb/manifest.json`, reading the version from `pyproject.toml` and the tool list from the essential profile. The extension is macOS only. `setup --client claude-desktop` is unchanged.
+- The PyPI upload still holds only the wheel and source distribution. The `.mcpb` is a separate artifact in the publish workflow.
+
 ## 0.3.3 (2026-12-02)
 
 - Upgrades no longer leave the service on the previous version. A service keeps the code it started with even after the installed files change, so a new MCP adapter talked to an old API and failed with `invalid_response` or `not_found`. `/health` now reports the version the service loaded, not the one on disk. `setup` restarts a service running another version, and MCP tools stop with `service_outdated`, naming both versions and the restart command, until the service runs the installed version.

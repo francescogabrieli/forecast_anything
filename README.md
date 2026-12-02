@@ -1,21 +1,21 @@
 # Forecast Anything
 
-**Timestral, from your assistant.** Connect a CSV, ask Claude (or another MCP client) for a forecast, and check later whether it was right.
+**Timestral, from your assistant.** Ask whether something could have been predicted, and check the answer against what happened.
 
-Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model locally and exposes it to your assistant over MCP. You talk in plain language; the assistant previews your file, asks what it cannot infer (when each value becomes known, its unit and cadence), and returns a forecast with its uncertainty band and a comparison against a simple baseline. Your data stays on your machine.
+Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model on your machine and gives it to your assistant over MCP. Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
 
-### Why not just call Timestral from a script?
+### Example: npm downloads of vite
 
-A script gives you numbers. This gives you numbers you can check:
+In Claude Desktop, this prompt:
 
-- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff.
-- **A record you can revisit.** Every forecast is stored immutably with its inputs, model revision and assumptions, so you can score it later against what actually happened.
-- **An honest comparison.** Backtests replay past cutoffs and compare Timestral with a seasonal-naive baseline on the same cells, and the report says when there is not enough evidence.
-- **No code.** The assistant assembles the requests; the core validates them and computes every number. Model prose is never used as evidence.
+> Could a forecasting model have anticipated the daily npm downloads of vite? Backtest it on the last two years against a weekly seasonal baseline. Show me the forecasts issued from past dates next to what actually happened, with the 80% intervals, and tell me how often the actual value fell inside the interval.
 
-### Measured once, on data no decision had seen
+The assistant registered the public npm series by name, with no file to prepare. It ran the backtest and reported only numbers that the core computed. The backtest forecast 7 days ahead and scored days 3 to 9 after each origin, because npm publishes with a delay.
 
-On a [pre-registered, single-use holdout](https://github.com/francescogabrieli/forecast_anything/blob/main/benchmarks/v1-holdout-protocol.md) of four public domains (M5 retail, household electricity, M4 daily macro series and Wikipedia traffic), the automatic model choice was as accurate as the best single Timestral checkpoint: MASE within 0.1% and CRPS within 0.1% in every domain. On the same forecast origins, Timestral 123M's MASE was 19–43% lower than the seasonal-naive baseline's across the four domains. Its 80% intervals covered 79–84% of outcomes. These numbers describe those frozen origins only. The full results, including where the classical models came close, are in [the results page](https://github.com/francescogabrieli/forecast_anything/blob/main/benchmarks/v1-holdout-results.md).
+- **Relative error against the weekly seasonal baseline:** 0.85, 0.94 and 0.81 for the exploration, selection and held-out final periods. Below 1 favours the model.
+- **80% interval coverage:** 76%, 72% and 87% in those periods, and 78% overall. The nominal level is 80%.
+
+This is one series. In a test fixed in advance on 25 public series (npm, PyPI and Wikipedia), Timestral passed on 12 and failed on 13. React is among the failures.
 
 ### Quick start
 
@@ -26,7 +26,20 @@ forecast-anything setup --client claude-desktop --prepare-model
 
 Restart Claude Desktop, put a CSV in the `sources` folder of the workspace that `setup` reports, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). On macOS and Linux, `setup` runs the workspace as a login service. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/reference.md) lists every tool, provider and operator.
 
+To install on macOS as a Claude Desktop extension instead, run `forecast-anything setup --client none --prepare-model`, then open the `forecast-anything-<version>.mcpb` file from the [GitHub releases](https://github.com/francescogabrieli/forecast_anything/releases). The extension replaces the configuration-file entry that `setup --client claude-desktop` writes, which Claude Desktop labels "Local dev". If you already have that entry, remove it first so that two servers do not run. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md#install-as-a-claude-desktop-extension) lists the steps.
+
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question: [real-data demo and 30-second video](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/real-data-demo.md).
+
+### Why you can trust the numbers
+
+- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff.
+- **A record you can revisit.** Every forecast is stored immutably with its inputs, model revision and assumptions, so you can score it later against what actually happened.
+- **An honest comparison.** Backtests replay past cutoffs and compare Timestral with a seasonal-naive baseline on the same cells, and the report says when there is not enough evidence.
+- **No prose as evidence.** The assistant assembles the requests; the core validates them and computes every number. Model prose is never used as evidence.
+
+### Measured once, on data no decision had seen
+
+On a [pre-registered, single-use holdout](https://github.com/francescogabrieli/forecast_anything/blob/main/benchmarks/v1-holdout-protocol.md) of four public domains (M5 retail, household electricity, M4 daily macro series and Wikipedia traffic), the automatic model choice was as accurate as the best single Timestral checkpoint: MASE within 0.1% and CRPS within 0.1% in every domain. On the same forecast origins, Timestral 123M's MASE was 19–43% lower than the seasonal-naive baseline's across the four domains. Its 80% intervals covered 79–84% of outcomes. These numbers describe those frozen origins only. The full results, including where the classical models came close, are in [the results page](https://github.com/francescogabrieli/forecast_anything/blob/main/benchmarks/v1-holdout-results.md).
 
 ## How it works
 
@@ -45,10 +58,10 @@ The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/mai
 
 | Area | Status | Limits |
 | --- | --- | --- |
-| Assistant over MCP | Claude Desktop, Claude Code and Codex registration; any stdio MCP client by snippet. Tested with the official Python MCP SDK against a real API and worker. | Rendering inside each host varies; see the [compatibility matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md#compatibility-and-acceptance-matrix). |
+| Assistant over MCP | Claude Desktop (configuration entry or `.mcpb` extension), Claude Code and Codex registration; any stdio MCP client by snippet. Tested with the official Python MCP SDK against a real API and worker. | Rendering inside each host varies; see the [compatibility matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md#compatibility-and-acceptance-matrix). |
 | Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. Public daily series by name: npm and PyPI downloads, Wikipedia pageviews. | No spreadsheets, databases or pagination yet: these are [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
 | Forecasting | Timestral 28M (default) or 123M, pinned and local, with point forecasts and quantiles. ETS, Theta, AutoARIMA and seasonal naive as comparators. | CPU only. Weights have their own license (see below). |
-| Evidence | Backtests over frozen past cutoffs, later scoring against observed values, immutable records. | Product backtests score MAE. Interval coverage was measured once, on the V1 holdout. |
+| Evidence | Backtests over frozen past cutoffs report MAE, MAE relative to the seasonal baseline and interval coverage, plus later scoring against observed values and immutable records. | Results describe the frozen past origins they replay. The V1 holdout is reported separately, above. |
 | Setup | `setup` installs a login service on macOS (LaunchAgent) and Linux (systemd user unit). | Windows is not supported yet: process supervision is POSIX only. |
 | Experimental | Joint sample paths for sums and threshold events across a horizon. | Not calibrated; no probability-accuracy claim. |
 
@@ -56,7 +69,7 @@ The [capability matrix](https://github.com/francescogabrieli/forecast_anything/b
 
 ## Documentation
 
-- [Quickstart](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/quickstart.md) and [installation](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md): first forecast, service, updates and removal.
+- [Quickstart](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/quickstart.md) and [installation](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md): first forecast, service, the Claude Desktop extension, updates and removal.
 - [MCP guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/mcp.md): tools, profiles, errors and provider selection.
 - [Connectors](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/connectors.md): mapping a source, availability time and adding a connector.
 - [Architecture](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/core.md), [API](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/api.md) and [operators](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/operators.md).

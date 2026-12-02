@@ -41,6 +41,27 @@ forecast-anything up --config "$HOME/forecast-workspace/config.json" --verify-mo
 
 Put your CSV files in the folder you passed to `--csv-root`. The assistant sees that folder and the CSV files in it through `get_diagnostics`, shown as `~/...` so your account name is not sent to the model.
 
+## Install as a Claude Desktop extension
+
+The `.mcpb` file from each GitHub release is a Claude Desktop extension. Claude Desktop lists it under extensions, not under "Local dev". It contains no Python code and no model weights. It starts the `forecast-anything` command you install with uv, and that command connects to the background service that `setup` installs. The extension is for macOS, where the default workspace path below applies.
+
+1. Install the command and the service once:
+
+   ```sh
+   uv tool install "forecast-anything[mcp]"
+   forecast-anything setup --client none --prepare-model
+   ```
+
+   `--client none` writes nothing to Claude Desktop's configuration. The setup report it prints includes a generic MCP snippet.
+
+2. Open `forecast-anything-<version>.mcpb` from the release page and confirm it. Claude Desktop asks for two paths:
+   - **forecast-anything command**, default `~/.local/bin/forecast-anything`, where uv puts it. Claude Desktop does not read your shell PATH, so give the absolute path. Run `which forecast-anything` in Terminal to see yours.
+   - **Workspace config file**, default `~/Library/Application Support/Forecast Anything/config.json`, the workspace `setup` creates by default. Change it if you passed `--workspace` to `setup`.
+
+3. If you earlier registered Forecast Anything with `setup --client claude-desktop`, remove that entry before using the extension. That command writes a `forecast-anything` entry into `claude_desktop_config.json`, and `--client none` does not. With both present, Claude Desktop runs two servers. Delete the `forecast-anything` key under `mcpServers` in that file and restart Claude Desktop. `setup` writes that file only when it is run with `--client claude-desktop`.
+
+After you upgrade `forecast-anything`, open the new `.mcpb` from the matching release as well. Its tool list follows the release it came from.
+
 ## Install the local artifact
 
 Obtain the wheel, source archive, `uv.lock`, `requirements-mcp.txt` and `SHA256SUMS` from the same reviewed build. Run the following from a directory holding those files. Use a new, stable environment path for each version and keep it available to launchd and Codex.

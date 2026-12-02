@@ -1,0 +1,88 @@
+"""The Claude Desktop extension is generated from pyproject and the essential profile."""
+
+import json
+import subprocess
+import sys
+import tomllib
+import zipfile
+from pathlib import Path
+
+from forecast_anything.mcp_adapter.catalog import ESSENTIAL, PROFILES
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _build(out_dir: Path) -> Path:
+    subprocess.run(
+        [sys.executable, "scripts/build_mcpb.py", "--out-dir", str(out_dir)],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    return out_dir / f"forecast-anything-{version}.mcpb"
+
+
+def _manifest(bundle: Path) -> dict:
+    with zipfile.ZipFile(bundle) as archive:
+        return json.loads(archive.read("manifest.json"))
+
+
+def test_bundle_is_named_after_the_package_version(tmp_path):
+    bundle = _build(tmp_path)
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+
+    assert bundle.name == f"forecast-anything-{version}.mcpb"
+    assert _manifest(bundle)["version"] == version
+
+
+def test_manifest_tools_equal_the_essential_profile(tmp_path):
+    manifest = _manifest(_build(tmp_path))
+
+    names = [tool["name"] for tool in manifest["tools"]]
+    assert names == [tool.name for tool in PROFILES["essential"]]
+    assert set(names) == set(ESSENTIAL)
+    assert len(names) == len(set(names))
+
+
+def test_bundle_holds_manifest_icon_and_license_at_its_root(tmp_path):
+    bundle = _build(tmp_path)
+
+    with zipfile.ZipFile(bundle) as archive:
+        names = set(archive.namelist())
+        manifest = json.loads(archive.read("manifest.json"))
+    assert {"manifest.json", "icon.png", "LICENSE"} <= names
+    assert manifest["icon"] == "icon.png"
+    assert manifest["name"] == "forecast-anything"
+    assert manifest["display_name"] == "Forecast Anything"
+    assert manifest["license"] == "Apache-2.0"
+
+
+def test_server_starts_the_installed_adapter_from_user_config(tmp_path):
+    manifest = _manifest(_build(tmp_path))
+    server = manifest["server"]
+
+    assert server["type"] == "binary"
+    assert server["mcp_config"]["command"] == (
+        "${user_config.forecast_anything_command}"
+    )
+    assert server["mcp_config"]["args"][:3] == [
+        "mcp",
+        "--config",
+        "${user_config.workspace_config}",
+    ]
+    assert set(manifest["user_config"]) == {
+        "forecast_anything_command",
+        "workspace_config",
+    }
+
+
+def test_bundle_contains_no_python_package_or_weights(tmp_path):
+    bundle = _build(tmp_path)
+
+    with zipfile.ZipFile(bundle) as archive:
+        names = archive.namelist()
+    assert not [
+        name for name in names if name.endswith((".py", ".whl", ".safetensors"))
+    ]

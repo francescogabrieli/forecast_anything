@@ -1,0 +1,56 @@
+{
+  "manifest_version": "0.4",
+  "name": "forecast-anything",
+  "display_name": "Forecast Anything",
+  "version": "0.0.0",
+  "description": "Local Timestral forecasts, checked against what happened. Needs the forecast-anything command installed with uv.",
+  "long_description": "Forecast Anything runs Mistral's Timestral forecasting model on your machine and gives it to Claude over MCP. Claude previews a CSV or a public series, forecasts it, and later checks the forecast against the values that arrived. This extension starts the forecast-anything command you installed with uv and connects to the background service that setup installed. It contains no Python code, no model weights and no data. See the installation guide for the two setup steps.",
+  "author": {
+    "name": "francescogabrieli",
+    "url": "https://github.com/francescogabrieli"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/francescogabrieli/forecast_anything"
+  },
+  "homepage": "https://github.com/francescogabrieli/forecast_anything",
+  "documentation": "https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md",
+  "support": "https://github.com/francescogabrieli/forecast_anything/issues",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "keywords": ["forecasting", "time-series", "timestral", "mcp"],
+  "compatibility": {
+    "platforms": ["darwin"]
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "forecast-anything",
+    "mcp_config": {
+      "command": "${user_config.forecast_anything_command}",
+      "args": [
+        "mcp",
+        "--config",
+        "${user_config.workspace_config}",
+        "--profile",
+        "essential"
+      ]
+    }
+  },
+  "user_config": {
+    "forecast_anything_command": {
+      "type": "string",
+      "title": "forecast-anything command",
+      "description": "Full path to the forecast-anything command that uv installed (uv tool install). Claude Desktop does not use your shell PATH, so give an absolute path.",
+      "required": true,
+      "default": "${HOME}/.local/bin/forecast-anything"
+    },
+    "workspace_config": {
+      "type": "string",
+      "title": "Workspace config file",
+      "description": "Full path to the config.json of the workspace that forecast-anything setup created. The default is the macOS workspace.",
+      "required": true,
+      "default": "${HOME}/Library/Application Support/Forecast Anything/config.json"
+    }
+  },
+  "tools": []
+}
