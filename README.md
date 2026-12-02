@@ -2,7 +2,7 @@
 
 **Timestral, from your assistant.** Ask whether something could have been predicted, and check the answer against what happened.
 
-Ask your assistant whether something could have been predicted, and see the answer checked against what actually happened. Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model on your machine and gives it to your assistant over MCP. Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
+Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model on your machine and gives it to your assistant over MCP. Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
 
 ### Example: npm downloads of vite
 

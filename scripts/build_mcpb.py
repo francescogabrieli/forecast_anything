@@ -17,7 +17,8 @@ from forecast_anything.mcp_adapter.catalog import PROFILES
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "packaging" / "mcpb" / "manifest.json"
-ICON = ROOT / "src" / "forecast_anything" / "mcp_adapter" / "icon.png"
+# 512x512, the size Claude Desktop recommends; drawn from mcp_adapter/icon.svg.
+ICON = ROOT / "packaging" / "mcpb" / "icon.png"
 LICENSE = ROOT / "LICENSE"
 # Fixed timestamp so rebuilding the same source gives the same bytes.
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
