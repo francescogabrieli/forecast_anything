@@ -201,6 +201,9 @@ def test_forecast_pages_show_each_origin_and_reproduce_the_coverage(tmp_path):
     assert page["next_offset"] == 1
     assert len(page["origins"]) == 1
     origin = page["origins"][0]
+    # The forecast saw up to last_observed and was issued once it was published
+    # (at once for data usable immediately, later for public series).
+    assert origin["last_observed"] <= origin["issuance_time"] <= origin["target_start"]
     assert origin["partition"] == "final" and origin["run_id"]
     assert origin["cells"]
     for cell in origin["cells"]:

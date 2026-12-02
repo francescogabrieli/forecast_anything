@@ -187,6 +187,8 @@ def module():
 @asynccontextmanager
 async def connected(monkeypatch, handler, *, config=None):
     server_module = module()
+    # No real service here: report a matching version so tools reach the mock.
+    monkeypatch.setattr(server_module, "service_versions", lambda cfg: ("1", "1"))
     monkeypatch.setattr(
         server_module,
         "CoreClient",

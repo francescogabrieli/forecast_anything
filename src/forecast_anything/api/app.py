@@ -205,6 +205,10 @@ def create_app(
             {"code": "validation_error", "details": {"errors": errors}}, status_code=422
         )
 
+    # The version this process imported, not the one now on disk: after an
+    # upgrade the files change but a running service keeps its old code.
+    loaded_version = runtime_version()
+
     @app.get("/health")
     def health(request: Request):
         worker, model = ledger.worker_diagnostics(
@@ -214,7 +218,7 @@ def create_app(
             "status": "ok",
             "worker": worker,
             "worker_model": model,
-            "runtime_version": runtime_version(),
+            "runtime_version": loaded_version,
             "diagnostics_version": 1,
             "supervisor_pid": supervisor_pid,
         }

@@ -199,6 +199,7 @@ def forecast_origins(
                 ordinal=origin.ordinal,
                 partition=origin.partition,
                 run_id=origin.run_id,
+                last_observed=origin.nominal_origin,
                 issuance_time=origin.issuance_time,
                 target_start=origin.target_start,
                 target_end=origin.target_end,
