@@ -6,6 +6,8 @@ from fastapi import Query
 
 from ..backtesting.contracts import BacktestReport, OriginPage
 from ..contracts import (
+    BacktestForecastPage,
+    BacktestPartition,
     EvaluationRecord,
     GraphSpec,
     JobRequest,
@@ -86,6 +88,17 @@ def register_jobs(api, service):
         limit: Annotated[int, Query(ge=1, le=50)] = 25,
     ):
         return service.backtest_origins(backtest_id, offset=offset, limit=limit)
+
+    @api.get("/backtests/{backtest_id}/forecasts", response_model=BacktestForecastPage)
+    def backtest_forecasts(
+        backtest_id: str,
+        partition: BacktestPartition | None = None,
+        offset: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=10)] = 10,
+    ):
+        return service.backtest_forecasts(
+            backtest_id, partition=partition, offset=offset, limit=limit
+        )
 
     @api.get("/snapshots/{snapshot_id}", response_model=Snapshot)
     def snapshot(snapshot_id: str):

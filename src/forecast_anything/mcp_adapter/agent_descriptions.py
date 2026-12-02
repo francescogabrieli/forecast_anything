@@ -143,12 +143,25 @@ DESCRIPTIONS = {
     ),
     "summarize_backtest": (
         "Explain a completed backtest: origins per partition, model and baseline MAE "
-        "(relative_mae below 1 favours the model on these cells only), final-origin "
-        "chart points, assumptions, and unscored_origins: how many origins per "
-        "partition were not scored and their reason codes, and scored_lead_steps: "
-        "steps from an origin to its first scored target (1 is the next period; "
-        "more means the periods between had started before issuance). It does "
-        "not claim future accuracy. Read-only."
+        "(relative_mae below 1 favours the model on these cells only), "
+        "partition_interval_coverage: how often the actual fell inside the model's "
+        "10-90% band per partition (nominally 80%; null with a reason when the model "
+        "gave no 0.1 and 0.9 quantiles), final-origin chart points, assumptions, and "
+        "unscored_origins: how many origins per partition were not scored and their "
+        "reason codes, and scored_lead_steps: steps from an origin to its first "
+        "scored target (1 is the next period; more means the periods between had "
+        "started before issuance). Show the forecasts with get_backtest_forecasts. "
+        "It does not claim future accuracy. Read-only."
+    ),
+    "get_backtest_forecasts": (
+        "Show what a completed backtest forecast from past origins next to what "
+        "happened: each evaluated origin's issuance time and scored periods, with the "
+        "model's median or point, its 10% and 90% quantiles, the baseline, the actual "
+        "and interval_covered. Use it after summarize_backtest, with partition "
+        "final for held-out evidence. Pages hold at most 10 origins and about 80 "
+        "periods; pass next_offset as offset to continue. An origin longer than about "
+        "130 periods exceeds the result size and returns result_too_large. Report "
+        "interval coverage only from summarize_backtest. Read-only."
     ),
     "get_browser_link": (
         "Create a local browser link, without credentials, to inspect a run, question "

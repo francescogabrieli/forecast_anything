@@ -11,6 +11,7 @@ from ..contracts import (
     Contract,
     ForecastSelection,
     Identifier,
+    PartitionIntervalCoverage,
     WatchView,
 )
 from ..providers.base import frequency_step
@@ -66,6 +67,9 @@ class BacktestSummary(Contract):
     selection: ForecastSelection
     frequency: Identifier
     partitions: tuple[PartitionScore, ...]
+    # Per partition: scored cells whose actual fell inside the model's 0.1-0.9
+    # band (nominally 80%). Computed by the core from the stored runs.
+    partition_interval_coverage: tuple[PartitionIntervalCoverage, ...]
     final_comparison: Literal[
         "model_lower_mae", "model_higher_mae", "equal_mae", "unavailable"
     ]
@@ -94,6 +98,8 @@ def summarize_backtest_records(
     report: BacktestReport,
     origins: tuple[OriginOutcome, ...],
     watch: WatchView | None = None,
+    *,
+    interval_coverage: tuple[PartitionIntervalCoverage, ...],
 ) -> BacktestSummary:
     """Project stored report/origin/watch facts without recomputing a score."""
     report = BacktestReport.model_validate(report.model_dump())
@@ -102,6 +108,17 @@ def summarize_backtest_records(
         {item.ordinal for item in origins}
     ) != len(origins):
         raise ValueError("summary origin lineage mismatch")
+    coverage = tuple(
+        PartitionIntervalCoverage.model_validate(item.model_dump())
+        for item in interval_coverage
+    )
+    if tuple(item.partition for item in coverage) != tuple(
+        score.partition for score in report.partitions
+    ):
+        raise ValueError("summary interval coverage partition mismatch")
+    for item, score in zip(coverage, report.partitions, strict=True):
+        if item.interval_cells > score.matched_count:
+            raise ValueError("interval coverage exceeds matched cells")
 
     final_score = next(
         score for score in report.partitions if score.partition == "final"
@@ -156,6 +173,7 @@ def summarize_backtest_records(
         selection=report.selection,
         frequency=report.frequency,
         partitions=report.partitions,
+        partition_interval_coverage=coverage,
         final_comparison=comparison,
         relative_mae=final_score.relative_mae,
         relative_mae_reason=final_score.relative_mae_reason,

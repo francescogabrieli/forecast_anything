@@ -51,6 +51,7 @@ TOOLS = {
     "get_backtest_presentation",
     "summarize_backtest",
     "list_backtest_origins",
+    "get_backtest_forecasts",
     "get_run",
     "get_forecast_presentation",
     "get_question_presentation",

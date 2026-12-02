@@ -15,7 +15,9 @@ from mcp_tool_fixtures import (
 from forecast_anything.mcp_adapter.config import McpConfig
 
 
-@pytest.mark.parametrize("name", ["get_backtest", "list_backtest_origins"])
+@pytest.mark.parametrize(
+    "name", ["get_backtest", "list_backtest_origins", "get_backtest_forecasts"]
+)
 @pytest.mark.parametrize(
     "status,code", [(404, "not_found"), (409, "conflict"), (500, "upstream_error")]
 )
@@ -208,7 +210,9 @@ def test_backtest_defaults_and_page_defaults_use_core_contract_values(monkeypatc
     asyncio.run(check())
 
 
-@pytest.mark.parametrize("name", ["get_backtest", "list_backtest_origins"])
+@pytest.mark.parametrize(
+    "name", ["get_backtest", "list_backtest_origins", "get_backtest_forecasts"]
+)
 def test_evidence_reads_keep_http_megabyte_bound(monkeypatch, name):
     async def check():
         async with connected(

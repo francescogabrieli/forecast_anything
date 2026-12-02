@@ -3,9 +3,16 @@
 from hashlib import sha256
 
 from ..backtesting import service as backtesting
+from ..backtesting.coverage import (
+    forecast_origins,
+    interval_coverage_by_partition,
+    scored_cells_reader,
+)
 from ..backtesting.store import BacktestStore
 from ..contracts import (
+    BacktestForecastPage,
     BacktestJobRequest,
+    BacktestPartition,
     ConfiguredRunJobRequest,
     DomainError,
     EvaluationJobRequest,
@@ -318,14 +325,17 @@ class JobOperations:
             error=public_failure(current.get("error")),
         )
 
+    def _backtests(self) -> BacktestStore:
+        return BacktestStore(self.ledger)
+
     def report_by_id(self, report_id):
-        return BacktestStore(self.ledger).get_report_by_id(report_id)
+        return self._backtests().get_report_by_id(report_id)
 
     def backtest(self, backtest_id):
-        return BacktestStore(self.ledger).get_report(backtest_id)
+        return self._backtests().get_report(backtest_id)
 
     def backtest_origins(self, backtest_id, *, offset=0, limit=25):
-        store = BacktestStore(self.ledger)
+        store = self._backtests()
         store.get_report(backtest_id)
         return store.list_origins(backtest_id, offset=offset, limit=limit)
 
@@ -334,10 +344,7 @@ class JobOperations:
 
         return present_run(self.ledger.get_run(run_id))
 
-    def backtest_presentation(self, backtest_id: str, *, watch_id: str | None):
-        from ..presentations import present_backtest, summarize_backtest_records
-
-        report = self.backtest(backtest_id)
+    def _all_origins(self, backtest_id: str) -> tuple:
         origins = []
         offset = 0
         while True:
@@ -350,7 +357,56 @@ class JobOperations:
             if page.next_offset <= offset or page.next_offset > 150:
                 raise DomainError("invalid_backtest_record", {})
             offset = page.next_offset
+        return tuple(origins)
+
+    def backtest_forecasts(
+        self,
+        backtest_id: str,
+        *,
+        partition: BacktestPartition | None,
+        offset: int,
+        limit: int,
+    ) -> BacktestForecastPage:
+        store = self._backtests()
+        report = store.get_report(backtest_id)
+        evaluated = tuple(
+            origin
+            for origin in self._all_origins(backtest_id)
+            if origin.status == "evaluated"
+            and (partition is None or origin.partition == partition)
+        )
+        origins, next_offset = forecast_origins(
+            evaluated,
+            offset=offset,
+            limit=limit,
+            cells_for=scored_cells_reader(store.ledger, report),
+        )
+        return BacktestForecastPage(
+            backtest_id=backtest_id,
+            partition=partition,
+            origin_count=len(evaluated),
+            origins=origins,
+            offset=offset,
+            limit=limit,
+            next_offset=next_offset,
+        )
+
+    def backtest_presentation(self, backtest_id: str, *, watch_id: str | None):
+        from ..presentations import present_backtest, summarize_backtest_records
+
+        store = self._backtests()
+        report = store.get_report(backtest_id)
+        origins = self._all_origins(backtest_id)
+        cells_for = scored_cells_reader(store.ledger, report)
+        cells = {
+            origin.ordinal: cells_for(origin)
+            for origin in origins
+            if origin.status == "evaluated"
+        }
+        coverage = interval_coverage_by_partition(origins, cells)
         watch = self.watch(watch_id) if watch_id is not None else None
         return present_backtest(
-            summarize_backtest_records(report, tuple(origins), watch)
+            summarize_backtest_records(
+                report, origins, watch, interval_coverage=coverage
+            )
         )

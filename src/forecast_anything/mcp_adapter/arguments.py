@@ -150,6 +150,12 @@ class BacktestOriginsArguments(BacktestReadArguments):
     limit: Annotated[int, Field(ge=1, le=50, strict=True)] = 25
 
 
+class BacktestForecastsArguments(BacktestReadArguments):
+    partition: Literal["exploration", "selection", "final"] | None = None
+    offset: NonNegative = 0
+    limit: Annotated[int, Field(ge=1, le=10, strict=True)] = 10
+
+
 class EventsArguments(Contract):
     after: NonNegative = 0
     limit: Annotated[int, Field(ge=1, le=1000, strict=True)] = 100

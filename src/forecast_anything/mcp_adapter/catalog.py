@@ -86,6 +86,7 @@ TOOLS = tuple(
         "get_backtest",
         "get_backtest_presentation",
         "summarize_backtest",
+        "get_backtest_forecasts",
         "list_backtest_origins",
         "get_run",
         "get_forecast_presentation",
@@ -120,6 +121,7 @@ ESSENTIAL = (
     "list_run_evaluations",
     "submit_backtest",
     "summarize_backtest",
+    "get_backtest_forecasts",
     "get_browser_link",
 )
 PROFILES = {

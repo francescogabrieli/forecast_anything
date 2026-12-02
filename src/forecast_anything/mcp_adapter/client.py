@@ -23,7 +23,7 @@ _ROUTES = {
         rf"resource-identities/(?:run|question|report)/{_SEGMENT}|"
         rf"questions(?:/{_SEGMENT}(?:/(?:references|presentation|revisions(?:/{_SEGMENT})?))?)?|"
         rf"operations(?:/{_SEGMENT})?|"
-        rf"(?:backtests|reports)/{_SEGMENT}(?:/(?:origins|presentation))?|"
+        rf"(?:backtests|reports)/{_SEGMENT}(?:/(?:origins|presentation|forecasts))?|"
         rf"watches(?:/{_SEGMENT}(?:/(?:history|changes))?)?|"
         rf"sources/{_SEGMENT}/profile|runs/{_SEGMENT}/(?:evaluations|presentation))"
     ),
@@ -79,6 +79,7 @@ _DETAIL_KEYS = frozenset(
         "minimum",
         "maximum",
         "reason",
+        "options",
     }
 )
 

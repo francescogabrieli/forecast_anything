@@ -65,6 +65,7 @@ NAMES = {
     "get_backtest",
     "summarize_backtest",
     "list_backtest_origins",
+    "get_backtest_forecasts",
     "create_watch",
     "list_watches",
     "get_watch",

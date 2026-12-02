@@ -74,6 +74,233 @@
         "title": "AgentOperationResponse",
         "type": "object"
       },
+      "BacktestForecastCell": {
+        "additionalProperties": false,
+        "description": "One scored period of one evaluated origin, as the backtest scored it.",
+        "properties": {
+          "actual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual"
+          },
+          "baseline_point": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Point"
+          },
+          "interval_covered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when q10 <= actual <= q90. Null when the actual or either quantile is missing, so the cell is outside the coverage count.",
+            "title": "Interval Covered"
+          },
+          "model_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model's 0.5 quantile, when it returned one.",
+            "title": "Model Median"
+          },
+          "model_point": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Point"
+          },
+          "model_q10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model's 0.1 quantile, when it returned one.",
+            "title": "Model Q10"
+          },
+          "model_q90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model's 0.9 quantile, when it returned one.",
+            "title": "Model Q90"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp"
+        ],
+        "title": "BacktestForecastCell",
+        "type": "object"
+      },
+      "BacktestForecastOrigin": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestForecastCell"
+            },
+            "maxItems": 366,
+            "title": "Cells",
+            "type": "array"
+          },
+          "issuance_time": {
+            "format": "date-time",
+            "title": "Issuance Time",
+            "type": "string"
+          },
+          "ordinal": {
+            "minimum": 0.0,
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "partition": {
+            "enum": [
+              "exploration",
+              "selection",
+              "final"
+            ],
+            "title": "Partition",
+            "type": "string"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "target_end": {
+            "format": "date-time",
+            "title": "Target End",
+            "type": "string"
+          },
+          "target_start": {
+            "format": "date-time",
+            "title": "Target Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ordinal",
+          "partition",
+          "run_id",
+          "issuance_time",
+          "target_start",
+          "target_end",
+          "cells"
+        ],
+        "title": "BacktestForecastOrigin",
+        "type": "object"
+      },
+      "BacktestForecastPage": {
+        "additionalProperties": false,
+        "description": "A bounded page of evaluated origins, in ordinal order.\n\n``offset`` and ``origin_count`` count evaluated origins matching\n``partition``; a page holds at most ``limit`` origins and about 80 cells.",
+        "properties": {
+          "backtest_id": {
+            "minLength": 1,
+            "title": "Backtest Id",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
+          "offset": {
+            "minimum": 0.0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "origin_count": {
+            "minimum": 0.0,
+            "title": "Origin Count",
+            "type": "integer"
+          },
+          "origins": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestForecastOrigin"
+            },
+            "maxItems": 50,
+            "title": "Origins",
+            "type": "array"
+          },
+          "partition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exploration",
+                  "selection",
+                  "final"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partition"
+          }
+        },
+        "required": [
+          "backtest_id",
+          "origin_count",
+          "origins",
+          "offset",
+          "limit"
+        ],
+        "title": "BacktestForecastPage",
+        "type": "object"
+      },
       "BacktestJobRequest": {
         "additionalProperties": false,
         "properties": {
@@ -328,6 +555,13 @@
             "title": "Metric Definition",
             "type": "string"
           },
+          "partition_interval_coverage": {
+            "items": {
+              "$ref": "#/components/schemas/PartitionIntervalCoverage"
+            },
+            "title": "Partition Interval Coverage",
+            "type": "array"
+          },
           "partitions": {
             "items": {
               "$ref": "#/components/schemas/PartitionScore"
@@ -425,6 +659,7 @@
           "selection",
           "frequency",
           "partitions",
+          "partition_interval_coverage",
           "final_comparison",
           "relative_mae",
           "relative_mae_reason",
@@ -2751,6 +2986,67 @@
           "limit"
         ],
         "title": "OriginPage",
+        "type": "object"
+      },
+      "PartitionIntervalCoverage": {
+        "additionalProperties": false,
+        "description": "How often the actual value fell inside the model's 0.1-0.9 quantile band.",
+        "properties": {
+          "covered_cells": {
+            "minimum": 0.0,
+            "title": "Covered Cells",
+            "type": "integer"
+          },
+          "interval_cells": {
+            "minimum": 0.0,
+            "title": "Interval Cells",
+            "type": "integer"
+          },
+          "interval_coverage": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of scored cells with an actual inside the model's 0.1 to 0.9 band (covered_cells / interval_cells). That band is nominally 80%, so compare the share with 0.8. Null when no scored cell had both quantiles and an actual; interval_coverage_reason then says why.",
+            "title": "Interval Coverage"
+          },
+          "interval_coverage_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_evaluated_origins",
+                  "no_interval_quantiles"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Coverage Reason"
+          },
+          "partition": {
+            "enum": [
+              "exploration",
+              "selection",
+              "final"
+            ],
+            "title": "Partition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "partition",
+          "covered_cells",
+          "interval_cells"
+        ],
+        "title": "PartitionIntervalCoverage",
         "type": "object"
       },
       "PartitionScore": {
@@ -5571,6 +5867,124 @@
           }
         ],
         "summary": "Backtest"
+      }
+    },
+    "/v1/backtests/{backtest_id}/forecasts": {
+      "get": {
+        "operationId": "backtest_forecasts_v1_backtests__backtest_id__forecasts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "backtest_id",
+            "required": true,
+            "schema": {
+              "title": "Backtest Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "partition",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "exploration",
+                    "selection",
+                    "final"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partition"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktestForecastPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Backtest Forecasts"
       }
     },
     "/v1/backtests/{backtest_id}/origins": {

@@ -46,7 +46,7 @@
     "var-annotated": 1
   },
   "src/forecast_anything/api/service_jobs.py": {
-    "attr-defined": 36,
+    "attr-defined": 34,
     "var-annotated": 1
   },
   "src/forecast_anything/api/service_questions.py": {

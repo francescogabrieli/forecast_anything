@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..backtesting.contracts import BacktestReport, OriginPage
 from ..contracts import (
+    BacktestForecastPage,
     BacktestJobRequest,
     Candidate,
     ConfiguredRunJobRequest,
@@ -22,6 +23,7 @@ from ..graph import SourceConfig, parse_node_config
 from ..presentations import BacktestPresentation, ForecastPresentation
 from .arguments import (
     BacktestArguments,
+    BacktestForecastsArguments,
     BacktestOriginsArguments,
     BacktestPresentationArguments,
     BacktestReadArguments,
@@ -111,6 +113,12 @@ TOOLS = (
         "Explain a stored backtest report with partition counts, model-versus-baseline MAE, final-origin chart points, assumptions, and optional current watch linkage. This is read-only: no source reads, provider calls, qualification, or accuracy claim.",
     ),
     Tool(
+        "get_backtest_forecasts",
+        BacktestForecastsArguments,
+        BacktestForecastPage,
+        "Read the forecasts a completed backtest issued from past origins beside the actual values: for each evaluated origin, every scored period with the model's point or 0.5 quantile, its 0.1 and 0.9 quantiles, the baseline point, the actual and whether the actual fell inside the 10-90% band (nominally 80%). Optional partition. Pages hold at most 10 origins and about 80 periods; continue with next_offset. Missing or pending reports return not_found. Read-only.",
+    ),
+    Tool(
         "list_backtest_origins",
         BacktestOriginsArguments,
         OriginPage,
@@ -198,6 +206,17 @@ async def delegate(context: ToolContext, name: str, arguments: Contract):
         return await client.request(
             "GET",
             "/v1/runs/" + encode_identifier(arguments.run_id) + "/presentation",
+        )
+    if name == "get_backtest_forecasts":
+        if not isinstance(arguments, BacktestForecastsArguments):
+            raise CoreRequestError("invalid_request")
+        params = {"offset": arguments.offset, "limit": arguments.limit}
+        if arguments.partition is not None:
+            params["partition"] = arguments.partition
+        return await client.request(
+            "GET",
+            "/v1/backtests/" + encode_identifier(arguments.backtest_id) + "/forecasts",
+            params=params,
         )
     if name in {"summarize_backtest", "get_backtest_presentation"}:
         backtest_id = encode_identifier(arguments.backtest_id)
