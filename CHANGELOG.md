@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 0.3.2 (2026-12-02)
 
 - Backtests report interval coverage. `summarize_backtest` and the backtest presentation add `partition_interval_coverage`: per partition, how many scored periods had their actual inside the model's 0.1 to 0.9 quantile band (`covered_cells` of `interval_cells`, with `interval_coverage`). The band is nominally 80%. The rate is `null` with `interval_coverage_reason` when the model returned no 0.1 and 0.9 quantiles, as seasonal naive does. The core computes it from the stored runs and the frozen actuals.
 - New MCP tool `get_backtest_forecasts`, in the essential profile (16 tools), and the route `GET /v1/backtests/{backtest_id}/forecasts`. It returns a bounded page of evaluated origins: each scored period's actual, the model's point or median, its 0.1 and 0.9 quantiles, the baseline point and whether the actual was inside the band. Filter with `partition`; a page holds at most 10 origins and about 80 periods, and `next_offset` continues it.
