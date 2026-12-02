@@ -2777,6 +2777,15 @@ export namespace BacktestPresentationGenerated {
   export type Frequency = string;
   export type InterpretationLimit = string;
   export type MetricDefinition = string;
+  export type CoveredCells = number;
+  export type IntervalCells = number;
+  /**
+   * Share of scored cells with an actual inside the model's 0.1 to 0.9 band (covered_cells / interval_cells). That band is nominally 80%, so compare the share with 0.8. Null when no scored cell had both quantiles and an actual; interval_coverage_reason then says why.
+   */
+  export type IntervalCoverage = number | null;
+  export type IntervalCoverageReason = ("no_evaluated_origins" | "no_interval_quantiles") | null;
+  export type Partition = "exploration" | "selection" | "final";
+  export type PartitionIntervalCoverage = PartitionIntervalCoverage1[];
   export type BaselineMae1 = number | null;
   export type Evaluated = number;
   export type Excluded = number;
@@ -2784,7 +2793,7 @@ export namespace BacktestPresentationGenerated {
   export type Insufficient = number;
   export type MatchedCount = number;
   export type ModelMae1 = number | null;
-  export type Partition = "exploration" | "selection" | "final";
+  export type Partition1 = "exploration" | "selection" | "final";
   export type Planned = number;
   export type RelativeMae = number | null;
   export type RelativeMaeReason = ("no_matched_cells" | "zero_baseline_mae" | "ratio_unrepresentable") | null;
@@ -2801,7 +2810,7 @@ export namespace BacktestPresentationGenerated {
   export type SourceRevision = string;
   export type Status1 = "completed" | "insufficient_evidence";
   export type Count = number;
-  export type Partition1 = "exploration" | "selection" | "final";
+  export type Partition2 = "exploration" | "selection" | "final";
   export type ReasonCode1 = string | null;
   export type Status2 = "excluded" | "failed" | "insufficient_evidence";
   export type UnscoredOrigins = UnscoredOrigins1[];
@@ -2834,6 +2843,7 @@ export namespace BacktestPresentationGenerated {
     frequency: Frequency;
     interpretation_limit: InterpretationLimit;
     metric_definition: MetricDefinition;
+    partition_interval_coverage: PartitionIntervalCoverage;
     partitions: Partitions;
     relative_mae: RelativeMae1;
     relative_mae_reason: RelativeMaeReason1;
@@ -2859,6 +2869,16 @@ export namespace BacktestPresentationGenerated {
     target_end: TargetEnd;
     target_start: TargetStart;
   }
+  /**
+   * How often the actual value fell inside the model's 0.1-0.9 quantile band.
+   */
+  export interface PartitionIntervalCoverage1 {
+    covered_cells: CoveredCells;
+    interval_cells: IntervalCells;
+    interval_coverage?: IntervalCoverage;
+    interval_coverage_reason?: IntervalCoverageReason;
+    partition: Partition;
+  }
   export interface PartitionScore {
     baseline_mae?: BaselineMae1;
     evaluated?: Evaluated;
@@ -2867,7 +2887,7 @@ export namespace BacktestPresentationGenerated {
     insufficient?: Insufficient;
     matched_count?: MatchedCount;
     model_mae?: ModelMae1;
-    partition: Partition;
+    partition: Partition1;
     planned: Planned;
     relative_mae?: RelativeMae;
     relative_mae_reason?: RelativeMaeReason;
@@ -2886,7 +2906,7 @@ export namespace BacktestPresentationGenerated {
    */
   export interface UnscoredOrigins1 {
     count: Count;
-    partition: Partition1;
+    partition: Partition2;
     reason_code: ReasonCode1;
     status: Status2;
   }
@@ -2928,6 +2948,15 @@ export namespace BacktestSummaryGenerated {
   export type Frequency = string;
   export type InterpretationLimit = string;
   export type MetricDefinition = string;
+  export type CoveredCells = number;
+  export type IntervalCells = number;
+  /**
+   * Share of scored cells with an actual inside the model's 0.1 to 0.9 band (covered_cells / interval_cells). That band is nominally 80%, so compare the share with 0.8. Null when no scored cell had both quantiles and an actual; interval_coverage_reason then says why.
+   */
+  export type IntervalCoverage = number | null;
+  export type IntervalCoverageReason = ("no_evaluated_origins" | "no_interval_quantiles") | null;
+  export type Partition = "exploration" | "selection" | "final";
+  export type PartitionIntervalCoverage = PartitionIntervalCoverage1[];
   export type BaselineMae1 = number | null;
   export type Evaluated = number;
   export type Excluded = number;
@@ -2935,7 +2964,7 @@ export namespace BacktestSummaryGenerated {
   export type Insufficient = number;
   export type MatchedCount = number;
   export type ModelMae1 = number | null;
-  export type Partition = "exploration" | "selection" | "final";
+  export type Partition1 = "exploration" | "selection" | "final";
   export type Planned = number;
   export type RelativeMae = number | null;
   export type RelativeMaeReason = ("no_matched_cells" | "zero_baseline_mae" | "ratio_unrepresentable") | null;
@@ -2952,7 +2981,7 @@ export namespace BacktestSummaryGenerated {
   export type SourceRevision = string;
   export type Status1 = "completed" | "insufficient_evidence";
   export type Count = number;
-  export type Partition1 = "exploration" | "selection" | "final";
+  export type Partition2 = "exploration" | "selection" | "final";
   export type ReasonCode1 = string | null;
   export type Status2 = "excluded" | "failed" | "insufficient_evidence";
   export type UnscoredOrigins = UnscoredOrigins1[];
@@ -2979,6 +3008,7 @@ export namespace BacktestSummaryGenerated {
     frequency: Frequency;
     interpretation_limit: InterpretationLimit;
     metric_definition: MetricDefinition;
+    partition_interval_coverage: PartitionIntervalCoverage;
     partitions: Partitions;
     relative_mae: RelativeMae1;
     relative_mae_reason: RelativeMaeReason1;
@@ -3004,6 +3034,16 @@ export namespace BacktestSummaryGenerated {
     target_end: TargetEnd;
     target_start: TargetStart;
   }
+  /**
+   * How often the actual value fell inside the model's 0.1-0.9 quantile band.
+   */
+  export interface PartitionIntervalCoverage1 {
+    covered_cells: CoveredCells;
+    interval_cells: IntervalCells;
+    interval_coverage?: IntervalCoverage;
+    interval_coverage_reason?: IntervalCoverageReason;
+    partition: Partition;
+  }
   export interface PartitionScore {
     baseline_mae?: BaselineMae1;
     evaluated?: Evaluated;
@@ -3012,7 +3052,7 @@ export namespace BacktestSummaryGenerated {
     insufficient?: Insufficient;
     matched_count?: MatchedCount;
     model_mae?: ModelMae1;
-    partition: Partition;
+    partition: Partition1;
     planned: Planned;
     relative_mae?: RelativeMae;
     relative_mae_reason?: RelativeMaeReason;
@@ -3031,7 +3071,7 @@ export namespace BacktestSummaryGenerated {
    */
   export interface UnscoredOrigins1 {
     count: Count;
-    partition: Partition1;
+    partition: Partition2;
     reason_code: ReasonCode1;
     status: Status2;
   }

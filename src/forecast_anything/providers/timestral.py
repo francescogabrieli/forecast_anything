@@ -241,12 +241,14 @@ class TimestralProvider:
                     ) from error
         return self._forecaster
 
+    def validate_options(self, options: dict) -> None:
+        """Timestral accepts no options; checked before any model work (also at submission)."""
+        if options:
+            raise DomainError("unsupported_options", {"options": sorted(options)})
+
     def forecast(self, request: ForecastRequest) -> ForecastResult:
         request = ForecastRequest.model_validate(request.model_dump())
-        if request.options:
-            raise DomainError(
-                "unsupported_options", {"options": sorted(request.options)}
-            )
+        self.validate_options(request.options)
         origin = request.snapshot.as_of.astimezone(UTC)
         # Check before grid validation or any optional import/download.
         if any(

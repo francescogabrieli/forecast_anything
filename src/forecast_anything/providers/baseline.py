@@ -24,14 +24,17 @@ class SeasonalNaiveProvider:
             supports_known_future=False,
         )
 
+    def validate_options(self, options: dict) -> None:
+        """Refuse unknown options before any data is read (also used at submission)."""
+        unsupported = set(options) - {"period"}
+        if unsupported:
+            raise DomainError("unsupported_options", {"options": sorted(unsupported)})
+
     def forecast(self, request: ForecastRequest) -> ForecastResult:
         request = ForecastRequest.model_validate(request.model_dump())
         if request.known_future is not None:
             raise DomainError("unsupported_known_future", {})
-        if set(request.options) - {"period"}:
-            raise DomainError(
-                "unsupported_options", {"options": sorted(request.options)}
-            )
+        self.validate_options(request.options)
         period = _period(request.options.get("period", self.period))
         groups, calendar = observation_grid(request.snapshot, request.frequency)
         if calendar[-1] > request.snapshot.as_of.astimezone(UTC):

@@ -25,13 +25,17 @@ class _ClassicalProvider:
     def _forecast(self, values: np.ndarray, horizon: int, period: int) -> np.ndarray:
         raise NotImplementedError
 
+    def validate_options(self, options: dict) -> None:
+        """Refuse unknown options before any data is read (also used at submission)."""
+        unsupported = set(options) - {"period"}
+        if unsupported:
+            raise DomainError("unsupported_options", {"options": sorted(unsupported)})
+
     def forecast(self, request: ForecastRequest) -> ForecastResult:
         request = ForecastRequest.model_validate(request.model_dump())
         if request.known_future is not None:
             raise DomainError("unsupported_known_future", {})
-        unsupported = set(request.options) - {"period"}
-        if unsupported:
-            raise DomainError("unsupported_options", {"options": sorted(unsupported)})
+        self.validate_options(request.options)
         period = request.options.get("period", 1)
         if type(period) is not int or not 1 <= period <= 10000:
             raise DomainError("invalid_seasonal_period", {"period": period})

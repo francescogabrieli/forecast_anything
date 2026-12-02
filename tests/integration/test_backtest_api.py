@@ -166,7 +166,10 @@ def test_replay_compares_original_typed_request_before_catalog_and_provider(
         kind,
         **({"snapshot_id": snapshot.snapshot_id} if kind == "configured_run" else {}),
     )
-    body["selection"]["options"]["flag"] = True
+    # Backtests refuse unknown model options at submission, so type-sensitive
+    # replay uses a supported option there; configured runs keep the unknown one.
+    option = "period" if kind == "backtest" else "flag"
+    body["selection"]["options"][option] = True
     job_id = submit(client, body)
     queue = JobQueue(ledger)
     leased = queue.claim("checkpoint", T, 60)
@@ -175,9 +178,9 @@ def test_replay_compares_original_typed_request_before_catalog_and_provider(
     Path(revision.spec.location).unlink()
     runtime.providers.clear()
     assert submit(client, body) == job_id
-    body["selection"]["options"]["flag"] = 1
+    body["selection"]["options"][option] = 1
     assert client.post("/v1/jobs", json=body).status_code == 409
-    body["selection"]["options"]["flag"] = 1.0
+    body["selection"]["options"][option] = 1.0
     assert client.post("/v1/jobs", json=body).status_code == 409
 
 
@@ -194,6 +197,21 @@ def test_replay_compares_original_typed_request_before_catalog_and_provider(
 def test_invalid_submission_does_not_enqueue(tmp_path, change):
     ledger, _, _, _, client = setup(tmp_path)
     assert client.post("/v1/jobs", json=request(**change)).status_code == 422
+    with ledger._connection() as connection:
+        assert connection.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
+
+
+def test_unsupported_model_option_is_refused_at_submission(tmp_path):
+    ledger, _, _, _, client = setup(tmp_path)
+    selection = {
+        "provider": "seasonal_naive",
+        "horizon": 2,
+        "options": {"period": 2, "interval_level": 0.8},
+    }
+    response = client.post("/v1/jobs", json=request(selection=selection))
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == "unsupported_options"
+    assert response.json()["details"]["options"] == ["interval_level"]
     with ledger._connection() as connection:
         assert connection.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
 

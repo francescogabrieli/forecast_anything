@@ -17,6 +17,14 @@ from pydantic import (
     model_validator,
 )
 
+from ._contracts.backtests import (
+    BacktestForecastCell,
+    BacktestForecastOrigin,
+    BacktestForecastPage,
+    BacktestPartition,
+    IntervalCoverageReason,
+    PartitionIntervalCoverage,
+)
 from ._contracts.common import (
     Contract,
     DomainError,
@@ -147,7 +155,11 @@ __all__ = [
     "Annotated",
     "Any",
     "AwareDatetime",
+    "BacktestForecastCell",
+    "BacktestForecastOrigin",
+    "BacktestForecastPage",
     "BacktestJobRequest",
+    "BacktestPartition",
     "BacktestSettings",
     "BaseModel",
     "BeforeValidator",
@@ -182,6 +194,7 @@ __all__ = [
     "Identifier",
     "InboxEvent",
     "InboxPage",
+    "IntervalCoverageReason",
     "JobRequest",
     "JobView",
     "JsonValue",
@@ -198,6 +211,7 @@ __all__ = [
     "OperationUpdateRequest",
     "OperationView",
     "OperatorContract",
+    "PartitionIntervalCoverage",
     "PublicSourceRequest",
     "QuestionCreateRequest",
     "QuestionFact",

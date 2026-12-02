@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- Backtests report interval coverage. `summarize_backtest` and the backtest presentation add `partition_interval_coverage`: per partition, how many scored periods had their actual inside the model's 0.1 to 0.9 quantile band (`covered_cells` of `interval_cells`, with `interval_coverage`). The band is nominally 80%. The rate is `null` with `interval_coverage_reason` when the model returned no 0.1 and 0.9 quantiles, as seasonal naive does. The core computes it from the stored runs and the frozen actuals.
+- New MCP tool `get_backtest_forecasts`, in the essential profile (16 tools), and the route `GET /v1/backtests/{backtest_id}/forecasts`. It returns a bounded page of evaluated origins: each scored period's actual, the model's point or median, its 0.1 and 0.9 quantiles, the baseline point and whether the actual was inside the band. Filter with `partition`; a page holds at most 10 origins and about 80 periods, and `next_offset` continues it.
+- `submit_backtest` rejects unsupported model options when it is submitted, with `unsupported_options` and the same `options` details that a forecast reports. Before, the backtest was accepted and every origin failed with `execution_error`. Providers expose the check as `validate_options`, which their own forecasts also use.
+- MCP errors keep the `options` detail, so an assistant can see which option to remove.
+- The MCP instructions tell the assistant to report only numbers its tools return, and never to compute forecasts, backtests or accuracy itself, with other tools or elsewhere.
+
 ## 0.3.1 (2026-12-01)
 
 - npm outage handling no longer hides real counts. 0.3.0 treated any day with a zero registry-wide total as missing, but npm also reports a zero total on days when packages were counted (for example nine days between April and July 2025). Every later backtest origin was then excluded for `missing_history`. A day is now missing only when the package's own count and the registry total are both zero.

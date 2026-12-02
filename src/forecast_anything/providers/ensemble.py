@@ -257,11 +257,15 @@ class EnsembleProvider:
             examples.append(example)
         return examples
 
-    def forecast(self, request: ForecastRequest) -> ForecastResult:
-        request = ForecastRequest.model_validate(request.model_dump())
-        unsupported = set(request.options) - _OPTION_NAMES
+    def validate_options(self, options: dict) -> None:
+        """Refuse unknown options before any member runs (also used at submission)."""
+        unsupported = set(options) - _OPTION_NAMES
         if unsupported:
             raise DomainError("unsupported_options", {"options": sorted(unsupported)})
+
+    def forecast(self, request: ForecastRequest) -> ForecastResult:
+        request = ForecastRequest.model_validate(request.model_dump())
+        self.validate_options(request.options)
         strategy = request.options.get("strategy", "mean")
         if strategy not in STRATEGIES:
             raise DomainError("invalid_ensemble_strategy", {})

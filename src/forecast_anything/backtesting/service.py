@@ -14,6 +14,7 @@ from ..contracts import (
 )
 from ..evaluation.metrics import CURRENT_SCORING, LEGACY_SCORING
 from ..sources.profiling import read_observations
+from ..uncertainty.joint_provider import JOINT_OPTION
 from .contracts import canonical_json
 from .planning import (
     BACKTEST_SOURCE_KINDS,
@@ -115,6 +116,21 @@ def _provider_contracts(runtime, selection, *, challenger=False):
     return contracts
 
 
+def _validate_model_options(runtime, selection) -> None:
+    """Refuse options the model would reject, before any origin can fail on them."""
+    provider = runtime.providers.get(selection.provider)
+    validate = getattr(provider, "validate_options", None)
+    if validate is not None:
+        # The runtime strips the joint-paths request before the provider sees options.
+        validate(
+            {
+                key: value
+                for key, value in selection.options.items()
+                if key != JOINT_OPTION
+            }
+        )
+
+
 def backtest_payload(runtime, catalog, request: BacktestJobRequest) -> dict:
     revision = catalog.get(request.source_id)
     if revision.spec.kind not in BACKTEST_SOURCE_KINDS:
@@ -130,6 +146,7 @@ def backtest_payload(runtime, catalog, request: BacktestJobRequest) -> dict:
         not in {runtime.required_provider, "seasonal_naive"}
     )
     contracts = _provider_contracts(runtime, request.selection, challenger=challenger)
+    _validate_model_options(runtime, request.selection)
     payload = {
         "kind": "backtest",
         "scoring_version": CURRENT_SCORING,

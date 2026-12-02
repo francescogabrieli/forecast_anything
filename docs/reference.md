@@ -11,7 +11,7 @@ uv run --locked --extra dev --extra mcp --extra statistical python scripts/expor
 
 ## MCP tools
 
-Tools per profile: **essential** 15, **full** 60. `forecast-anything mcp` serves the essential profile by default; pass `--profile full` or set `FORECAST_ANYTHING_MCP_PROFILE=full` for every tool.
+Tools per profile: **essential** 16, **full** 61. `forecast-anything mcp` serves the essential profile by default; pass `--profile full` or set `FORECAST_ANYTHING_MCP_PROFILE=full` for every tool.
 
 | Tool | Profile | Effect | Arguments | Description |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,8 @@ Tools per profile: **essential** 15, **full** 60. `forecast-anything mcp` serves
 | `submit_backtest` | essential | mutating, open world | `key`, `source_id`, `selection`, `settings`?, `watch_id`? | Measure how a model would have performed on this source's history. |
 | `get_backtest` | full | read | `backtest_id` | Read the full completed immutable backtest report. |
 | `get_backtest_presentation` | full | read | `backtest_id`, `watch_id`? | Read a bounded, chart-ready presentation of a completed backtest by backtest_id. |
-| `summarize_backtest` | essential | read | `backtest_id`, `watch_id`? | Explain a completed backtest: origins per partition, model and baseline MAE (relative_mae below 1 favours the model on these cells only), final-origin chart points, assumptions, and unscored_origins: how many origins per partition were not scored and their reason codes, and scored_lead_steps: steps from an origin to its first scored target (1 is the next period; more means the periods between had started before issuance). |
+| `summarize_backtest` | essential | read | `backtest_id`, `watch_id`? | Explain a completed backtest: origins per partition, model and baseline MAE (relative_mae below 1 favours the model on these cells only), partition_interval_coverage: how often the actual fell inside the model's 10-90% band per partition (nominally 80%; null with a reason when the model gave no 0.1 and 0.9 quantiles), final-origin chart points, assumptions, and unscored_origins: how many origins per partition were not scored and their reason codes, and scored_lead_steps: steps from an origin to its first scored target (1 is the next period; more means the periods between had started before issuance). |
+| `get_backtest_forecasts` | essential | read | `backtest_id`, `partition`?, `offset`?, `limit`? | Show what a completed backtest forecast from past origins next to what happened: each evaluated origin's issuance time and scored periods, with the model's median or point, its 10% and 90% quantiles, the baseline, the actual and interval_covered. |
 | `list_backtest_origins` | full | read | `backtest_id`, `offset`?, `limit`? | Read a bounded page of recorded origin outcomes for a completed backtest. |
 | `get_run` | full | read | `run_id` | Read immutable issued forecast values, provider and evidence identities. |
 | `get_forecast_presentation` | essential | read | `run_id` | Show a recorded forecast by run_id: chart-ready points, quantiles when available, the provider actually used, the seasonal-naive baseline and any model-selection evidence. |
