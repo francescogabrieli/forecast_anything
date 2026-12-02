@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 0.3.3 (2026-12-02)
 
 - Upgrades no longer leave the service on the previous version. A service keeps the code it started with even after the installed files change, so a new MCP adapter talked to an old API and failed with `invalid_response` or `not_found`. `/health` now reports the version the service loaded, not the one on disk. `setup` restarts a service running another version, and MCP tools stop with `service_outdated`, naming both versions and the restart command, until the service runs the installed version.
 - `setup` without `--prepare-model` after an upgrade now says to rerun it with `--prepare-model`. Upgrading removes the separately installed Timestral code; the cached weights stay.
