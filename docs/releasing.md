@@ -1,6 +1,6 @@
 # Releasing to PyPI
 
-`.github/workflows/publish.yml` publishes `forecast-anything` when a tag `vX.Y.Z` that matches `version` in `pyproject.toml` is pushed. It builds the wheel and source distribution, runs `scripts/check_release.py --artifact-only`, then uploads with PyPI trusted publishing. After PyPI succeeds, it creates a GitHub Release for the same tag, attaches the wheel and source distribution, and generates release notes. No PyPI token is stored in the repository.
+`.github/workflows/publish.yml` publishes `forecast-anything` when a tag `vX.Y.Z` that matches `version` in `pyproject.toml` is pushed. It builds the wheel and source distribution, runs `scripts/check_release.py --artifact-only`, then uploads with PyPI trusted publishing. The same build job also builds the Claude Desktop extension, `forecast-anything-<version>.mcpb`, with `scripts/build_mcpb.py` and validates its manifest with the pinned `@anthropic-ai/mcpb` CLI. The extension is uploaded as a separate artifact, so the PyPI upload holds only the wheel and source distribution. After PyPI succeeds, the workflow creates a GitHub Release for the same tag, attaches the wheel, the source distribution and the extension, and generates release notes. No PyPI token is stored in the repository.
 
 ## One-time setup (owner)
 

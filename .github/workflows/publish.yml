@@ -2,7 +2,9 @@ name: Publish to PyPI
 
 # Publishes from a version tag whose version matches pyproject.toml, after
 # the same artifact checks as the release candidate. On success, it also
-# creates a GitHub Release and attaches the built distributions.
+# creates a GitHub Release and attaches the built distributions and the Claude
+# Desktop extension (.mcpb). The extension is uploaded as its own artifact, so
+# the PyPI upload directory holds only the wheel and source distribution.
 # Uses PyPI trusted publishing: no token is stored in the repository. Before
 # the first run, the owner must register this repository and the "pypi"
 # environment as a trusted publisher on PyPI.
@@ -32,15 +34,29 @@ jobs:
             exit 1
           }
       - name: Install locked build and verification dependencies
-        run: uv sync --locked --no-dev --extra dev
+        run: uv sync --locked --no-dev --extra dev --extra mcp
       - name: Build wheel and source distribution
         run: uv build
       - name: Verify installed artifact without model weights
-        run: uv run --locked --no-dev --extra dev python scripts/check_release.py --dist dist --artifact-only
+        run: uv run --locked --no-dev --extra dev --extra mcp python scripts/check_release.py --dist dist --artifact-only
+      - name: Build the Claude Desktop extension
+        run: uv run --locked --no-dev --extra dev --extra mcp python scripts/build_mcpb.py --out-dir dist
+      - name: Validate the extension manifest with the MCPB CLI
+        run: |
+          work=$(mktemp -d)
+          unzip -q dist/*.mcpb -d "$work"
+          npx --yes @anthropic-ai/mcpb@2.1.2 validate "$work/manifest.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
-          path: dist/
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcpb
+          path: dist/*.mcpb
           if-no-files-found: error
 
   publish:
@@ -69,6 +85,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
+          path: dist/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcpb
           path: dist/
       - name: Publish release with built distributions
         env:
