@@ -77,6 +77,9 @@ class BacktestForecastOrigin(Contract):
     ordinal: Annotated[int, Field(ge=0, strict=True)]
     partition: BacktestPartition
     run_id: Identifier
+    # The last period the forecast saw. It is issued once that period is
+    # published, and scoring starts after any periods that had begun by then.
+    last_observed: AwareDatetime
     issuance_time: AwareDatetime
     target_start: AwareDatetime
     target_end: AwareDatetime

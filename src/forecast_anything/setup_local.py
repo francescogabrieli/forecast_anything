@@ -373,13 +373,38 @@ def setup(
         if prepare_model:
             provider.prepare_model()
         else:
-            provider.verify_cached_model()
+            try:
+                provider.verify_cached_model()
+            except DomainError as error:
+                # Upgrading the tool replaces its environment, which removes the
+                # separately installed model code; the weights stay cached.
+                if error.code in {"missing_model_dependency", "model_not_prepared"}:
+                    raise DomainError(
+                        error.code,
+                        {
+                            **error.details,
+                            "recovery": "Rerun setup with --prepare-model. After an upgrade this reinstalls the pinned model code; cached weights are reused.",
+                        },
+                    ) from None
+                raise
         agent = user_service(config_path, executable)
         agent.run("install")
         agent.run("start")
         deadline = time.monotonic() + 35
+        restarted = False
         while True:
             report = agent.inspect()
+            if (
+                not restarted
+                and report["runtime_version"] is not None
+                and report["runtime_version"] != report["client_version"]
+            ):
+                # A service started before an upgrade keeps its old code even
+                # though start succeeds: restart it once on the new version.
+                agent.run("restart")
+                restarted = True
+                deadline = time.monotonic() + 35
+                continue
             if (
                 report["ready"]
                 or time.monotonic() >= deadline

@@ -160,7 +160,7 @@ def diagnose(
                 remote_version = candidate_version
             if remote_version != local_version:
                 recovery.append(
-                    "Use the same installed Forecast Anything artifact for the service and client."
+                    "The service still runs an earlier version than the one installed: run forecast-anything service restart --config /absolute/path/to/config.json, or rerun setup."
                 )
             state = health.get("worker_model") if worker == "running" else None
             if not isinstance(state, str) or state not in _MODEL_STATES:

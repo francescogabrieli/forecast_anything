@@ -155,7 +155,8 @@ DESCRIPTIONS = {
     ),
     "get_backtest_forecasts": (
         "Show what a completed backtest forecast from past origins next to what "
-        "happened: each evaluated origin's issuance time and scored periods, with the "
+        "happened: each evaluated origin's last_observed period, its issuance time "
+        "(when that period was published) and scored periods, with the "
         "model's median or point, its 10% and 90% quantiles, the baseline, the actual "
         "and interval_covered. Use it after summarize_backtest, with partition "
         "final for held-out evidence. Pages hold at most 10 origins and about 80 "

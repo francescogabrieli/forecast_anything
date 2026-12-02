@@ -225,6 +225,11 @@
         "title": "Issuance Time",
         "type": "string"
       },
+      "last_observed": {
+        "format": "date-time",
+        "title": "Last Observed",
+        "type": "string"
+      },
       "ordinal": {
         "minimum": 0,
         "title": "Ordinal",
@@ -259,6 +264,7 @@
       "ordinal",
       "partition",
       "run_id",
+      "last_observed",
       "issuance_time",
       "target_start",
       "target_end",
@@ -389,6 +395,11 @@
             "title": "Issuance Time",
             "type": "string"
           },
+          "last_observed": {
+            "format": "date-time",
+            "title": "Last Observed",
+            "type": "string"
+          },
           "ordinal": {
             "minimum": 0,
             "title": "Ordinal",
@@ -423,6 +434,7 @@
           "ordinal",
           "partition",
           "run_id",
+          "last_observed",
           "issuance_time",
           "target_start",
           "target_end",

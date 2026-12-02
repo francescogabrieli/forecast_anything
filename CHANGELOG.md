@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- Upgrades no longer leave the service on the previous version. A service keeps the code it started with even after the installed files change, so a new MCP adapter talked to an old API and failed with `invalid_response` or `not_found`. `/health` now reports the version the service loaded, not the one on disk. `setup` restarts a service running another version, and MCP tools stop with `service_outdated`, naming both versions and the restart command, until the service runs the installed version.
+- `setup` without `--prepare-model` after an upgrade now says to rerun it with `--prepare-model`. Upgrading removes the separately installed Timestral code; the cached weights stay.
+- `get_backtest_forecasts` adds `last_observed` to each origin: the last period the forecast saw. With the issuance time it shows why scoring starts after the periods that had already begun.
+- The installation guide has an upgrade section.
+
 ## 0.3.2 (2026-12-02)
 
 - Backtests report interval coverage. `summarize_backtest` and the backtest presentation add `partition_interval_coverage`: per partition, how many scored periods had their actual inside the model's 0.1 to 0.9 quantile band (`covered_cells` of `interval_cells`, with `interval_coverage`). The band is nominally 80%. The rate is `null` with `interval_coverage_reason` when the model returned no 0.1 and 0.9 quantiles, as seasonal naive does. The core computes it from the stored runs and the frozen actuals.

@@ -13,6 +13,15 @@ forecast-anything setup --client claude-desktop --prepare-model
 
 `uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
 
+### Upgrade
+
+```sh
+uv tool install --upgrade --refresh "forecast-anything[mcp]"
+forecast-anything setup --client claude-desktop --prepare-model
+```
+
+Then quit and reopen the client. Upgrading replaces the tool's environment, which removes the separately installed Timestral code; `--prepare-model` reinstalls it and reuses the cached weights. `setup` restarts a service that is still running the previous version. Until it does, MCP tools stop with `service_outdated` and name the restart command.
+
 ### Run without a login service
 
 To try it without installing a service, create a workspace and run it in the foreground. The CSV folder must exist first:

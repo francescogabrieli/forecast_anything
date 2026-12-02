@@ -327,6 +327,7 @@ def test_worst_case_page_fits_the_mcp_result_bound():
             ordinal=ordinal,
             partition="final",
             run_id="r" * 64,
+            last_observed=START - DAY * 2,
             issuance_time=START,
             target_start=START + DAY,
             target_end=START + DAY * 8,

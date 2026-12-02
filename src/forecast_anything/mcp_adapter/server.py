@@ -88,12 +88,43 @@ async def _delegate(
     )
 
 
+def service_versions(config: McpConfig) -> tuple[str | None, str]:
+    """The version the running service loaded, and this adapter's version."""
+    report = diagnose(config.api_url, config.workspace_token, config.csv_roots, ())
+    return report["runtime_version"], report["client_version"]
+
+
 def create_server(config: McpConfig) -> MCPServer:
     """Create an official SDK v2 server; one async HTTP client per connection."""
     allowed = set(config.source_ids)
     adapter_session = uuid4().hex
     exposed = PROFILES[config.profile]
     exposed_names = {tool.name for tool in exposed}
+    service_current = False
+
+    async def require_current_service():
+        """Refuse to talk to a service still running an earlier version.
+
+        After an upgrade the adapter is new but a running service keeps its old
+        code, and their contracts no longer match. Checked until it passes, so a
+        restarted service is picked up without restarting the client.
+        """
+        nonlocal service_current
+        if service_current:
+            return
+        service, adapter = await asyncio.to_thread(service_versions, config)
+        if service is None:
+            return  # Unreachable or unauthenticated: the request reports it.
+        if service != adapter:
+            raise CoreRequestError(
+                "service_outdated",
+                {
+                    "service_version": service,
+                    "adapter_version": adapter,
+                    "recovery": "Restart the workspace service: forecast-anything service restart --config <workspace config.json>",
+                },
+            )
+        service_current = True
 
     @asynccontextmanager
     async def lifespan(server):
@@ -148,6 +179,8 @@ def create_server(config: McpConfig) -> MCPServer:
                 }
             )
         try:
+            if tool.name != "get_diagnostics":
+                await require_current_service()
             data = await _delegate(
                 context.lifespan_context,
                 allowed,
