@@ -59,23 +59,20 @@ def test_bundle_holds_manifest_icon_and_license_at_its_root(tmp_path):
     assert manifest["license"] == "Apache-2.0"
 
 
-def test_server_starts_the_installed_adapter_from_user_config(tmp_path):
+def test_server_starts_the_installed_adapter_at_its_default_paths(tmp_path):
     manifest = _manifest(_build(tmp_path))
     server = manifest["server"]
 
     assert server["type"] == "binary"
-    assert server["mcp_config"]["command"] == (
-        "${user_config.forecast_anything_command}"
-    )
+    # Claude Desktop expands ${HOME} in mcp_config but not inside user_config
+    # defaults, which reached the command as the literal text "${HOME}/...".
+    assert server["mcp_config"]["command"] == "${HOME}/.local/bin/forecast-anything"
     assert server["mcp_config"]["args"][:3] == [
         "mcp",
         "--config",
-        "${user_config.workspace_config}",
+        "${HOME}/Library/Application Support/Forecast Anything/config.json",
     ]
-    assert set(manifest["user_config"]) == {
-        "forecast_anything_command",
-        "workspace_config",
-    }
+    assert "user_config" not in manifest
 
 
 def test_bundle_contains_no_python_package_or_weights(tmp_path):

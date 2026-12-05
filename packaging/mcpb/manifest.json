@@ -18,38 +18,29 @@
   "support": "https://github.com/francescogabrieli/forecast_anything/issues",
   "license": "Apache-2.0",
   "icon": "icon.png",
-  "keywords": ["forecasting", "time-series", "timestral", "mcp"],
+  "keywords": [
+    "forecasting",
+    "time-series",
+    "timestral",
+    "mcp"
+  ],
   "compatibility": {
-    "platforms": ["darwin"]
+    "platforms": [
+      "darwin"
+    ]
   },
   "server": {
     "type": "binary",
     "entry_point": "forecast-anything",
     "mcp_config": {
-      "command": "${user_config.forecast_anything_command}",
+      "command": "${HOME}/.local/bin/forecast-anything",
       "args": [
         "mcp",
         "--config",
-        "${user_config.workspace_config}",
+        "${HOME}/Library/Application Support/Forecast Anything/config.json",
         "--profile",
         "essential"
       ]
-    }
-  },
-  "user_config": {
-    "forecast_anything_command": {
-      "type": "string",
-      "title": "forecast-anything command",
-      "description": "Full path to the forecast-anything command that uv installed (uv tool install). Claude Desktop does not use your shell PATH, so give an absolute path.",
-      "required": true,
-      "default": "${HOME}/.local/bin/forecast-anything"
-    },
-    "workspace_config": {
-      "type": "string",
-      "title": "Workspace config file",
-      "description": "Full path to the config.json of the workspace that forecast-anything setup created. The default is the macOS workspace.",
-      "required": true,
-      "default": "${HOME}/Library/Application Support/Forecast Anything/config.json"
     }
   },
   "tools": []
