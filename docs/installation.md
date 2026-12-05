@@ -54,9 +54,7 @@ The `.mcpb` file from each GitHub release is a Claude Desktop extension. Claude 
 
    `--client none` writes nothing to Claude Desktop's configuration. The setup report it prints includes a generic MCP snippet.
 
-2. Open `forecast-anything-<version>.mcpb` from the release page and confirm it. Claude Desktop asks for two paths:
-   - **forecast-anything command**, default `~/.local/bin/forecast-anything`, where uv puts it. Claude Desktop does not read your shell PATH, so give the absolute path. Run `which forecast-anything` in Terminal to see yours.
-   - **Workspace config file**, default `~/Library/Application Support/Forecast Anything/config.json`, the workspace `setup` creates by default. Change it if you passed `--workspace` to `setup`.
+2. Open `forecast-anything-<version>.mcpb` from the release page and confirm it. The extension starts `~/.local/bin/forecast-anything`, where `uv tool install` puts the command, with the workspace `setup` creates by default, `~/Library/Application Support/Forecast Anything/config.json`. Claude Desktop does not read your shell PATH, so these paths are fixed. If you installed the command elsewhere or passed `--workspace` to `setup`, use `setup --client claude-desktop` instead of the extension.
 
 3. If you earlier registered Forecast Anything with `setup --client claude-desktop`, remove that entry before using the extension. That command writes a `forecast-anything` entry into `claude_desktop_config.json`, and `--client none` does not. With both present, Claude Desktop runs two servers. Delete the `forecast-anything` key under `mcpServers` in that file and restart Claude Desktop. `setup` writes that file only when it is run with `--client claude-desktop`.
 
