@@ -12,7 +12,7 @@ from pathlib import Path
 
 from forecast_anything import mcp_clients
 from forecast_anything._contracts.sources import SourceSpec
-from forecast_anything.mcp_adapter.catalog import ESSENTIAL, PROFILES, TOOLS
+from forecast_anything.mcp_adapter.catalog import APP_ONLY, ESSENTIAL, PROFILES, TOOLS
 from forecast_anything.operators import register_builtin_operators
 from forecast_anything.providers.configuration import (
     DEFAULT_TIMESTRAL_MODEL,
@@ -67,8 +67,11 @@ def _flags(tool) -> str:
 
 
 def _tools_section() -> list[str]:
+    # App-only tools are called by the MCP view and hidden from the assistant,
+    # so counts and the table list only the tools the assistant can see.
     counts = ", ".join(
-        f"**{name}** {len(tools)}" for name, tools in sorted(PROFILES.items())
+        f"**{name}** {sum(1 for tool in tools if tool.model_visible)}"
+        for name, tools in sorted(PROFILES.items())
     )
     lines = [
         "## MCP tools",
@@ -81,16 +84,22 @@ def _tools_section() -> list[str]:
         "| --- | --- | --- | --- | --- |",
     ]
     for tool in TOOLS:
+        if not tool.model_visible:
+            continue
         profile = "essential" if tool.name in ESSENTIAL else "full"
         lines.append(
             f"| `{tool.name}` | {profile} | {_flags(tool)} | {_arguments(tool)} "
             f"| {_cell(_summary(tool.description))} |"
         )
+    app_only = ", ".join(f"`{name}`" for name in sorted(APP_ONLY))
     lines += [
         "",
         "`?` marks an optional argument. *Mutating* tools change workspace "
         "state; *open world* tools may read a source or use a configured "
         "external resource.",
+        "",
+        f"App-only tools, called by the MCP view and hidden from the assistant, "
+        f"are not counted above: {app_only}.",
     ]
     return lines
 

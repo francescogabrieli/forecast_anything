@@ -19,6 +19,7 @@ from forecast_anything.mcp_adapter.client import CoreClient
 from forecast_anything.mcp_adapter.config import McpConfig
 
 MUTATIONS = {
+    "save_receipt_image",
     "confirm_csv_source",
     "register_csv_source",
     "register_public_source",
@@ -80,6 +81,7 @@ def test_discovery_has_typed_schemas_and_honest_annotations(monkeypatch):
                     "register_csv_source",
                     "register_public_source",
                     "get_source_profile",
+                    "save_receipt_image",
                 }
             )
         assert set(catalog["submit_forecast"].input_schema["required"]) == {

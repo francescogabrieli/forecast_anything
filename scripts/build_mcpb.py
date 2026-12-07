@@ -34,7 +34,10 @@ def build_manifest(version: str, template: Path = TEMPLATE) -> dict:
     manifest["version"] = version
     # Names only: the first sentence of a catalog description reads badly out of
     # context, and the server sends full descriptions when a client connects.
-    manifest["tools"] = [{"name": tool.name} for tool in PROFILES["essential"]]
+    # App-only tools are hidden from the assistant, so the manifest omits them.
+    manifest["tools"] = [
+        {"name": tool.name} for tool in PROFILES["essential"] if tool.model_visible
+    ]
     return manifest
 
 

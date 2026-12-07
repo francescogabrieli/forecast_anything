@@ -16,7 +16,7 @@ Tools per profile: **essential** 17, **full** 61. `forecast-anything mcp` serves
 | Tool | Profile | Effect | Arguments | Description |
 | --- | --- | --- | --- | --- |
 | `open_context_view` | essential | read | `kind`, `resource_id`, `browser_url`? | Show a saved run, question or backtest report by its exact ID: a text summary, and an embedded view in hosts that support MCP Apps. |
-| `get_browser_link` | essential | read | `kind`, `resource_id`, `browser_url` | Create a local browser link, without credentials, to inspect a run, question or backtest report in the optional console. |
+| `get_browser_link` | essential | read | `kind`, `resource_id`, `browser_url` | Create a credential-free browser link, which needs the optional local console, to a run, question or backtest report. |
 | `get_diagnostics` | essential | read | none | Call first in a session and whenever another tool fails. |
 | `get_capabilities` | full | read | none | Read actual installed provider, operator and template contracts. |
 | `create_operation` | full | mutating | `key`, `question_id`?, `question_revision`?, `phase`?, `missing_data`? | Create or replay a durable operation linked to a question revision. |
@@ -78,6 +78,8 @@ Tools per profile: **essential** 17, **full** 61. `forecast-anything mcp` serves
 | `get_events` | full | read | `after`?, `limit`? | Read durable events after a cursor; use returned cursor to continue. |
 
 `?` marks an optional argument. *Mutating* tools change workspace state; *open world* tools may read a source or use a configured external resource.
+
+App-only tools, called by the MCP view and hidden from the assistant, are not counted above: `save_receipt_image`.
 
 ## Forecast providers
 

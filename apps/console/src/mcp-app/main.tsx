@@ -6,6 +6,7 @@ import type { BacktestForecastPage, BacktestPresentation, ForecastPresentation, 
 import { buildQuestionReceipt, buildRunReceipt } from "./receipt/run";
 import { buildReportReceipt, type ForecastDetail, type Origins } from "./receipt/report";
 import { renderReceiptPng } from "./receipt/paint";
+import { saveReceiptImage } from "./receipt/save";
 import type { Receipt } from "./receipt/types";
 import { Sheet } from "./Sheet";
 import markup from "../../../../src/forecast_anything/mcp_adapter/icon.svg?raw";
@@ -46,11 +47,6 @@ function buildReceipt(value: ViewData, detail: ForecastDetail): Receipt | undefi
   return buildQuestionReceipt(value.presentation as QuestionPresentation);
 }
 
-function safeFileName(receipt: Receipt): string {
-  const id = receipt.recordId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "record";
-  return `forecast-anything-${receipt.kind}-${id}.png`;
-}
-
 function View() {
   const [value, setValue] = useState<ViewData>();
   const [failed, setFailed] = useState(false);
@@ -86,17 +82,9 @@ function View() {
 
   const exportImage = async () => renderReceiptPng(receipt, markup);
   const save = async () => {
+    if (!app) return;
     try {
-      const blob = await exportImage();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = safeFileName(receipt);
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setStatus(`Download started: ${anchor.download}. If nothing downloads, this host blocks downloads; use Copy image or a screenshot.`);
+      setStatus(await saveReceiptImage(app, receipt, await exportImage()));
     } catch {
       setStatus("Saving the image failed here. Use a screenshot instead.");
     }

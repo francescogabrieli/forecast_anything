@@ -10,6 +10,7 @@ from . import (
     forecast_tools,
     operation_tools,
     question_tools,
+    receipt_image,
     source_tools,
     watch_tools,
     workspace_tools,
@@ -17,6 +18,7 @@ from . import (
 
 _GROUPS = (
     context_views,
+    receipt_image,
     workspace_tools,
     operation_tools,
     question_tools,
@@ -99,6 +101,7 @@ TOOLS = tuple(
         "get_evaluation",
         "submit_evaluation",
         "get_events",
+        "save_receipt_image",
     )
 )
 CATALOG = {tool.name: tool for tool in TOOLS}
@@ -125,7 +128,12 @@ ESSENTIAL = (
     "open_context_view",
     "get_browser_link",
 )
+# App-only tools are listed in every profile so the MCP view can call them, but
+# hosts hide them from the assistant. They are not part of any profile count.
+APP_ONLY = frozenset(tool.name for tool in TOOLS if not tool.model_visible)
 PROFILES = {
-    "essential": tuple(tool for tool in TOOLS if tool.name in ESSENTIAL),
+    "essential": tuple(
+        tool for tool in TOOLS if tool.name in ESSENTIAL or tool.name in APP_ONLY
+    ),
     "full": TOOLS,
 }

@@ -46,8 +46,10 @@ class ContextViewArguments(Contract):
     browser_url: str | None = Field(
         default=None,
         description=(
-            "Optional loopback origin of the operator's console, such as "
-            "http://127.0.0.1:4173. Without it the result has no browser link."
+            "Optional. Set only when the user names a local console, as its loopback "
+            "origin such as http://127.0.0.1:4173. A browser link needs the optional "
+            "local console. Without this argument the result has no browser link; "
+            "do not ask the user for an origin."
         ),
     )
 
