@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 0.3.5 (2026-12-07)
 
 - The project presents itself as "Forecast anything, and check it later." instead of "Timestral, from your assistant." Timestral stays the default model and is named as such in the README, the PyPI description, the site, the MCP server description and the Claude Desktop extension. A scope line says what it works on today: series with a time, a value and an availability time.
 - A Claude Code plugin, `packaging/claude-code-plugin/forecast-anything`, gives Claude Code the `forecast-anything` MCP server and a `forecast-anything` skill in one install. After `uv tool install "forecast-anything[mcp]"` and `forecast-anything setup --client none --prepare-model`, run `/plugin marketplace add francescogabrieli/forecast_anything` and `/plugin install forecast-anything@forecast-anything`. The marketplace is `.claude-plugin/marketplace.json` at the repository root. The plugin's launcher passes the default workspace config, because `forecast-anything mcp` applies a workspace's token and API URL only with `--config`.
