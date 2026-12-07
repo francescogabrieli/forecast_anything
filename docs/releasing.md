@@ -18,8 +18,8 @@
 2. Tag the merge commit and push the tag:
 
    ```sh
-   git tag v0.3.5
-   git push origin v0.3.5
+   git tag v0.3.6
+   git push origin v0.3.6
    ```
 
 3. Approve the `pypi` environment deployment if reviewers are required.
