@@ -4,7 +4,7 @@
     "name": "francescogabrieli",
     "url": "https://github.com/francescogabrieli"
   },
-  "description": "Forecast Anything: a local Timestral forecasting core, exposed to Claude Code over MCP.",
+  "description": "Forecast anything, and check it later: a local forecasting core, exposed to Claude Code over MCP.",
   "plugins": [
     {
       "name": "forecast-anything",

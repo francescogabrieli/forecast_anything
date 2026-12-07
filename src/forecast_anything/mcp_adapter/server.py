@@ -218,7 +218,7 @@ def create_server(config: McpConfig) -> MCPServer:
         "forecast-anything",
         version=runtime_version(),
         title="Forecast Anything",
-        description="Local Timestral forecasts you can check later.",
+        description="Local forecasts you can check later.",
         website_url="https://github.com/francescogabrieli/forecast_anything",
         icons=_icons(),
         lifespan=lifespan,

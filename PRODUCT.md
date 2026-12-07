@@ -42,7 +42,7 @@ A bare Timestral script gives numbers. Forecast Anything gives numbers you can c
 
 ## Brand Commitments
 
-- The name is **Forecast Anything**. The line is "Timestral, from your assistant." Timestral is Mistral AI's model; the project is independent and must not imply endorsement by Mistral or Anthropic.
+- The name is **Forecast Anything**. The line is "Forecast anything, and check it later." Timestral is Mistral AI's model; the project is independent and must not imply endorsement by Mistral or Anthropic.
 - Voice: plain, precise and honest about limits. Claims are always scoped to the evidence behind them.
 
 ## Evidence on Hand
