@@ -1,0 +1,15 @@
+{
+  "name": "forecast-anything",
+  "owner": {
+    "name": "francescogabrieli",
+    "url": "https://github.com/francescogabrieli"
+  },
+  "description": "Forecast anything, and check it later: a local forecasting core, exposed to Claude Code over MCP.",
+  "plugins": [
+    {
+      "name": "forecast-anything",
+      "source": "./packaging/claude-code-plugin/forecast-anything",
+      "description": "Forecast a CSV or a public series with a local model and check the forecast against what happened. Adds the forecast-anything MCP server and a skill for the journey."
+    }
+  ]
+}
