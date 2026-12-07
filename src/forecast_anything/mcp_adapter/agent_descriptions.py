@@ -168,11 +168,14 @@ DESCRIPTIONS = {
         "Show a saved run, question or backtest report by its exact ID: a text summary, "
         "and an embedded view in hosts that support MCP Apps. For kind report, "
         "resource_id is the report_id that summarize_backtest returns, not the "
-        "backtest_id; for kind run it is the run_id. Pass browser_url, the console "
-        "origin, to also get a credential-free browser link. Read-only."
+        "backtest_id; for kind run it is the run_id. Pass browser_url only if the user "
+        "names a local console origin: a browser link needs the optional local console, "
+        "and without one the result has no link. Read-only."
     ),
     "get_browser_link": (
-        "Create a local browser link, without credentials, to inspect a run, question "
-        "or backtest report in the optional console. Read-only."
+        "Create a credential-free browser link, which needs the optional local console, "
+        "to a run, question or backtest report. The console runs only when the user "
+        "starts it; pass browser_url only if the user names its loopback origin. "
+        "Read-only."
     ),
 }

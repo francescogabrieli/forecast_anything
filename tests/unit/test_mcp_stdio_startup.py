@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from mcp_tool_fixtures import NAMES
 
-from forecast_anything.mcp_adapter.catalog import ESSENTIAL
+from forecast_anything.mcp_adapter.catalog import APP_ONLY, ESSENTIAL
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -132,7 +132,9 @@ def test_stdio_catalog_stdout_contains_only_jsonrpc_and_no_private_config():
     replies = {item["id"]: item for item in map(json.loads, output.splitlines())}
     assert set(replies) == {1, 2, 3, 4}
     # The stdio entry point defaults to the essential profile.
-    assert set(item["name"] for item in replies[2]["result"]["tools"]) == set(ESSENTIAL)
+    assert set(item["name"] for item in replies[2]["result"]["tools"]) == (
+        set(ESSENTIAL) | APP_ONLY
+    )
     assert set(ESSENTIAL) < NAMES
     assert replies[3]["result"]["isError"] is True
     assert replies[4]["error"]["code"] == -32602

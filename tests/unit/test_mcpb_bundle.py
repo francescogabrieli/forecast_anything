@@ -37,13 +37,15 @@ def test_bundle_is_named_after_the_package_version(tmp_path):
     assert _manifest(bundle)["version"] == version
 
 
-def test_manifest_tools_equal_the_essential_profile(tmp_path):
+def test_manifest_tools_equal_the_model_visible_essential_profile(tmp_path):
     manifest = _manifest(_build(tmp_path))
 
     names = [tool["name"] for tool in manifest["tools"]]
-    assert names == [tool.name for tool in PROFILES["essential"]]
+    assert names == [tool.name for tool in PROFILES["essential"] if tool.model_visible]
     assert set(names) == set(ESSENTIAL)
     assert len(names) == len(set(names))
+    # The app-only save tool is hidden from the assistant, so the bundle omits it.
+    assert "save_receipt_image" not in names
 
 
 def test_bundle_holds_manifest_icon_and_license_at_its_root(tmp_path):

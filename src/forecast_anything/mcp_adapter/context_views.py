@@ -233,10 +233,11 @@ def _describe(kind: str, presentation) -> tuple[str, str]:
 def render_context_view(data: ContextViewResult, payload: dict) -> types.CallToolResult:
     link = data.browser_link
     if data.presentation is None:
+        # Without a link, say why there is none and do not invite a console origin.
         text = (
             f"The presentation is too large to return through MCP. Open the record in the browser: {link.url}"
             if link
-            else "The presentation is too large to return through MCP. Pass browser_url to get a browser link to the record."
+            else "The presentation is too large to return through MCP, so the view cannot show it. This result has no browser link: a link needs the optional local console."
         )
         return tool_result(payload, text)
     summary, record_id = _describe(data.kind, data.presentation)
@@ -263,13 +264,13 @@ TOOLS = (
         "open_context_view",
         ContextViewArguments,
         ContextViewResult,
-        "Show a saved run, question or backtest report by its exact ID: a text summary, and an embedded view in hosts that support MCP Apps. For kind report, resource_id is the report_id that summarize_backtest returns; for kind run it is the run_id. Pass browser_url to also get a credential-free browser link.",
+        "Show a saved run, question or backtest report by its exact ID: a text summary, and an embedded view in hosts that support MCP Apps. For kind report, resource_id is the report_id that summarize_backtest returns; for kind run it is the run_id. Pass browser_url only if the user names a local console origin: a browser link needs the optional local console, and without one the result has no link.",
     ),
     Tool(
         "get_browser_link",
         BrowserLinkArguments,
         BrowserLink,
-        "Create a credential-free local browser link for an existing question, run or backtest report in this workspace.",
+        "Create a credential-free browser link, which needs the optional local console, to an existing question, run or backtest report in this workspace. The console runs only when the user starts it; pass browser_url only if the user names its loopback origin.",
     ),
 )
 

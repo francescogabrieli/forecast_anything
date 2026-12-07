@@ -245,7 +245,11 @@ def test_too_large_presentation_without_browser_url_says_how_to_get_a_link(
             data = result.structured_content["data"]
             assert data["browser_link"] is None
             assert data["unavailable_reason"] == "response_too_large"
-            assert "Pass browser_url" in result.content[0].text
+            text = result.content[0].text
+            # No console origin is invited: the text only says a link needs the console.
+            assert "optional local console" in text
+            assert "browser_url" not in text
+            assert "ask" not in text.lower()
             assert len(result.model_dump_json(by_alias=True).encode()) <= 65536
 
     asyncio.run(check())

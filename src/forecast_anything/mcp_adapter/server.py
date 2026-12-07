@@ -179,7 +179,8 @@ def create_server(config: McpConfig) -> MCPServer:
                 }
             )
         try:
-            if tool.name != "get_diagnostics":
+            # Local tools never reach the core, so a stale service cannot affect them.
+            if tool.name not in {"get_diagnostics", "save_receipt_image"}:
                 await require_current_service()
             data = await _delegate(
                 context.lifespan_context,

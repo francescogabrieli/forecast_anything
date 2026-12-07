@@ -62,6 +62,7 @@ NAMES = {
     "get_evaluation",
     "submit_evaluation",
     "get_events",
+    "save_receipt_image",
     "get_backtest",
     "summarize_backtest",
     "list_backtest_origins",

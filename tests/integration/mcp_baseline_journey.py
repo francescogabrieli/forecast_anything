@@ -75,7 +75,9 @@ TOOLS = {
 async def baseline_journey(workspace):
     workspace.wait_for_worker()
     async with workspace.client() as client:
-        assert {t.name for t in (await client.list_tools()).tools} == TOOLS
+        # The app-only save tool is listed for the view; hosts keep it from the assistant.
+        listed = {t.name for t in (await client.list_tools()).tools}
+        assert listed == TOOLS | {"save_receipt_image"}
         capabilities = await call(client, "get_capabilities")
         assert "seasonal_naive" in capabilities["providers"]
         registered = await call(

@@ -72,6 +72,26 @@ class Tool:
     description: str
     mutating: bool = False
     open_world: bool = False
+    # "app" lets only the MCP view call the tool; "model" lets the assistant
+    # list it. Hosts enforce this from _meta.ui.visibility, not the server.
+    visibility: tuple[str, ...] = ("model", "app")
+
+    @property
+    def model_visible(self) -> bool:
+        return "model" in self.visibility
+
+    def _meta(self) -> dict | None:
+        ui: dict = {}
+        if self.name == "open_context_view":
+            ui["resourceUri"] = VIEW_URI
+        if self.visibility != ("model", "app"):
+            ui["visibility"] = list(self.visibility)
+        if not ui:
+            return None
+        meta: dict = {"ui": ui}
+        if "resourceUri" in ui:
+            meta["ui/resourceUri"] = VIEW_URI
+        return meta
 
     def schema(self) -> types.Tool:
         return types.Tool(
@@ -84,18 +104,18 @@ class Tool:
                 # Writes append records; none deletes or rewrites stored data.
                 destructive_hint=False,
                 # Only caller-keyed mutations have a replay guarantee; source
-                # registration and profiling can advance discovery state.
+                # registration and profiling can advance discovery state, and
+                # each save writes a new file.
                 idempotent_hint=self.name
                 not in {
                     "register_csv_source",
                     "register_public_source",
                     "get_source_profile",
+                    "save_receipt_image",
                 },
                 open_world_hint=self.open_world,
             ),
-            meta={"ui": {"resourceUri": VIEW_URI}, "ui/resourceUri": VIEW_URI}
-            if self.name == "open_context_view"
-            else None,
+            meta=self._meta(),
         )
 
 
