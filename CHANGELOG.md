@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 0.3.6 (2026-12-08)
 
 - "Save as image" in the MCP view asks the host to save the PNG through the MCP Apps download method (`ui/download-file`) when the host advertises it. Otherwise an app-only `save_receipt_image` tool writes it to the Downloads folder (or the home folder when Downloads is missing) as `forecast-anything-<kind>-<id>.png`, never overwriting a file. The view reports only what happened: the earlier "Download started" message was shown in hosts that block downloads, where no file was written. Claude Desktop is not verified until the user retests.
 - `save_receipt_image` accepts only a PNG of at most 8 MiB whose chunks and CRCs parse, and only an identifier that is a plain name, never a path. It is listed with `_meta.ui.visibility: ["app"]`, so the assistant does not see it. It is outside the profile counts (essential 17, full 61) and the Claude Desktop extension's tool list.
