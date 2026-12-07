@@ -31,6 +31,7 @@ This matrix describes the code in the release-candidate checkout. For the exact 
 | Local browser | Chrome opened the exact saved-question route from the external wheel install; the public site was checked at 320, 390, 768 and 1440 px, with keyboard focus and a complete no-JavaScript fallback | Requires the local API/console or static preview process. A browser check does not prove assistant-host rendering. |
 | MCP Apps reference host | Embedded run, question and report views and browser-link relay were observed in the official `basic-host` | That host test used a synthetic seasonal baseline; it does not imply Codex Desktop renders the same view. |
 | Codex Desktop | Existing tool text, stored-result reads and reconnect are covered by earlier Desktop records | Embedded MCP Apps rendering remains to be verified in Codex Desktop. |
+| Claude Desktop | The embedded MCP Apps view for a backtest report was rendered inside a chat, verified by hand on 2026-12-07: verdict, interval coverage, forecast chart, partition table and provenance | The image export (Save as image, Copy image) is not verified; Desktop may block downloads or clipboard writes inside the view. The fake-host render used for review is a local check, not a Desktop check. |
 | Worker restart and inference interruption | The isolated supervisor test verified worker restart using simulated processes | Killing the operating-system process during one real in-flight Timestral inference remains unverified. A simulated restart is not evidence of that interruption. |
 
 ## Demonstrations and evidence
@@ -69,4 +70,4 @@ Configured forecasts can choose the primary provider from comparable held-out ba
 | Discovery and watch | Product epochs and candidate graphs include the required model context. Incompatible historical watches are paused with an explicit reason. |
 | Backtest and worker | Plans pin the model and comparator separately. The worker rechecks compatibility before work and preserves prior evidence. |
 
-Verification with pinned Timestral covered SDK stdio, candidate-bound backtests, source refresh, browser reads and installation from a wheel. The Desktop baseline workflow separately covered text reports and reconnect after reopening Codex. Embedded Desktop rendering remains unverified.
+Verification with pinned Timestral covered SDK stdio, candidate-bound backtests, source refresh, browser reads and installation from a wheel. The Desktop baseline workflow separately covered text reports and reconnect after reopening Codex. Embedded Codex Desktop rendering remains unverified; Claude Desktop is recorded in the compatibility matrix.

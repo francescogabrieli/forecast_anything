@@ -2,6 +2,15 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- The MCP view for a stored result is a receipt in English, set on the paper and ink palette of the project. A backtest report shows the verdict against the seasonal baseline, the final-partition relative MAE, the 10–90% interval coverage per partition and overall, a forecast-against-actuals chart, a partition table, provenance and the scores' limit. A run shows its forecast with the 10–90% range, periods that had started before issue, the issue time, model revision and baseline. Numbers are formatted for reading (for example 1.12M) while the structured data keeps full precision.
+- The receipt can be saved as a PNG ("Save as image") or copied ("Copy image"). Hosts that block downloads or clipboard writes show a short message instead.
+- `open_context_view` joins the essential profile, which now has 17 tools. `browser_url` is optional: without it the result has no browser link and the summary and view still work. `get_browser_link` still requires it.
+- For kind `report`, `resource_id` is the `report_id` that `summarize_backtest` returns, not the `backtest_id`. The tool description says so.
+- Run presentations record the `provider_revision` of each provider (`get_forecast_presentation`).
+- The text summary returned by `open_context_view` is in English.
+
 ## 0.3.4 (2026-12-05)
 
 - The Claude Desktop extension starts `~/.local/bin/forecast-anything` with the default workspace directly. Claude Desktop does not expand `${HOME}` inside an extension's settings defaults, so the first build looked for a file literally named `${HOME}/.local/bin/forecast-anything` and could not start.
