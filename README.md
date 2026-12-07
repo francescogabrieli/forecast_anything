@@ -1,8 +1,10 @@
 # Forecast Anything
 
-**Timestral, from your assistant.** Ask whether something could have been predicted, and check the answer against what happened.
+**Forecast anything, and check it later.** Ask whether something could have been predicted, and check the answer against what happened.
 
-Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model on your machine and gives it to your assistant over MCP. Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
+Forecast Anything runs a forecasting model on your machine and gives it to your assistant over MCP. The default model is Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md). Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
+
+It works on any series with a time, a value and an availability time: a local CSV file, a bounded HTTP JSON source, or a public npm, PyPI or Wikipedia series.
 
 ### Example: npm downloads of vite
 

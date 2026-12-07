@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- The project presents itself as "Forecast anything, and check it later." instead of "Timestral, from your assistant." Timestral stays the default model and is named as such in the README, the PyPI description, the site, the MCP server description and the Claude Desktop extension. A scope line says what it works on today: series with a time, a value and an availability time.
+
 ## 0.3.4 (2026-12-05)
 
 - The Claude Desktop extension starts `~/.local/bin/forecast-anything` with the default workspace directly. Claude Desktop does not expand `${HOME}` inside an extension's settings defaults, so the first build looked for a file literally named `${HOME}/.local/bin/forecast-anything` and could not start.

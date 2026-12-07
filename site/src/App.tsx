@@ -322,7 +322,7 @@ export function App() {
               <span>See what</span> <span>comes next.</span> <span>Check it later.</span>
             </h1>
             <p className="hero-lede">
-              Mistral's Timestral forecasts your data on your own machine, through your assistant, and keeps a record you can hold it to.
+              Forecast Anything forecasts your data on your own machine, through your assistant, and keeps a record you can hold it to. The default model is Mistral's Timestral.
             </p>
             <div className="actions">
               <a className="button" href={REPO}>

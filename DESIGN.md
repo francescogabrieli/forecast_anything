@@ -1,6 +1,6 @@
 ---
 name: Forecast Anything
-description: Timestral, from your assistant. The public site is an engraved plate of possible futures, set like a printed broadside.
+description: Forecast anything, and check it later. The public site is an engraved plate of possible futures, set like a printed broadside.
 colors:
   paper: "#efe7d6"
   paper-deep: "#e6dcc6"
