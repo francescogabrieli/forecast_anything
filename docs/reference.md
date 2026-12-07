@@ -11,11 +11,11 @@ uv run --locked --extra dev --extra mcp --extra statistical python scripts/expor
 
 ## MCP tools
 
-Tools per profile: **essential** 16, **full** 61. `forecast-anything mcp` serves the essential profile by default; pass `--profile full` or set `FORECAST_ANYTHING_MCP_PROFILE=full` for every tool.
+Tools per profile: **essential** 17, **full** 61. `forecast-anything mcp` serves the essential profile by default; pass `--profile full` or set `FORECAST_ANYTHING_MCP_PROFILE=full` for every tool.
 
 | Tool | Profile | Effect | Arguments | Description |
 | --- | --- | --- | --- | --- |
-| `open_context_view` | full | read | `kind`, `resource_id`, `browser_url` | Open a saved run, question or report by its exact ID and operator-provided local browser origin. |
+| `open_context_view` | essential | read | `kind`, `resource_id`, `browser_url`? | Show a saved run, question or backtest report by its exact ID: a text summary, and an embedded view in hosts that support MCP Apps. |
 | `get_browser_link` | essential | read | `kind`, `resource_id`, `browser_url` | Create a local browser link, without credentials, to inspect a run, question or backtest report in the optional console. |
 | `get_diagnostics` | essential | read | none | Call first in a session and whenever another tool fails. |
 | `get_capabilities` | full | read | none | Read actual installed provider, operator and template contracts. |

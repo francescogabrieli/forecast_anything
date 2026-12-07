@@ -4335,6 +4335,19 @@
             "title": "Node Id",
             "type": "string"
           },
+          "provider_revision": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Provider Revision"
+          },
           "requested_provider": {
             "anyOf": [
               {
@@ -4682,6 +4695,19 @@
         "minLength": 1,
         "title": "Node Id",
         "type": "string"
+      },
+      "provider_revision": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Provider Revision"
       },
       "requested_provider": {
         "anyOf": [

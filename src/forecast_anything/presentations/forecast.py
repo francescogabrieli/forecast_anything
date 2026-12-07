@@ -20,6 +20,8 @@ class ForecastProviderUse(Contract):
     node_id: Identifier
     requested_provider: Identifier | None
     actual_provider: Identifier | None
+    # The revision of the provider that produced this node's values, as stored.
+    provider_revision: Identifier | None = None
 
 
 class ForecastPresentationPoint(Contract):
@@ -94,6 +96,7 @@ def present_run(run: RunRecord) -> ForecastPresentation:
             node_id=node_id,
             requested_provider=run.requested_provider.get(node_id),
             actual_provider=run.actual_provider.get(node_id),
+            provider_revision=run.results[node_id].provider_revision,
         )
         for node_id in sorted(run.results)[:16]
     ]

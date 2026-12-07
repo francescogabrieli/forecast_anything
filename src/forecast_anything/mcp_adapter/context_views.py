@@ -13,11 +13,18 @@ from ..presentations import (
     ForecastPresentation,
     QuestionPresentation,
 )
-from .arguments import BrowserLinkArguments
+from .arguments import BrowserLinkArguments, ContextViewArguments
 from .client import CoreClient, CoreRequestError, encode_identifier
 from .config import McpConfigError
 from .dispatch import ToolContext
 from .protocol import Tool, tool_result
+
+PRESENTATION_PATHS = {"run": "runs", "question": "questions", "report": "reports"}
+PRESENTATION_MODELS = {
+    "run": ForecastPresentation,
+    "question": QuestionPresentation,
+    "report": BacktestPresentation,
+}
 
 
 class BrowserLink(Contract):
@@ -29,16 +36,17 @@ class BrowserLink(Contract):
 
 class ContextViewResult(Contract):
     kind: Literal["run", "question", "report"]
-    browser_link: BrowserLink
+    # Present only when the caller passed browser_url.
+    browser_link: BrowserLink | None = None
     presentation: (
         ForecastPresentation | QuestionPresentation | BacktestPresentation | None
     )
     unavailable_reason: Literal["result_too_large", "response_too_large"] | None = None
 
 
-async def _get_browser_link(client: CoreClient, arguments: BrowserLinkArguments):
+def _checked_origin(browser_url: str) -> str:
     try:
-        base = urlsplit(arguments.browser_url)
+        base = urlsplit(browser_url)
         if (
             base.scheme not in {"http", "https"}
             or base.hostname not in {"localhost", "127.0.0.1", "::1"}
@@ -52,9 +60,20 @@ async def _get_browser_link(client: CoreClient, arguments: BrowserLinkArguments)
             raise ValueError
     except (ValueError, TypeError):
         raise McpConfigError("invalid_browser_url") from None
-    resource_id = arguments.resource_id
+    return browser_url.rstrip("/")
+
+
+def _checked_resource_id(resource_id: str) -> str:
     if resource_id in {".", ".."} or "/" in resource_id or "\\" in resource_id:
         raise McpConfigError("invalid_request")
+    return resource_id
+
+
+async def _get_browser_link(
+    client: CoreClient, kind: str, resource_id: str, browser_url: str
+) -> BrowserLink:
+    root = _checked_origin(browser_url)
+    _checked_resource_id(resource_id)
     workspace = await client.request("GET", "/v1/workspace")
     workspace_id = workspace.get("workspace_id")
     if (
@@ -65,87 +84,176 @@ async def _get_browser_link(client: CoreClient, arguments: BrowserLinkArguments)
         raise CoreRequestError("invalid_response")
     item = await client.request(
         "GET",
-        f"/v1/resource-identities/{arguments.kind}/{encode_identifier(resource_id)}",
+        f"/v1/resource-identities/{kind}/{encode_identifier(resource_id)}",
     )
-    if item.get("kind") != arguments.kind or item.get("resource_id") != resource_id:
+    if item.get("kind") != kind or item.get("resource_id") != resource_id:
         raise CoreRequestError("invalid_response")
-    root = arguments.browser_url.rstrip("/")
     return BrowserLink(
-        kind=arguments.kind,
+        kind=kind,
         resource_id=resource_id,
         workspace_id=workspace_id,
-        url=f"{root}/#/w/{workspace_id}/{arguments.kind}/{quote(resource_id, safe='')}",
+        url=f"{root}/#/w/{workspace_id}/{kind}/{quote(resource_id, safe='')}",
     )
+
+
+async def _context_view(
+    client: CoreClient, arguments: ContextViewArguments
+) -> ContextViewResult:
+    if len(arguments.resource_id) > 128 or (
+        arguments.browser_url is not None and len(arguments.browser_url) > 512
+    ):
+        raise McpConfigError("invalid_request")
+    link = None
+    if arguments.browser_url is not None:
+        link = await _get_browser_link(
+            client, arguments.kind, arguments.resource_id, arguments.browser_url
+        )
+    else:
+        _checked_resource_id(arguments.resource_id)
+    try:
+        value = await client.request(
+            "GET",
+            f"/v1/{PRESENTATION_PATHS[arguments.kind]}/"
+            f"{encode_identifier(arguments.resource_id)}/presentation",
+        )
+    except CoreRequestError as error:
+        if error.code != "response_too_large":
+            raise
+        return ContextViewResult(
+            kind=arguments.kind,
+            browser_link=link,
+            presentation=None,
+            unavailable_reason="response_too_large",
+        )
+    presentation = PRESENTATION_MODELS[arguments.kind].model_validate(value)
+    if _record_id(arguments.kind, presentation) != arguments.resource_id:
+        raise CoreRequestError("invalid_response")
+    return ContextViewResult(
+        kind=arguments.kind, browser_link=link, presentation=presentation
+    )
+
+
+def _record_id(kind: str, presentation) -> str:
+    if kind == "run":
+        return presentation.run_id
+    if kind == "question":
+        return presentation.question.question_id
+    return presentation.summary.report_id
+
+
+def _describe_run(presentation: ForecastPresentation) -> str:
+    primary = next(
+        (p for p in presentation.points if p.node_id == presentation.primary_node_id),
+        None,
+    )
+    answer = (
+        f"First forecast point: {primary.point} {primary.unit} for "
+        f"{primary.timestamp.isoformat()}"
+        if primary and primary.point is not None
+        else "No point forecast is available"
+    )
+    baseline = next(
+        (
+            p
+            for p in presentation.points
+            if primary
+            and p.node_id == presentation.baseline_node_id
+            and p.series_id == primary.series_id
+            and p.timestamp == primary.timestamp
+            and p.unit == primary.unit
+        ),
+        None,
+    )
+    comparator = (
+        baseline.point
+        if baseline and baseline.point is not None
+        else "not available or not comparable"
+    )
+    coverage = (
+        "results truncated"
+        if presentation.truncated
+        else "all available points included"
+    )
+    return (
+        f"{answer}; baseline {comparator}; state {presentation.state}; "
+        f"issued {presentation.as_of.isoformat()}; {coverage}."
+    )
+
+
+def _describe_question(presentation: QuestionPresentation) -> str:
+    question = presentation.question
+    refs = (
+        ", ".join(
+            f"{item.reference.target_type} {item.reference.target_id}"
+            for item in presentation.references
+        )
+        or "no references"
+    )
+    return (
+        f"Question {question.title}: {question.revision.meaning}; horizon "
+        f"{question.revision.selection.horizon}; status {question.status}; "
+        f"references: {refs}."
+    )
+
+
+def _describe_report(presentation: BacktestPresentation) -> str:
+    summary = presentation.summary
+    partitions = "; ".join(
+        f"{p.partition}: evaluated {p.evaluated}, excluded {p.excluded}, "
+        f"model MAE {p.model_mae}, baseline MAE {p.baseline_mae}"
+        for p in summary.partitions
+    )
+    coverage = "; ".join(
+        f"{c.partition} interval coverage {c.covered_cells} of {c.interval_cells}"
+        for c in summary.partition_interval_coverage
+    )
+    ratio = (
+        summary.relative_mae
+        if summary.relative_mae is not None
+        else f"unavailable ({summary.relative_mae_reason})"
+    )
+    return (
+        f"Historical comparison: {summary.status}; horizon "
+        f"{summary.selection.horizon}; final relative MAE {ratio} "
+        f"({summary.final_comparison}). {partitions}. {coverage}. "
+        f"{summary.interpretation_limit}"
+    )
+
+
+def _describe(kind: str, presentation) -> tuple[str, str]:
+    if kind == "run" and isinstance(presentation, ForecastPresentation):
+        return _describe_run(presentation), presentation.run_id
+    if kind == "question" and isinstance(presentation, QuestionPresentation):
+        return _describe_question(presentation), presentation.question.question_id
+    if kind == "report" and isinstance(presentation, BacktestPresentation):
+        return _describe_report(presentation), presentation.summary.report_id
+    raise CoreRequestError("invalid_response")
 
 
 def render_context_view(data: ContextViewResult, payload: dict) -> types.CallToolResult:
-    presentation = data.presentation
-    if presentation is None:
-        text = f"Presentazione troppo grande per MCP. Apri il record nel browser: {data.browser_link.url}"
+    link = data.browser_link
+    if data.presentation is None:
+        text = (
+            f"The presentation is too large to return through MCP. Open the record in the browser: {link.url}"
+            if link
+            else "The presentation is too large to return through MCP. Pass browser_url to get a browser link to the record."
+        )
         return tool_result(payload, text)
-    if data.kind == "run" and isinstance(presentation, ForecastPresentation):
-        primary = next(
-            (
-                p
-                for p in presentation.points
-                if p.node_id == presentation.primary_node_id
-            ),
-            None,
-        )
-        answer = (
-            f"Primo punto previsto: {primary.point} {primary.unit} per {primary.timestamp.isoformat()}"
-            if primary and primary.point is not None
-            else "Previsione puntuale non disponibile"
-        )
-        baseline = next(
-            (
-                p
-                for p in presentation.points
-                if primary
-                and p.node_id == presentation.baseline_node_id
-                and p.series_id == primary.series_id
-                and p.timestamp == primary.timestamp
-                and p.unit == primary.unit
-            ),
-            None,
-        )
-        comparator = (
-            baseline.point
-            if baseline and baseline.point is not None
-            else "non disponibile o non confrontabile"
-        )
-        summary = f"{answer}; baseline {comparator}; stato {presentation.state}; origine {presentation.as_of.isoformat()}; {'risultati troncati' if presentation.truncated else 'punti disponibili non troncati'}."
-    elif data.kind == "question" and isinstance(presentation, QuestionPresentation):
-        question = presentation.question
-        refs = (
-            ", ".join(
-                f"{item.reference.target_type} {item.reference.target_id}"
-                for item in presentation.references
-            )
-            or "nessun riferimento"
-        )
-        summary = f"Domanda {question.title}: {question.revision.meaning}; orizzonte {question.revision.selection.horizon}; stato {question.status}; riferimenti: {refs}."
-    elif data.kind == "report" and isinstance(presentation, BacktestPresentation):
-        parts = "; ".join(
-            f"{p.partition}: valutate {p.evaluated}, escluse {p.excluded}, MAE modello {p.model_mae}, baseline {p.baseline_mae}"
-            for p in presentation.summary.partitions
-        )
-        summary = f"Confronto storico: {presentation.summary.status}; orizzonte {presentation.summary.selection.horizon}. {parts}. {presentation.summary.interpretation_limit}"
-    else:
-        raise CoreRequestError("invalid_response")
-    text = f"{summary[:4000]} ID {data.browser_link.resource_id}. Apri nel browser: {data.browser_link.url}"
+    summary, record_id = _describe(data.kind, data.presentation)
+    text = f"{summary[:4000]} ID {record_id}." + (
+        f" Open in browser: {link.url}" if link else ""
+    )
     rendered = tool_result(payload, text)
     if rendered.is_error:
         fallback = ContextViewResult(
             kind=data.kind,
-            browser_link=data.browser_link,
+            browser_link=link,
             presentation=None,
             unavailable_reason="result_too_large",
         )
         return tool_result(
             {"ok": True, "data": fallback.model_dump(mode="json")},
-            text
-            + " La presentazione completa supera il limite MCP; aprila nel browser.",
+            f"{text} The full presentation exceeds the MCP result limit.",
         )
     return rendered
 
@@ -153,9 +261,9 @@ def render_context_view(data: ContextViewResult, payload: dict) -> types.CallToo
 TOOLS = (
     Tool(
         "open_context_view",
-        BrowserLinkArguments,
+        ContextViewArguments,
         ContextViewResult,
-        "Open a saved run, question or report by its exact ID and operator-provided local browser origin. Return a text summary and credential-free browser fallback. Embedded rendering depends on host support.",
+        "Show a saved run, question or backtest report by its exact ID: a text summary, and an embedded view in hosts that support MCP Apps. For kind report, resource_id is the report_id that summarize_backtest returns; for kind run it is the run_id. Pass browser_url to also get a credential-free browser link.",
     ),
     Tool(
         "get_browser_link",
@@ -169,44 +277,13 @@ TOOLS = (
 async def delegate(context: ToolContext, name: str, arguments: Contract):
     client = context.client
     if name == "open_context_view":
-        if len(arguments.resource_id) > 128 or len(arguments.browser_url) > 512:
-            raise McpConfigError("invalid_request")
-        link = await _get_browser_link(client, arguments)
-        path = {"run": "runs", "question": "questions", "report": "reports"}[
-            arguments.kind
-        ]
-        try:
-            value = await client.request(
-                "GET",
-                f"/v1/{path}/{encode_identifier(arguments.resource_id)}/presentation",
-            )
-        except CoreRequestError as error:
-            if error.code != "response_too_large":
-                raise
-            return ContextViewResult(
-                kind=arguments.kind,
-                browser_link=link,
-                presentation=None,
-                unavailable_reason="response_too_large",
-            )
-        model = {
-            "run": ForecastPresentation,
-            "question": QuestionPresentation,
-            "report": BacktestPresentation,
-        }[arguments.kind]
-        presentation = model.model_validate(value)
-        actual_id = (
-            presentation.run_id
-            if arguments.kind == "run"
-            else presentation.question.question_id
-            if arguments.kind == "question"
-            else presentation.summary.report_id
-        )
-        if actual_id != arguments.resource_id:
-            raise CoreRequestError("invalid_response")
-        return ContextViewResult(
-            kind=arguments.kind, browser_link=link, presentation=presentation
-        )
+        if not isinstance(arguments, ContextViewArguments):
+            raise CoreRequestError("invalid_request")
+        return await _context_view(client, arguments)
     if name == "get_browser_link":
-        return await _get_browser_link(client, arguments)
+        if not isinstance(arguments, BrowserLinkArguments):
+            raise CoreRequestError("invalid_request")
+        return await _get_browser_link(
+            client, arguments.kind, arguments.resource_id, arguments.browser_url
+        )
     raise CoreRequestError("unknown_tool")

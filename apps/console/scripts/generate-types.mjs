@@ -57,6 +57,7 @@ const names = [
   "BacktestSummary",
   "QuestionPresentation",
   "QuestionPresentationReference",
+  "BacktestForecastPage",
 ];
 let output = "// Generated from src/api/schemas.json. Run npm run generate:types.\n\n";
 for (const name of names) {

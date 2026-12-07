@@ -2597,6 +2597,7 @@ export namespace ForecastPresentationGenerated {
       ];
   export type ActualProvider = string | null;
   export type NodeId1 = string;
+  export type ProviderRevision1 = string | null;
   export type RequestedProvider = string | null;
   export type ProvidersTruncated = boolean;
   export type RunId = string;
@@ -2709,6 +2710,7 @@ export namespace ForecastPresentationGenerated {
   export interface ForecastProviderUse {
     actual_provider: ActualProvider;
     node_id: NodeId1;
+    provider_revision?: ProviderRevision1;
     requested_provider: RequestedProvider;
   }
 }
@@ -2746,11 +2748,13 @@ export type ForecastPresentationPoint = ForecastPresentationPointGenerated.Forec
 export namespace ForecastProviderUseGenerated {
   export type ActualProvider = string | null;
   export type NodeId = string;
+  export type ProviderRevision = string | null;
   export type RequestedProvider = string | null;
 
   export interface ForecastProviderUse {
     actual_provider: ActualProvider;
     node_id: NodeId;
+    provider_revision?: ProviderRevision;
     requested_provider: RequestedProvider;
   }
 }
@@ -3325,3 +3329,87 @@ export namespace QuestionPresentationReferenceGenerated {
   }
 }
 export type QuestionPresentationReference = QuestionPresentationReferenceGenerated.QuestionPresentationReference;
+
+export namespace BacktestForecastPageGenerated {
+  export type BacktestId = string;
+  export type Limit = number;
+  export type NextOffset = number | null;
+  export type Offset = number;
+  export type OriginCount = number;
+  export type Actual = number | null;
+  export type BaselinePoint = number | null;
+  /**
+   * True when q10 <= actual <= q90. Null when the actual or either quantile is missing, so the cell is outside the coverage count.
+   */
+  export type IntervalCovered = boolean | null;
+  /**
+   * The model's 0.5 quantile, when it returned one.
+   */
+  export type ModelMedian = number | null;
+  export type ModelPoint = number | null;
+  /**
+   * The model's 0.1 quantile, when it returned one.
+   */
+  export type ModelQ10 = number | null;
+  /**
+   * The model's 0.9 quantile, when it returned one.
+   */
+  export type ModelQ90 = number | null;
+  export type Timestamp = string;
+  /**
+   * @maxItems 366
+   */
+  export type Cells = BacktestForecastCell[];
+  export type IssuanceTime = string;
+  export type LastObserved = string;
+  export type Ordinal = number;
+  export type Partition = "exploration" | "selection" | "final";
+  export type RunId = string;
+  export type TargetEnd = string;
+  export type TargetStart = string;
+  /**
+   * @maxItems 50
+   */
+  export type Origins = BacktestForecastOrigin[];
+  export type Partition1 = ("exploration" | "selection" | "final") | null;
+
+  /**
+   * A bounded page of evaluated origins, in ordinal order.
+   *
+   * ``offset`` and ``origin_count`` count evaluated origins matching
+   * ``partition``; a page holds at most ``limit`` origins and about 80 cells.
+   */
+  export interface BacktestForecastPage {
+    backtest_id: BacktestId;
+    limit: Limit;
+    next_offset?: NextOffset;
+    offset: Offset;
+    origin_count: OriginCount;
+    origins: Origins;
+    partition?: Partition1;
+  }
+  export interface BacktestForecastOrigin {
+    cells: Cells;
+    issuance_time: IssuanceTime;
+    last_observed: LastObserved;
+    ordinal: Ordinal;
+    partition: Partition;
+    run_id: RunId;
+    target_end: TargetEnd;
+    target_start: TargetStart;
+  }
+  /**
+   * One scored period of one evaluated origin, as the backtest scored it.
+   */
+  export interface BacktestForecastCell {
+    actual?: Actual;
+    baseline_point?: BaselinePoint;
+    interval_covered?: IntervalCovered;
+    model_median?: ModelMedian;
+    model_point?: ModelPoint;
+    model_q10?: ModelQ10;
+    model_q90?: ModelQ90;
+    timestamp: Timestamp;
+  }
+}
+export type BacktestForecastPage = BacktestForecastPageGenerated.BacktestForecastPage;

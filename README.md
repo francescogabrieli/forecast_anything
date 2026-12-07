@@ -56,7 +56,7 @@ your assistant  ──MCP (stdio)──▶  local adapter  ──HTTP, loopback�
 2. **Forecast.** The worker runs Timestral and a seasonal-naive baseline on that snapshot. The result carries point forecasts, quantiles, the model revision and every assumption.
 3. **Check it.** Replay past cutoffs with a backtest, or score the forecast later against the values that actually arrived. The assistant reports what the core computed, never its own estimate.
 
-The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/quickstart.md) walks through this journey. The [MCP guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/mcp.md) covers other clients and the two tool profiles. The default **essential** profile has 16 tools; `--profile full` adds saved questions, recurring watches and raw evidence reads.
+The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/quickstart.md) walks through this journey. The [MCP guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/mcp.md) covers other clients and the two tool profiles. The default **essential** profile has 17 tools; `--profile full` adds saved questions, recurring watches and raw evidence reads.
 
 ## What works today
 

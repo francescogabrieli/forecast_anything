@@ -164,6 +164,13 @@ DESCRIPTIONS = {
         "130 periods exceeds the result size and returns result_too_large. Report "
         "interval coverage only from summarize_backtest. Read-only."
     ),
+    "open_context_view": (
+        "Show a saved run, question or backtest report by its exact ID: a text summary, "
+        "and an embedded view in hosts that support MCP Apps. For kind report, "
+        "resource_id is the report_id that summarize_backtest returns, not the "
+        "backtest_id; for kind run it is the run_id. Pass browser_url, the console "
+        "origin, to also get a credential-free browser link. Read-only."
+    ),
     "get_browser_link": (
         "Create a local browser link, without credentials, to inspect a run, question "
         "or backtest report in the optional console. Read-only."

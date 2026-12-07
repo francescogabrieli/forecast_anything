@@ -34,7 +34,9 @@ def test_essential_profile_is_much_lighter_than_full():
             for tool in tools
         )
 
-    assert size(PROFILES["essential"]) * 4 < size(PROFILES["full"])
+    # open_context_view carries the three presentation schemas in its output, so
+    # the essential profile is about a third of the full catalog, not a quarter.
+    assert size(PROFILES["essential"]) * 3 < size(PROFILES["full"])
 
 
 def test_profile_configuration(monkeypatch):
