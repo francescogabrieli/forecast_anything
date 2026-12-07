@@ -27,7 +27,7 @@ This page tracks what must be true before the repository becomes public. The ite
    - protect `main` (required checks: Python 3.12, Python 3.14, Forecast console);
    - enable Issues and, optionally, Discussions;
    - recreate the labels (`good first issue`, `area: connector`, `area: operator`, `area: mcp-client`) and move the open issues.
-4. **About box.** Description: *Timestral, from your assistant: local time-series forecasts over MCP, with evidence you can check.* Topics: `mcp`, `forecasting`, `time-series`, `timestral`, `claude`, `model-context-protocol`, `python`.
+4. **About box.** Description: *Forecast anything, and check it later: local time-series forecasts over MCP, with stored evidence.* Topics: `mcp`, `forecasting`, `time-series`, `timestral`, `claude`, `model-context-protocol`, `python`.
 5. **Contact.** An address or channel for code of conduct reports, to add to `CODE_OF_CONDUCT.md`.
 6. **PyPI.** Last, after the repository is public. See [releasing](releasing.md).
 

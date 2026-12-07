@@ -1,8 +1,10 @@
 # Forecast Anything
 
-**Timestral, from your assistant.** Ask whether something could have been predicted, and check the answer against what happened.
+**Forecast anything, and check it later.** Ask whether something could have been predicted, and check the answer against what happened.
 
-Forecast Anything runs Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md) forecasting model on your machine and gives it to your assistant over MCP. Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
+Forecast Anything runs a forecasting model on your machine and gives it to your assistant over MCP. The default model is Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md). Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
+
+It works on any series with a time, a value and an availability time: a local CSV file, a bounded HTTP JSON source, or a public npm, PyPI or Wikipedia series.
 
 ### Example: npm downloads of vite
 
@@ -27,6 +29,8 @@ forecast-anything setup --client claude-desktop --prepare-model
 Restart Claude Desktop, put a CSV in the `sources` folder of the workspace that `setup` reports, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). On macOS and Linux, `setup` runs the workspace as a login service. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/reference.md) lists every tool, provider and operator.
 
 To install on macOS as a Claude Desktop extension instead, run `forecast-anything setup --client none --prepare-model`, then open the `forecast-anything-<version>.mcpb` file from the [GitHub releases](https://github.com/francescogabrieli/forecast_anything/releases). The extension replaces the configuration-file entry that `setup --client claude-desktop` writes, which Claude Desktop labels "Local dev". If you already have that entry, remove it first so that two servers do not run. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md#install-as-a-claude-desktop-extension) lists the steps.
+
+In Claude Code, the plugin route installs the same server and a skill. After the same `setup --client none --prepare-model` step, run `/plugin install forecast-anything --marketplace francescogabrieli/forecast_anything` (Claude Code 2.1.275 or later). The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md#install-as-a-claude-code-plugin) shows the two-step form.
 
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question: [real-data demo and 30-second video](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/real-data-demo.md).
 

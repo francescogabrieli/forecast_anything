@@ -3,8 +3,8 @@
   "name": "forecast-anything",
   "display_name": "Forecast Anything",
   "version": "0.0.0",
-  "description": "Local Timestral forecasts, checked against what happened. Needs the forecast-anything command installed with uv.",
-  "long_description": "Forecast Anything runs Mistral's Timestral forecasting model on your machine and gives it to Claude over MCP. Claude previews a CSV or a public series, forecasts it, and later checks the forecast against the values that arrived. This extension starts the forecast-anything command you installed with uv and connects to the background service that setup installed. It contains no Python code, no model weights and no data. See the installation guide for the two setup steps.",
+  "description": "Local forecasts, checked against what happened. Needs the forecast-anything command installed with uv.",
+  "long_description": "Forecast Anything runs a forecasting model on your machine and gives it to Claude over MCP. The default model is Mistral's Timestral. Claude previews a CSV or a public series, forecasts it, and later checks the forecast against the values that arrived. This extension starts the forecast-anything command you installed with uv and connects to the background service that setup installed. It contains no Python code, no model weights and no data. See the installation guide for the two setup steps.",
   "author": {
     "name": "francescogabrieli",
     "url": "https://github.com/francescogabrieli"

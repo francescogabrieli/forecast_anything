@@ -60,6 +60,32 @@ The `.mcpb` file from each GitHub release is a Claude Desktop extension. Claude 
 
 After you upgrade `forecast-anything`, open the new `.mcpb` from the matching release as well. Its tool list follows the release it came from.
 
+## Install as a Claude Code plugin
+
+The Claude Code plugin gives Claude Code the `forecast-anything` MCP server and a skill that teaches the forecasting steps and the rules for reporting results. It contains no Python code and no model weights. It starts the `forecast-anything` command that uv installs, so set that up first:
+
+1. Install the command, and start the service without registering a client:
+
+   ```sh
+   uv tool install "forecast-anything[mcp]"
+   forecast-anything setup --client none --prepare-model
+   ```
+
+2. In Claude Code, add this repository as a marketplace and install the plugin:
+
+   ```text
+   /plugin marketplace add francescogabrieli/forecast_anything
+   /plugin install forecast-anything@forecast-anything
+   ```
+
+   Claude Code 2.1.275 or later can do both in one step: `/plugin install forecast-anything --marketplace francescogabrieli/forecast_anything`.
+
+The plugin's launcher starts `forecast-anything mcp --config` with the default workspace config: `~/Library/Application Support/Forecast Anything/config.json` on macOS and `~/.local/share/forecast-anything/config.json` on Linux. It runs `~/.local/bin/forecast-anything`, where uv puts the command, or the `forecast-anything` on your PATH if that file is missing.
+
+Do not also run `setup --client claude-code`. That command registers the same server with `claude mcp add-json --scope user`, so using both creates two `forecast-anything` entries and two servers. Choose one route. To remove the user-scope entry, run `claude mcp list` to find its name, then `claude mcp remove <name> --scope user`.
+
+After you upgrade the command, run `/plugin marketplace update forecast-anything` in Claude Code and update the plugin on the **Installed** tab of `/plugin`. Plugins from a marketplace that is not Anthropic's official one do not update automatically unless you turn auto-update on.
+
 ## Install the local artifact
 
 Obtain the wheel, source archive, `uv.lock`, `requirements-mcp.txt` and `SHA256SUMS` from the same reviewed build. Run the following from a directory holding those files. Use a new, stable environment path for each version and keep it available to launchd and Codex.

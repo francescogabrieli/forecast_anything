@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "forecast-anything"
 version = "0.3.4"
-description = "Timestral, from your assistant: local time-series forecasts over MCP, with evidence you can check."
+description = "Forecast anything, and check it later: local time-series forecasts over MCP, with stored evidence."
 keywords = ["forecasting", "time-series", "mcp", "model-context-protocol", "timestral", "claude"]
 classifiers = [
     "Development Status :: 4 - Beta",
