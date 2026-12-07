@@ -31,9 +31,28 @@ class NoArguments(Contract):
     pass
 
 
-class BrowserLinkArguments(Contract):
+class ContextViewArguments(Contract):
     kind: Literal["run", "question", "report"]
-    resource_id: ToolIdentifier
+    resource_id: Annotated[
+        ToolIdentifier,
+        Field(
+            description=(
+                "The run_id for kind run. For kind report, the report_id that "
+                "summarize_backtest returns, not the backtest_id. The question_id "
+                "for kind question."
+            )
+        ),
+    ]
+    browser_url: str | None = Field(
+        default=None,
+        description=(
+            "Optional loopback origin of the operator's console, such as "
+            "http://127.0.0.1:4173. Without it the result has no browser link."
+        ),
+    )
+
+
+class BrowserLinkArguments(ContextViewArguments):
     browser_url: str
 
 

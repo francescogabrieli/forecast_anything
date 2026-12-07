@@ -122,6 +122,7 @@ ESSENTIAL = (
     "submit_backtest",
     "summarize_backtest",
     "get_backtest_forecasts",
+    "open_context_view",
     "get_browser_link",
 )
 PROFILES = {
