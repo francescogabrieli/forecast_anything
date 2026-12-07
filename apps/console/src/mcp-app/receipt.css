@@ -1,0 +1,148 @@
+/* The receipt follows DESIGN.md: unbleached paper, three inks, hairline rules,
+   square corners, no shadows or gradients. The view runs in a sandbox with no
+   network, so every family is a system stack. */
+
+:root {
+  --paper: #efe7d6;
+  --paper-deep: #e6dcc6;
+  --ink: #151310;
+  --ink-soft: #4a443b;
+  --red: #b8301c;
+  --red-press: #9a2615;
+  --blue: #2140a8;
+  --press-white: #fff8ee;
+  --hairline: rgb(21 19 16 / 0.25);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  --display: Impact, "Franklin Gothic Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+}
+
+* { box-sizing: border-box; border-radius: 0; box-shadow: none; }
+
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+
+body {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet-frame { padding: 18px 20px 28px; }
+.notice { font-family: var(--serif); font-style: italic; color: var(--ink-soft); }
+
+.sheet { max-width: 720px; margin: 0 auto; }
+
+/* Masthead: brand left, record kind right, on a 1.5px ink rule. */
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.mark { display: inline-flex; width: 30px; height: 30px; flex: none; }
+.mark svg { width: 100%; height: 100%; display: block; }
+.brand { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 1.2rem; letter-spacing: 0.02em; }
+.record-kind { margin-left: auto; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.06em; color: var(--ink-soft); }
+
+.verdict {
+  margin: 24px 0 18px;
+  font-family: var(--display);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: clamp(1.9rem, 6.2vw, 2.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+.body { font-size: 1rem; margin: 0 0 12px; }
+
+/* Headline figures in mono, with serif labels. */
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 4px 0 6px; }
+.figure-value { margin: 0; font-family: var(--mono); font-size: clamp(1.6rem, 5vw, 2.2rem); font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.figure-label { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-soft); }
+
+/* Section opens with an ink rule, then an Anton-style heading. */
+.section-title {
+  margin: 30px 0 14px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--ink);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+figure { margin: 0 0 18px; }
+figcaption { margin: 0 0 10px; font-style: italic; font-size: 0.92rem; color: var(--ink-soft); }
+.fig-label { font-family: var(--display); font-style: normal; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; color: var(--ink); margin-right: 4px; }
+.empty { font-style: italic; color: var(--ink-soft); }
+
+/* Chart: the SVG scales with the sheet; colours follow the three-inks rule. */
+/* Narrow sheets scroll the figure sideways rather than shrinking its labels. */
+.chart-scroll { overflow-x: auto; }
+.chart-figure svg { width: 100%; min-width: 600px; height: auto; display: block; overflow: visible; }
+@media (min-width: 720px) { .chart-figure svg { min-width: 0; } }
+.chart-figure .axis { fill: none; stroke: var(--ink); stroke-width: 1; }
+.chart-figure .grid { stroke: var(--hairline); stroke-width: 1; }
+.chart-figure .tick { font-family: var(--mono); font-size: 11px; fill: var(--ink-soft); }
+.chart-figure .band { fill: var(--paper-deep); stroke: rgb(21 19 16 / 0.45); stroke-width: 0.8; }
+.chart-figure .baseline { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 3; }
+.chart-figure .median { fill: none; stroke: var(--red); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.chart-figure .actual { fill: var(--blue); }
+.chart-figure .flagged { fill: var(--paper); stroke: var(--blue); stroke-width: 1.2; }
+.chart-figure .cutoff { stroke: var(--red); stroke-width: 1; }
+.chart-figure .cutoff-dot { fill: var(--red); }
+.chart-figure .annot { font-family: var(--mono); font-size: 11px; fill: var(--blue); }
+
+/* Tables: ink rule above the heads, hairlines between rows. Narrow screens
+   turn each row into a labelled card. */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; padding: 6px 8px 6px 0; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--hairline); font-family: var(--mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; vertical-align: top; }
+td:first-child { font-family: var(--serif); font-size: 0.95rem; }
+
+/* Provenance as a list of labelled rows. */
+.facts { margin: 0 0 12px; }
+.facts > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+.facts dt { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.facts dd { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+
+/* The honesty line closes the figures, set in italic under a 1px rule. */
+.limit { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--ink); }
+.limit p { margin: 0; font-style: italic; color: var(--ink-soft); font-size: 0.95rem; }
+
+.receipt-footer { margin-top: 30px; padding-top: 14px; border-top: 1.5px solid var(--ink); }
+.record-id p { margin: 0; font-size: 0.9rem; }
+.record-id .label { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.record-id code { font-family: var(--mono); font-size: 0.85rem; }
+.record-id .hint { margin-top: 4px; font-size: 0.85rem; color: var(--ink-soft); }
+.full-id { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 10px; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 0; }
+button.primary,
+button.ink { padding: 13px 20px; font-family: var(--display); font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; }
+button.primary { background: var(--red); color: var(--press-white); }
+button.primary:hover { background: var(--red-press); }
+button.ink { background: var(--ink); color: var(--paper); }
+button.ink:hover { background: var(--red); }
+button.quiet { background: none; color: var(--ink); padding: 0 0 4px; border-bottom: 1px solid var(--ink); font-family: var(--display); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+button.quiet:hover { color: var(--red); border-bottom-color: var(--red); }
+button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.status { min-height: 1.4em; margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+
+@media (max-width: 560px) {
+  .figures { grid-template-columns: 1fr; }
+  .facts > div { grid-template-columns: 1fr; gap: 2px; }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { border-bottom: 1.5px solid var(--ink); padding: 8px 0; }
+  td { display: flex; justify-content: space-between; gap: 12px; border-bottom: 0; padding: 3px 0; }
+  td::before { content: attr(data-label); font-family: var(--display); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+  td:first-child { font-size: 1rem; }
+}

@@ -1,0 +1,44 @@
+{
+  "question": {
+    "question_id": "question-9a2e5c7d1b0f4836",
+    "title": "Daily units sold, next week",
+    "status": "open",
+    "muted": false,
+    "priority": 2,
+    "current_revision": 2,
+    "revision": {
+      "question_id": "question-9a2e5c7d1b0f4836",
+      "revision": 2,
+      "meaning": "How many units will sell each day next week?",
+      "source_ids": [
+        "daily-units-sold"
+      ],
+      "selection": {
+        "provider": "timestral",
+        "horizon": 7
+      },
+      "created_at": "2026-11-01T09:00:00Z"
+    },
+    "revision_count": 2,
+    "reference_count": 1,
+    "created_at": "2026-11-01T09:00:00Z",
+    "updated_at": "2026-11-08T00:00:00Z"
+  },
+  "references": [
+    {
+      "applies_to_current_revision": true,
+      "reference": {
+        "question_id": "question-9a2e5c7d1b0f4836",
+        "revision": 2,
+        "reference_id": "reference-1",
+        "target_type": "run",
+        "target_id": "run-6d2b08f1c9a4e573",
+        "note": "",
+        "created_at": "2026-11-08T00:00:00Z"
+      }
+    }
+  ],
+  "next_offset": null,
+  "inbox_events": [],
+  "inbox_total_count": 0
+}

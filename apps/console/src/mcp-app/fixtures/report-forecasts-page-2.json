@@ -1,0 +1,115 @@
+{
+  "backtest_id": "backtest-4c1e7a90d2f3b681",
+  "partition": "final",
+  "origin_count": 11,
+  "origins": [
+    {
+      "ordinal": 6,
+      "partition": "final",
+      "run_id": "run-final-6",
+      "last_observed": "2026-12-05T00:00:00Z",
+      "issuance_time": "2026-12-06T00:00:00Z",
+      "target_start": "2026-12-06T00:00:00Z",
+      "target_end": "2026-12-06T23:59:59.999Z",
+      "cells": [
+        {
+          "timestamp": "2026-12-06T00:00:00Z",
+          "actual": 1118093,
+          "model_point": null,
+          "model_median": 1064248,
+          "model_q10": 1002202,
+          "model_q90": 1120235,
+          "baseline_point": 1049951,
+          "interval_covered": true
+        }
+      ]
+    },
+    {
+      "ordinal": 7,
+      "partition": "final",
+      "run_id": "run-final-7",
+      "last_observed": "2026-12-06T00:00:00Z",
+      "issuance_time": "2026-12-07T00:00:00Z",
+      "target_start": "2026-12-07T00:00:00Z",
+      "target_end": "2026-12-07T23:59:59.999Z",
+      "cells": [
+        {
+          "timestamp": "2026-12-07T00:00:00Z",
+          "actual": 1036320,
+          "model_point": null,
+          "model_median": 988882,
+          "model_q10": 933344,
+          "model_q90": 1052129,
+          "baseline_point": 950861,
+          "interval_covered": true
+        }
+      ]
+    },
+    {
+      "ordinal": 8,
+      "partition": "final",
+      "run_id": "run-final-8",
+      "last_observed": "2026-12-07T00:00:00Z",
+      "issuance_time": "2026-12-08T00:00:00Z",
+      "target_start": "2026-12-08T00:00:00Z",
+      "target_end": "2026-12-08T23:59:59.999Z",
+      "cells": [
+        {
+          "timestamp": "2026-12-08T00:00:00Z",
+          "actual": 1023924,
+          "model_point": null,
+          "model_median": 1058677,
+          "model_q10": 1005974,
+          "model_q90": 1113959,
+          "baseline_point": 946359,
+          "interval_covered": true
+        }
+      ]
+    },
+    {
+      "ordinal": 9,
+      "partition": "final",
+      "run_id": "run-final-9",
+      "last_observed": "2026-12-08T00:00:00Z",
+      "issuance_time": "2026-12-09T00:00:00Z",
+      "target_start": "2026-12-09T00:00:00Z",
+      "target_end": "2026-12-09T23:59:59.999Z",
+      "cells": [
+        {
+          "timestamp": "2026-12-09T00:00:00Z",
+          "actual": 1040386,
+          "model_point": null,
+          "model_median": 1097611,
+          "model_q10": 1043296,
+          "model_q90": 1160519,
+          "baseline_point": 987975,
+          "interval_covered": false
+        }
+      ]
+    },
+    {
+      "ordinal": 10,
+      "partition": "final",
+      "run_id": "run-final-10",
+      "last_observed": "2026-12-09T00:00:00Z",
+      "issuance_time": "2026-12-10T00:00:00Z",
+      "target_start": "2026-12-10T00:00:00Z",
+      "target_end": "2026-12-10T23:59:59.999Z",
+      "cells": [
+        {
+          "timestamp": "2026-12-10T00:00:00Z",
+          "actual": 1106990,
+          "model_point": null,
+          "model_median": 1109452,
+          "model_q10": 1049479,
+          "model_q90": 1172544,
+          "baseline_point": 1134638,
+          "interval_covered": true
+        }
+      ]
+    }
+  ],
+  "offset": 6,
+  "limit": 10,
+  "next_offset": null
+}

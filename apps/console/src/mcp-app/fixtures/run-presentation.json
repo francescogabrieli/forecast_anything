@@ -1,0 +1,114 @@
+{
+  "schema_version": "forecast-presentation-v1",
+  "visual_destination": "time_series",
+  "run_id": "run-6d2b08f1c9a4e573",
+  "primary_node_id": "model",
+  "baseline_node_id": "baseline",
+  "graph_id": "configured-daily-units-sold",
+  "graph_version": 3,
+  "as_of": "2026-11-08T00:00:00Z",
+  "state": "completed",
+  "snapshot_ids": [
+    "snapshot-3e9f1a7b5c2d8e40"
+  ],
+  "snapshot_ids_truncated": false,
+  "providers": [
+    {
+      "node_id": "model",
+      "requested_provider": "timestral",
+      "actual_provider": "timestral",
+      "provider_revision": "timestral-pinned-2026.10"
+    },
+    {
+      "node_id": "baseline",
+      "requested_provider": "seasonal_naive",
+      "actual_provider": "seasonal_naive",
+      "provider_revision": "seasonal_naive-1"
+    }
+  ],
+  "providers_truncated": false,
+  "points": [
+    {
+      "node_id": "model",
+      "series_id": "units-sold",
+      "timestamp": "2026-11-08T00:00:00Z",
+      "unit": "count",
+      "representation": "marginal_quantiles",
+      "point": null,
+      "quantiles": {
+        "0.1": 1020000,
+        "0.5": 1098000,
+        "0.9": 1176000
+      },
+      "quantiles_truncated": false,
+      "sample_count": 0,
+      "started_before_issue": true
+    },
+    {
+      "node_id": "model",
+      "series_id": "units-sold",
+      "timestamp": "2026-11-09T00:00:00Z",
+      "unit": "count",
+      "representation": "marginal_quantiles",
+      "point": null,
+      "quantiles": {
+        "0.1": 1040000,
+        "0.5": 1121000,
+        "0.9": 1204000
+      },
+      "quantiles_truncated": false,
+      "sample_count": 0
+    },
+    {
+      "node_id": "model",
+      "series_id": "units-sold",
+      "timestamp": "2026-11-10T00:00:00Z",
+      "unit": "count",
+      "representation": "marginal_quantiles",
+      "point": null,
+      "quantiles": {
+        "0.1": 1051000,
+        "0.5": 1134000,
+        "0.9": 1219000
+      },
+      "quantiles_truncated": false,
+      "sample_count": 0
+    },
+    {
+      "node_id": "baseline",
+      "series_id": "units-sold",
+      "timestamp": "2026-11-08T00:00:00Z",
+      "unit": "count",
+      "representation": "point",
+      "point": 1071000,
+      "quantiles": {},
+      "quantiles_truncated": false,
+      "sample_count": 0,
+      "started_before_issue": true
+    },
+    {
+      "node_id": "baseline",
+      "series_id": "units-sold",
+      "timestamp": "2026-11-09T00:00:00Z",
+      "unit": "count",
+      "representation": "point",
+      "point": 1094000,
+      "quantiles": {},
+      "quantiles_truncated": false,
+      "sample_count": 0
+    },
+    {
+      "node_id": "baseline",
+      "series_id": "units-sold",
+      "timestamp": "2026-11-10T00:00:00Z",
+      "unit": "count",
+      "representation": "point",
+      "point": 1107000,
+      "quantiles": {},
+      "quantiles_truncated": false,
+      "sample_count": 0
+    }
+  ],
+  "total_point_count": 6,
+  "truncated": false
+}
