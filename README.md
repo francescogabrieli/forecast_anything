@@ -1,5 +1,7 @@
 # Forecast Anything
 
+[![Forecast Anything MCP server](https://glama.ai/mcp/servers/francescogabrieli/forecast_anything/badges/score.svg)](https://glama.ai/mcp/servers/francescogabrieli/forecast_anything)
+
 **Forecast anything, and check it later.** Ask whether something could have been predicted, and check the answer against what happened.
 
 Forecast Anything runs a forecasting model on your machine and gives it to your assistant over MCP. The default model is Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md). Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
