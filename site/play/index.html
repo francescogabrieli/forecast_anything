@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Beat the model — Forecast Anything</title>
+    <meta name="description" content="Draw what happens next on five real series, then see the truth and what a forecasting model said. Can you beat it?" />
+    <meta name="theme-color" content="#efe7d6" />
+    <link rel="canonical" href="https://forecast-anything.vercel.app/play/" />
+    <meta property="og:title" content="Can you beat the model?" />
+    <meta property="og:description" content="Draw what happens next on five real series. Then check it." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://forecast-anything.vercel.app/play/" />
+    <meta property="og:image" content="https://forecast-anything.vercel.app/play-og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/play.css" />
+    <script type="module" src="/src/play.ts"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="brand" href="../">Forecast Anything</a>
+      <nav aria-label="Site"><a href="https://github.com/francescogabrieli/forecast_anything">GitHub</a></nav>
+    </header>
+    <main class="play">
+      <h1>Can you beat the model?</h1>
+      <p class="lede" id="intro">Draw what happened next. Then see who was closer, you or the model.</p>
+      <noscript><p>The game needs JavaScript. <a href="../">See how the model did without it.</a></p></noscript>
+
+      <section id="game" hidden aria-labelledby="round-title">
+        <div class="round-head">
+          <h2 id="round-title"></h2>
+          <p class="progress" id="progress"></p>
+        </div>
+        <p id="question"></p>
+        <ul class="key" aria-label="Chart key">
+          <li><i class="k-known"></i>Known</li>
+          <li><i class="k-you"></i>Your guess</li>
+          <li class="after"><i class="k-truth"></i>What happened</li>
+          <li class="after"><i class="k-model"></i>Model</li>
+          <li class="after"><i class="k-band"></i>Model 80% range</li>
+        </ul>
+        <svg id="chart" tabindex="0" role="application" aria-describedby="keys"></svg>
+        <p class="visually-hidden" id="keys">Drag across the chart to draw. With a keyboard, right arrow adds the next day, up and down arrows change it, left arrow goes back.</p>
+        <p class="status" id="status" aria-live="polite"></p>
+        <div class="actions">
+          <button class="button" id="reveal" type="button" disabled>Reveal</button>
+          <button class="button" id="next" type="button" hidden>Next round</button>
+          <button class="quiet" id="clear" type="button">Clear</button>
+        </div>
+      </section>
+
+      <section id="end" hidden aria-labelledby="end-title">
+        <h2 id="end-title" tabindex="-1"></h2>
+        <ol id="rounds-list"></ol>
+        <div class="actions">
+          <button class="button" id="share" type="button">Share your score</button>
+          <button class="quiet" id="save" type="button">Save image</button>
+          <button class="quiet" id="again" type="button">Play again</button>
+        </div>
+        <p class="status" id="share-status" aria-live="polite"></p>
+        <p class="lede">The model is Timestral, running on an ordinary computer. <a href="../">Point it at your own data</a>, and check it later.</p>
+      </section>
+    </main>
+    <footer class="colophon">
+      <p>Replays of public data from Wikimedia and npm. The model read up to two years of daily history before each cutoff; you see six weeks, but you may remember the events. The model may also have seen similar public data in training. Five rounds are a game, not a measure of accuracy. Your drawing stays in your browser.</p>
+    </footer>
+  </body>
+</html>

@@ -12,6 +12,10 @@ npm --prefix site run preview -- --host 127.0.0.1 --port 4176
 
 Open [the local preview](http://127.0.0.1:4176/). The generated site is in `site/dist/`; serve that directory with any static HTTP server. For development, use `npm --prefix site run dev`.
 
+## Beat the model
+
+`play/index.html` is a second static page: the visitor draws the days after a cutoff, then sees what happened and what Timestral 28M forecast. `scripts/build_play_data.py` (repository root) writes `src/play-data.json` from public Wikimedia and npm series; it needs the network and the local weights. Cutoffs follow the rule in that script, fixed before looking at scores. `scripts/play-og.mjs` draws the page's share image into `public/play-og.png`.
+
 ## Content sources
 
 - `src/plate.ts` draws the hero plate. Its series is synthetic and seeded, and labelled on the page as illustrative.
