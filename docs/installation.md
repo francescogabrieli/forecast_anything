@@ -11,7 +11,7 @@ uv tool install "forecast-anything[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 
-`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
+`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The same install runs `forecast-anything demo` without an assistant or a workspace; it needs the pinned model prepared first (`forecast-anything model prepare`). See [Try it in one command](quickstart.md#try-it-in-one-command). The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
 
 ### Upgrade
 
