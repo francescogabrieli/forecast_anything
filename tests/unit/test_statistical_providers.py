@@ -84,5 +84,7 @@ def test_seasonal_naive_needs_only_the_last_season_observed():
     provider = SeasonalNaiveProvider(2)
     result = provider.forecast(_request((1.0, None, 3.0, 4.0, 5.0), horizon=3))
     assert result.point == ((4.0, 5.0, 4.0),)
-    with pytest.raises(DomainError, match="missing_observation"):
-        provider.forecast(_request((1.0, 2.0, 3.0, None, 5.0)))
+    # A gap in the last season takes the same position one period back.
+    result = provider.forecast(_request((1.0, 2.0, 3.0, None, 5.0), horizon=3))
+    assert result.point == ((2.0, 5.0, 2.0),)
+    assert "missing_day_fallback" in result.assumptions[-1]
