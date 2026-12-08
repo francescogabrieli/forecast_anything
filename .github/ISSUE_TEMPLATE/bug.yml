@@ -1,6 +1,7 @@
 name: Bug report
 description: Report a reproducible failure using synthetic or sanitized data.
 title: "[Bug] "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -39,6 +40,14 @@ body:
     attributes:
       label: Expected and actual behavior
       description: Include sanitized error codes and whether the problem survives a restart. Distinguish skipped model checks from executed checks.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: forecast-anything doctor output
+      description: "Run `forecast-anything doctor --config /absolute/path/to/workspace/config.json` and paste its output. Replace private paths, hostnames and tokens with placeholders. If the command cannot run, paste the error it printed instead."
+      render: json
     validations:
       required: true
   - type: textarea

@@ -21,6 +21,7 @@ from typing import Annotated, Literal
 from pydantic import StringConstraints
 
 from ..contracts import Contract
+from ..downloads import FolderLabel, create_exclusive, downloads_folder
 from .config import McpConfigError
 from .dispatch import ToolContext
 from .protocol import Tool
@@ -34,7 +35,6 @@ _SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # No path separator and no leading dot, so "..", "." and "a/b" never match.
 _RECORD_ID = r"^[A-Za-z0-9][A-Za-z0-9_.~-]{0,127}$"
 _BASE64 = r"^[A-Za-z0-9+/]*={0,2}$"
-_MAX_NAME_ATTEMPTS = 1000
 
 
 class SaveReceiptArguments(Contract):
@@ -45,22 +45,9 @@ class SaveReceiptArguments(Contract):
     ]
 
 
-# A label, never a path: the home fallback must not echo the account name.
-FolderLabel = Literal["Downloads", "home folder"]
-
-
 class SavedReceipt(Contract):
     file_name: str
     folder: FolderLabel
-
-
-def downloads_folder(home: Path | None = None) -> tuple[Path, FolderLabel]:
-    """The Downloads folder, or the home folder when Downloads is missing."""
-    base = Path.home() if home is None else home
-    downloads = base / "Downloads"
-    if downloads.is_dir():
-        return downloads.resolve(), "Downloads"
-    return base.resolve(), "home folder"
 
 
 def _file_base(kind: str, record_id: str) -> str:
@@ -124,14 +111,10 @@ def _validate_png(data: bytes) -> None:
 
 def _create_exclusive(folder: Path, base: str) -> tuple[int, str]:
     """Create the first free name, never following a link and never overwriting."""
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    for attempt in range(1, _MAX_NAME_ATTEMPTS + 1):
-        name = f"{base}.png" if attempt == 1 else f"{base}-{attempt}.png"
-        try:
-            return os.open(folder / name, flags, 0o600), name
-        except FileExistsError:
-            continue
-    raise McpConfigError("name_unavailable")
+    try:
+        return create_exclusive(folder, base, ".png")
+    except FileExistsError:
+        raise McpConfigError("name_unavailable") from None
 
 
 def save_receipt_image(

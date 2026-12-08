@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_IMAGE_BYTES, blobToBase64, receiptFileName, saveReceiptImage, type SaveHost } from "./save";
+import { MAX_IMAGE_BYTES, blobToBase64, copyReceiptImage, receiptFileName, saveReceiptImage, type SaveHost } from "./save";
 import type { Receipt } from "./types";
 
 const receipt: Receipt = {
@@ -146,5 +146,41 @@ describe("saveReceiptImage", () => {
     expect(status).toBe("The image is too large to save from this view. Use a screenshot instead.");
     expect(downloadFile).not.toHaveBeenCalled();
     expect(callServerTool).not.toHaveBeenCalled();
+  });
+
+  it("uses only the browser download when there is no host (the static receipt file)", async () => {
+    const browserDownload = vi.fn();
+
+    const status = await saveReceiptImage(undefined, receipt, png(), browserDownload);
+
+    expect(browserDownload).toHaveBeenCalledWith(expect.any(Blob), SAVED);
+    expect(status).toMatch(new RegExp(`^Browser download requested for ${SAVED}\\.`));
+  });
+});
+
+describe("copyReceiptImage", () => {
+  it("reports that copying is unavailable when the browser has no clipboard image support", async () => {
+    vi.stubGlobal("ClipboardItem", undefined);
+    const render = vi.fn(async () => png());
+
+    const status = await copyReceiptImage(render);
+
+    expect(status).toBe("Copying images is not available here. Use Save as image or a screenshot.");
+    vi.unstubAllGlobals();
+  });
+
+  it("copies the rendered image when the clipboard accepts it", async () => {
+    const write = vi.fn(async () => undefined);
+    class FakeClipboardItem {
+      constructor(public items: Record<string, Blob>) {}
+    }
+    vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    Object.defineProperty(navigator, "clipboard", { value: { write }, configurable: true });
+
+    const status = await copyReceiptImage(async () => png());
+
+    expect(status).toBe("Image copied.");
+    expect(write).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

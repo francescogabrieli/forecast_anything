@@ -6,6 +6,28 @@ from pathlib import Path
 
 from .mcp_clients import CLIENTS as MCP_CLIENTS
 
+_OPEN_HELP = (
+    "Open the receipt file in the default browser (the default is not to open it)"
+)
+
+
+def _demo_arguments(demo: argparse.ArgumentParser) -> None:
+    """``demo`` with no source runs npm vite; ``--open`` works before or after a source."""
+    demo.add_argument("--open", action="store_true", help=_OPEN_HELP)
+    demo.set_defaults(target=None)
+    sources = demo.add_subparsers(dest="demo_source", metavar="{npm,pypi,wikipedia}")
+    npm = sources.add_parser("npm", help="npm package downloads (default: vite)")
+    npm.add_argument("target", nargs="?", default="vite", metavar="package")
+    pypi = sources.add_parser("pypi", help="PyPI project downloads")
+    pypi.add_argument("target", metavar="project")
+    wikipedia = sources.add_parser("wikipedia", help="Wikipedia article pageviews")
+    wikipedia.add_argument("target", metavar="language:Title")
+    for source in (npm, pypi, wikipedia):
+        # SUPPRESS keeps a flag given before the source from being reset here.
+        source.add_argument(
+            "--open", action="store_true", default=argparse.SUPPRESS, help=_OPEN_HELP
+        )
+
 
 def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="forecast-anything")
@@ -18,6 +40,11 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
     run.add_argument(
         "--primary-node-id", help="Primary terminal output for a raw graph"
     )
+    demo = commands.add_parser(
+        "demo",
+        help="Backtest a public series in one command, with no workspace or assistant",
+    )
+    _demo_arguments(demo)
     model = commands.add_parser(
         "model", help="Check or explicitly prepare pinned local Timestral"
     )
