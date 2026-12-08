@@ -174,7 +174,7 @@ class RequalificationMixin:
                     event_kind="requalification_started",
                     transition_id=job.job_id,
                     watch_id=watch.watch_id,
-                    summary="La riqualifica automatica è stata avviata con almeno 30 nuove origini finali indipendenti.",
+                    summary="Automatic requalification started with at least 30 new independent final origins.",
                     payload={"new_final_origins": new_origins, "job_id": job.job_id},
                 )
 
@@ -200,12 +200,12 @@ class RequalificationMixin:
         )
         for link in links:
             summary = (
-                "La previsione resta provvisoria: la riqualifica attende 30 origini finali indipendenti. "
-                f"Disponibili: {new_origins}."
+                "The forecast remains provisional: requalification is waiting for 30 independent final origins. "
+                f"Available: {new_origins}."
                 if reason == "insufficient_new_final_origins"
-                else "La previsione resta provvisoria: il budget automatico di riqualifica è in cooldown."
+                else "The forecast remains provisional: the automatic requalification budget is in cooldown."
                 if reason == "automatic_requalification_budget_exhausted"
-                else "La previsione resta provvisoria: i prerequisiti per riqualificare non sono ancora disponibili."
+                else "The forecast remains provisional: the prerequisites for requalification are not available yet."
             )
             ledger.record_inbox_event(
                 question_id=link["question_id"],
@@ -245,7 +245,7 @@ class RequalificationMixin:
                 event_kind="requalification_failed",
                 transition_id=job.job_id,
                 watch_id=watch_id,
-                summary="La riqualifica automatica non è riuscita. La previsione resta provvisoria e potrà riprovare dopo il cooldown.",
+                summary="Automatic requalification failed. The forecast remains provisional and may retry after the cooldown.",
                 payload={"reason": "automatic_requalification_failed"},
             )
 

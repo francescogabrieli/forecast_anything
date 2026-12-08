@@ -261,7 +261,7 @@ class SourceRefreshMixin:
                             transition_id=f"horizon/{watch.last_run_id}",
                             run_id=watch.last_run_id,
                             watch_id=watch.watch_id,
-                            summary="Dati invariati, ma l'orizzonte dell'ultima previsione è trascorso nel passato. Nessuna previsione attiva per date future.",
+                            summary="Data unchanged, but the horizon of the last forecast has passed into the past. No active forecast for future dates.",
                             payload={"quality": "stale", "reason": "horizon_expired"},
                             lease_guard=job.guard,
                         )

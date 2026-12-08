@@ -7,10 +7,10 @@ import { RunDetails } from "./RunDetails";
 describe("RunDetails", () => {
   it("does not draw uncertainty for a point-only forecast", () => {
     render(<RunDetails run={makeRun()} evaluations={[]} watch={makeWatch({ quality: "stale" })} />);
-    expect(screen.getByRole("heading", { name: "Risultato" })).toBeVisible();
-    expect(screen.getByText("ID run: run-1")).toBeVisible();
-    expect(screen.getByText("Previsione scaduta")).toBeVisible();
-    expect(screen.queryByLabelText("Intervallo previsto")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Result" })).toBeVisible();
+    expect(screen.getByText("Run ID: run-1")).toBeVisible();
+    expect(screen.getByText("Forecast expired")).toBeVisible();
+    expect(screen.queryByLabelText("Forecast interval")).not.toBeInTheDocument();
   });
 
   it("shows experimental state and links evidence to its run inputs", () => {
@@ -27,17 +27,17 @@ describe("RunDetails", () => {
     };
     render(<RunDetails run={run} evaluations={[evaluation]} />);
 
-    expect(screen.getByText(/risultato sperimentale/i)).toBeVisible();
+    expect(screen.getByText(/experimental result/i)).toBeVisible();
     expect(screen.getByRole("link", { name: "evaluation-1" })).toHaveAttribute("href", "#evaluation-evaluation-1");
-    fireEvent.click(screen.getByText("Input e metodo"));
-    expect(screen.getByRole("link", { name: "Apri snapshot effettivi" })).toHaveAttribute("href", "#snapshot-snapshot-actuals");
+    fireEvent.click(screen.getByText("Inputs and method"));
+    expect(screen.getByRole("link", { name: "Open actuals snapshot" })).toHaveAttribute("href", "#snapshot-snapshot-actuals");
   });
 
   it("shows the time and timezone for hourly forecast targets", () => {
     const run = makeRun();
     run.results.forecast.timestamps = ["2026-10-25T05:00:00Z", "2026-10-25T06:00:00Z"];
     render(<RunDetails run={run} evaluations={[]} />);
-    fireEvent.click(screen.getByText("Dati e assunzioni del risultato"));
+    fireEvent.click(screen.getByText("Result data and assumptions"));
     expect(screen.getByRole("cell", { name: "25/10/2026, 05:00 UTC" })).toBeVisible();
     expect(screen.getByRole("cell", { name: "25/10/2026, 06:00 UTC" })).toBeVisible();
   });
@@ -45,13 +45,13 @@ describe("RunDetails", () => {
 
 it("shows issued values before technical metadata and names unevaluated forecasts", () => {
   const { container } = render(<RunDetails run={makeRun()} evaluations={[]} />);
-  expect(screen.getByText("Non ancora valutata")).toBeVisible();
+  expect(screen.getByText("Not evaluated yet")).toBeVisible();
   expect(screen.getByRole("img", { name: /sales.*count/i })).toBeVisible();
-  expect(container.querySelector('.forecast-summary')!.compareDocumentPosition(screen.getByText('ID run: run-1')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(container.querySelector('.forecast-summary')!.compareDocumentPosition(screen.getByText('Run ID: run-1')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 it("shows supplied evaluation metrics", () => {
   render(<RunDetails run={makeRun()} evaluations={[{ evaluation_id: 'e', run_id: 'run-1', actuals_snapshot_id: 'a', status: 'evaluated', metrics: { mae: 0.5 }, origin_count: 4, assumptions: [] }]} />);
-  expect(screen.getByText('Errore assoluto medio · MAE')).toBeVisible();
+  expect(screen.getByText('Mean absolute error · MAE')).toBeVisible();
   expect(screen.getByText('0.5')).toBeVisible();
 });
 
@@ -61,7 +61,7 @@ it('selects forecast as the primary result and retains other nodes in technical 
   const { container } = render(<RunDetails run={run} evaluations={[]} />);
   expect(screen.getAllByRole('img')).toHaveLength(1);
   expect(container.querySelector('.forecast-summary')).toHaveTextContent('forecast · seasonal_naive');
-  const disclosure = screen.getByText('Altri risultati del grafo').closest('details')!;
+  const disclosure = screen.getByText('Other graph results').closest('details')!;
   expect(disclosure).not.toHaveAttribute('open');
   expect(disclosure).toHaveTextContent('reference_model');
   expect(disclosure).toHaveTextContent('98');
@@ -70,15 +70,15 @@ it('selects forecast as the primary result and retains other nodes in technical 
 
 it('renders recorded nested metrics with their node and preserves count/status', () => {
   render(<RunDetails run={makeRun()} evaluations={[{ evaluation_id: 'e', run_id: 'run-1', actuals_snapshot_id: 'a', status: 'evaluated', metrics: { forecast: { mae: 0.5, count: 1, status: 'evaluated' } }, origin_count: 1, assumptions: [] }]} />);
-  expect(screen.getByText('forecast · Errore assoluto medio · MAE')).toBeVisible();
-  expect(screen.getByText('forecast · Valori confrontati')).toBeVisible();
-  expect(screen.getByText('forecast · Esito')).toBeVisible();
+  expect(screen.getByText('forecast · Mean absolute error · MAE')).toBeVisible();
+  expect(screen.getByText('forecast · Values compared')).toBeVisible();
+  expect(screen.getByText('forecast · Outcome')).toBeVisible();
   expect(screen.queryByText('[object Object]')).not.toBeInTheDocument();
 });
 it('distinguishes failed evaluation reads from an unevaluated forecast', () => {
   render(<RunDetails run={makeRun()} evaluations={[]} evaluationsUnavailable />);
-  expect(screen.getByText('Valutazioni non disponibili')).toBeVisible();
-  expect(screen.queryByText('Non ancora valutata')).not.toBeInTheDocument();
+  expect(screen.getByText('Evaluations unavailable')).toBeVisible();
+  expect(screen.queryByText('Not evaluated yet')).not.toBeInTheDocument();
 });
 
 const historyGraph: GraphSpec = { graph_id: "graph-1", version: 1, nodes: [
@@ -104,7 +104,7 @@ it.each(["missing graph", "missing binding", "outside run", "composite", "wrong 
   const { container } = render(<RunDetails run={makeRun({ snapshot_ids: ["input-a"] })} evaluations={[]}
     graph={reason === "missing graph" ? undefined : graph} sourceBindings={reason === "missing binding" ? {} : { a: reason === "outside run" ? "input-b" : "input-a" }} snapshots={[historySnapshot("input-a", 3), historySnapshot("input-b", 300)]} />);
   expect(container.querySelector("[data-observed-path]")).toHaveAttribute("d", "");
-  expect(screen.getByText(/Storico osservato non disponibile/)).toBeVisible();
+  expect(screen.getByText(/Observed history is unavailable/)).toBeVisible();
 });
 
 it("preserves nested interval and pinball metric leaves in a collapsed disclosure", () => {
@@ -113,11 +113,11 @@ it("preserves nested interval and pinball metric leaves in a collapsed disclosur
     metrics: { forecast: { mae: 0.5, count: 1, status: "evaluated", pinball: { "0.1": 0.1, "0.5": 0 }, intervals: { "0.1:0.9": { coverage: 1, width: 2, level: 0.8 }, unavailable: null } } },
   }]} />);
   expect(container).not.toHaveTextContent("[object Object]");
-  const disclosure = screen.getByText("Altre metriche registrate").closest("details")!;
+  const disclosure = screen.getByText("Other recorded metrics").closest("details")!;
   expect(disclosure).not.toHaveAttribute("open");
-  expect(disclosure).not.toContainElement(screen.getByText("forecast · Errore assoluto medio · MAE"));
-  fireEvent.click(screen.getByText("Altre metriche registrate"));
-  for (const [label, value] of [["forecast · pinball · 0.1", "0.1"], ["forecast · pinball · 0.5", "0"], ["forecast · intervals · 0.1:0.9 · Copertura", "1"], ["forecast · intervals · 0.1:0.9 · Ampiezza", "2"], ["forecast · intervals · 0.1:0.9 · Livello", "0.8"], ["forecast · intervals · unavailable", "—"]]) {
+  expect(disclosure).not.toContainElement(screen.getByText("forecast · Mean absolute error · MAE"));
+  fireEvent.click(screen.getByText("Other recorded metrics"));
+  for (const [label, value] of [["forecast · pinball · 0.1", "0.1"], ["forecast · pinball · 0.5", "0"], ["forecast · intervals · 0.1:0.9 · Coverage", "1"], ["forecast · intervals · 0.1:0.9 · Width", "2"], ["forecast · intervals · 0.1:0.9 · Level", "0.8"], ["forecast · intervals · unavailable", "—"]]) {
     expect(within(disclosure).getByText(label).nextElementSibling).toHaveTextContent(value);
   }
 });
@@ -125,13 +125,13 @@ it("collapses raw result and snapshot data while retaining visible evidence targ
   const run = makeRun();
   run.results.forecast.assumptions = ["Recorded model assumption"];
   render(<RunDetails run={run} evaluations={[]} snapshots={[{ ...historySnapshot("snapshot-1", 3), assumptions: ["Recorded snapshot assumption"] }]} />);
-  const result = screen.getByText("Dati e assunzioni del risultato").closest("details")!;
+  const result = screen.getByText("Result data and assumptions").closest("details")!;
   expect(result).not.toHaveAttribute("open");
   expect(result).toHaveTextContent("Recorded model assumption");
   const heading = screen.getByRole("heading", { name: "Snapshot snapshot-1" });
   expect(heading).toBeVisible();
   expect(heading.closest("article")).toHaveAttribute("id", "snapshot-snapshot-1");
-  const snapshotDetails = within(heading.closest("article")!).getByText("Osservazioni e assunzioni dello snapshot").closest("details")!;
+  const snapshotDetails = within(heading.closest("article")!).getByText("Observations and snapshot assumptions").closest("details")!;
   expect(snapshotDetails).not.toHaveAttribute("open");
   expect(snapshotDetails).toHaveTextContent("Recorded snapshot assumption");
 });
@@ -152,5 +152,5 @@ it.each(["forecast", "model", "fallback"])("selects %s while preserving source h
   if (kind === "fallback") expect(observed.getAttribute("d")).toBe("");
   else expect(observed.getAttribute("d")).toMatch(/^M/);
   expect(screen.getAllByRole("img")).toHaveLength(1);
-  if (kind !== "fallback") expect(screen.getByText("Altri risultati del grafo").closest("details")).toHaveTextContent("91");
+  if (kind !== "fallback") expect(screen.getByText("Other graph results").closest("details")).toHaveTextContent("91");
 });

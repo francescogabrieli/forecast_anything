@@ -62,7 +62,7 @@ Representations are explicit. A result may carry `point`, `marginal_quantiles`, 
 
 ## Constraints that affect edits
 
-- AGENTS.md sets a 450-line maximum for Python files under `src/`, `tests/`, and `scripts/`. The current tree exceeds it in several places (for example `store.py` at about 950 lines and several test files above 900). `scripts/check_python_file_lengths.py` is not present on this branch, so you cannot run the check locally. Split files by responsibility when you touch a file that is already over the limit.
+- AGENTS.md sets a 450-line maximum for Python files under `src/`, `tests/`, and `scripts/`. `scripts/check_python_file_lengths.py` enforces it and `scripts/check.sh` runs it. Split files by responsibility rather than growing one past the limit.
 - Do not hand-edit `contracts/v1/*` or `apps/console/src/api/*`. Regenerate them with `scripts/export_contracts.py` after changing the source contracts.
 - `uv.lock` and `apps/*/package-lock.json` must stay in sync with dependency changes.
-- The docs disagree on the MCP tool count (README says 26, CONTRIBUTING says 15). Read `mcp_adapter/server.py` for the actual list before quoting a number.
+- Tool counts come from `src/forecast_anything/mcp_adapter/catalog.py` (the essential profile and the full profile); `docs/reference.md` is generated from it. App-only tools such as `save_receipt_image` are not counted. Check the catalog before quoting a number.

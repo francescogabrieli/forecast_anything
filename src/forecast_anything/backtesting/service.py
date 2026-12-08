@@ -414,10 +414,10 @@ def _publish_requalification_updates(ledger, job, report, plan, decision, watch)
             else "requalification_result"
         )
         summary = (
-            "La previsione è stata riqualificata su almeno 30 nuove origini finali indipendenti."
+            "The forecast was requalified on at least 30 new independent final origins."
             if action == "activate"
-            else "La previsione resta provvisoria dopo la riqualifica. Motivi: "
-            + (", ".join(reason_codes) or "evidenza insufficiente")
+            else "The forecast remains provisional after requalification. Reasons: "
+            + (", ".join(reason_codes) or "insufficient evidence")
             + "."
         )
         ledger.record_inbox_event(

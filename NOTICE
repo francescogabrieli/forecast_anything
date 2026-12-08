@@ -1,10 +1,9 @@
-Forecast Anything — release-candidate materials
+Forecast Anything
 
-The project name, public owner, package registry and domain are provisional.
-Apache-2.0 is the roadmap's proposed license for project code; the accompanying
-LICENSE is prepared for that release candidate. Public release is a separate
-decision. This notice does not assign copyright ownership or grant trademark
-rights in the working name.
+Copyright 2026 Francesco Gabrieli and the Forecast Anything contributors.
+
+Project code is released under the Apache License 2.0; see LICENSE. This notice
+grants no trademark rights in the name Forecast Anything.
 
 Third-party software retains its own copyright and license terms. The Python
 dependency inventory is in pyproject.toml and uv.lock. The console and public site inventories are in their

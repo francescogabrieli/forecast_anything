@@ -6,9 +6,11 @@ import type { BacktestForecastPage, BacktestPresentation, ForecastPresentation, 
 import { buildQuestionReceipt, buildRunReceipt } from "./receipt/run";
 import { buildReportReceipt, type ForecastDetail, type Origins } from "./receipt/report";
 import { renderReceiptPng } from "./receipt/paint";
-import { saveReceiptImage } from "./receipt/save";
+import { copyReceiptImage, saveReceiptImage } from "./receipt/save";
 import type { Receipt } from "./receipt/types";
 import { Sheet } from "./Sheet";
+import { StaticView } from "./StaticView";
+import { readStaticReceipt } from "./static-receipt";
 import markup from "../../../../src/forecast_anything/mcp_adapter/icon.svg?raw";
 import "./receipt.css";
 
@@ -89,18 +91,19 @@ function View() {
       setStatus("Saving the image failed here. Use a screenshot instead.");
     }
   };
-  const copy = async () => {
-    try {
-      if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("unavailable");
-      const blob = await exportImage();
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      setStatus("Image copied.");
-    } catch {
-      setStatus("Copying images is not available in this host. Use Save as image or a screenshot.");
-    }
-  };
+  const copy = async () => setStatus(await copyReceiptImage(exportImage));
 
   return <main className="sheet-frame"><Sheet receipt={receipt} status={status} onSave={() => void save()} onCopy={() => void copy()} onOpenBrowser={value.browser_link ? () => void app.openLink({ url: value.browser_link!.url }) : undefined} /></main>;
 }
 
-createRoot(document.getElementById("root")!).render(<View />);
+// A receipt file from `forecast-anything demo` carries its data and needs no host.
+const embedded = readStaticReceipt();
+createRoot(document.getElementById("root")!).render(
+  embedded.kind === "absent" ? (
+    <View />
+  ) : embedded.kind === "ready" ? (
+    <StaticView receipt={embedded.receipt} />
+  ) : (
+    <main className="sheet-frame"><p role="alert" className="notice">This receipt file could not be read.</p></main>
+  ),
+);

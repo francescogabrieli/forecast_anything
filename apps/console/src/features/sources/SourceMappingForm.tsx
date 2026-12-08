@@ -4,8 +4,8 @@ import type { SourceSpec } from "../../api/schema.generated";
 type Mapping = NonNullable<SourceSpec["mapping"]>;
 type Props = { mapping: Mapping; kind: SourceSpec["kind"]; columns?: string[]; onChange: (mapping: Mapping) => void };
 const roles = [
-  ["event_time", "Data osservazione"], ["value", "Valore"], ["available_at", "Disponibile dal"],
-  ["series_id", "Serie"], ["unit", "Unità"], ["revision", "Revisione"],
+  ["event_time", "Observation date"], ["value", "Value"], ["available_at", "Available from"],
+  ["series_id", "Series"], ["unit", "Unit"], ["revision", "Revision"],
 ] as const;
 function constant(value: unknown): unknown {
   return value && typeof value === "object" && "constant" in value ? value.constant : undefined;
@@ -21,8 +21,8 @@ export function SourceMappingForm({ mapping, kind, columns = [], onChange }: Pro
   const markers = Array.isArray(missing) ? missing : [];
   return <div className="source-mapping">
     <fieldset>
-      <legend>Interpreta le colonne</legend>
-      <p>Indica una colonna oppure un valore costante per ogni ruolo. La disponibilità è il momento in cui il dato era conoscibile: scegli esplicitamente la colonna, anche quando coincide con la data osservata.</p>
+      <legend>Interpret the columns</legend>
+      <p>Set a column or a constant value for each role. Availability is the moment the data was knowable: choose the column explicitly, even when it matches the observation date.</p>
       <datalist id={`${id}-columns`}>{columns.map((column) => <option key={column} value={column} />)}</datalist>
       <div className="mapping-grid">
         {roles.map(([key, label]) => {
@@ -30,36 +30,36 @@ export function SourceMappingForm({ mapping, kind, columns = [], onChange }: Pro
           const value = mode === "column" ? mapping[key] : constant(mapping[key]);
           return <fieldset className="mapping-role" key={key}>
             <legend>{label}</legend>
-            <label>{label} — origine
+            <label>{label} — type
               <select value={mode} onChange={(event) => update(key, event.target.value === "column" ? "" : { constant: "" })}>
-                <option value="column">Colonna</option><option value="constant">Costante</option>
+                <option value="column">Column</option><option value="constant">Constant</option>
               </select>
             </label>
-            <label>{label} — campo
-              <input autoComplete="off" list={mode === "column" ? `${id}-columns` : undefined} value={text(value)} placeholder={mode === "column" ? "Nome della colonna" : "Valore costante"} onChange={(event) => update(key, mode === "column" ? event.target.value : { constant: event.target.value })} />
+            <label>{label} — field
+              <input autoComplete="off" list={mode === "column" ? `${id}-columns` : undefined} value={text(value)} placeholder={mode === "column" ? "Column name" : "Constant value"} onChange={(event) => update(key, mode === "column" ? event.target.value : { constant: event.target.value })} />
             </label>
           </fieldset>;
         })}
       </div>
     </fieldset>
     <fieldset>
-      <legend>Frequenza e significato dei dati</legend>
-      <p>La frequenza descrive il passo tra le osservazioni; il fuso interpreta date e orari privi di offset. Scegli i valori reali della fonte: non vengono dedotti dal campione. Gli orari locali ambigui o inesistenti vengono segnalati.</p>
+      <legend>Frequency and meaning of the data</legend>
+      <p>Frequency describes the step between observations; the time zone interprets dates and times without an offset. Choose the source's actual values: they are not inferred from the sample. Ambiguous or nonexistent local times are flagged.</p>
       <div className="mapping-grid">
-        {([["frequency", "Frequenza", "1d"], ["timezone", "Fuso orario", "Europe/Rome"], ["calendar", "Calendario", "gregorian"]] as const).map(([key, label, placeholder]) => <label key={key}>{label}
+        {([["frequency", "Frequency", "1d"], ["timezone", "Time zone", "Europe/Rome"], ["calendar", "Calendar", "gregorian"]] as const).map(([key, label, placeholder]) => <label key={key}>{label}
           <input value={text(constant(mapping[key]))} placeholder={placeholder} onChange={(event) => update(key, { constant: event.target.value })} />
         </label>)}
       </div>
-      <p>Frequenze supportate: D, H oppure intervalli come 1d o 2h. Usa un fuso IANA e il calendario gregorian.</p>
-      <label className="mapping-checkbox"><input type="checkbox" checked={markers.includes("")} onChange={(event) => update("missing_values", { constant: event.target.checked ? [...markers.filter((marker) => marker !== ""), ""] : markers.filter((marker) => marker !== "") })} />Cella vuota come valore mancante</label>
-      <label className="mapping-checkbox"><input type="checkbox" checked={markers.includes(null)} onChange={(event) => update("missing_values", { constant: event.target.checked ? [...markers.filter((marker) => marker !== null), null] : markers.filter((marker) => marker !== null) })} />Null JSON come valore mancante</label>
-      <label>Altri marcatori testuali mancanti (uno per riga)
+      <p>Supported frequencies: D, H or intervals such as 1d or 2h. Use an IANA time zone and the gregorian calendar.</p>
+      <label className="mapping-checkbox"><input type="checkbox" checked={markers.includes("")} onChange={(event) => update("missing_values", { constant: event.target.checked ? [...markers.filter((marker) => marker !== ""), ""] : markers.filter((marker) => marker !== "") })} />Empty cell as a missing value</label>
+      <label className="mapping-checkbox"><input type="checkbox" checked={markers.includes(null)} onChange={(event) => update("missing_values", { constant: event.target.checked ? [...markers.filter((marker) => marker !== null), null] : markers.filter((marker) => marker !== null) })} />JSON null as a missing value</label>
+      <label>Other text markers for missing values (one per line)
         <textarea rows={2} value={markers.filter((marker) => typeof marker === "string" && marker !== "").join("\n")} onChange={(event) => update("missing_values", { constant: [...markers.filter((marker) => typeof marker !== "string" || marker === ""), ...event.target.value.split("\n").filter((marker) => marker !== "")] })} />
       </label>
-      <p>I marcatori si applicano solo al valore. I marcatori numerici o booleani restano disponibili nella mappatura avanzata.</p>
+      <p>Markers apply only to the value. Numeric or boolean markers remain available in the advanced mapping.</p>
     </fieldset>
-    {kind === "http_json" && <label>Percorso dei record JSON
-      <input autoComplete="off" value={text(mapping.records_path)} placeholder="data.records (vuoto per un array alla radice)" onChange={(event) => update("records_path", event.target.value)} />
+    {kind === "http_json" && <label>JSON records path
+      <input autoComplete="off" value={text(mapping.records_path)} placeholder="data.records (empty for an array at the root)" onChange={(event) => update("records_path", event.target.value)} />
     </label>}
   </div>;
 }

@@ -1,26 +1,30 @@
 # Contributing
 
-Forecast Anything makes Timestral usable from any assistant over MCP: connect a CSV, ask for a forecast, and check later whether it was right. Contributions are welcome, from a typo fix to a new connector. This page covers setup, the checks, and the most common extension paths. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately through [SECURITY](SECURITY.md), never in a public issue.
+Thank you for looking at Forecast Anything. Contributions are welcome, from a typo fix to a new data source. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately through [SECURITY](SECURITY.md), never in a public issue.
 
-## Find something to work on
+## Where to start
 
-- Issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue) are scoped, with a fixture and acceptance criteria. Comment on the issue before you start, so two people do not do the same work.
+- Issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue) are scoped, with a fixture and acceptance criteria. Comment on one before you start, so two people do not do the same work.
+- Want a new public series, such as another npm, PyPI or Wikipedia provider? Read [adding a public source](docs/adding-a-public-source.md).
 - For a larger change, open an issue first and describe the behavior you want. A short discussion saves a rewrite.
-- The [generated reference](docs/reference.md) lists what exists today: MCP tools, providers, operators, source kinds and assistant clients. The [capability matrix](docs/capabilities.md) explains the limits of each.
+- The [generated reference](docs/reference.md) lists what exists today: MCP tools, providers, operators, source kinds and assistant clients. The [capability matrix](docs/capabilities.md) states the limits of each.
 
-## Set up
+## Set up from a clean clone
 
-You need Python 3.12+ and [uv](https://docs.astral.sh/uv/). From the repository root:
+You need Python 3.12+, [uv](https://docs.astral.sh/uv/) and `git`. The development group installs Timestral from its pinned commit on GitHub, so `uv sync` needs access to github.com.
 
 ```sh
+git clone https://github.com/francescogabrieli/forecast_anything.git
+cd forecast_anything
 uv sync --locked --extra dev --extra mcp --extra statistical
+scripts/check.sh
 ```
 
-Routine tests need no model weights, network model calls or private data. To try a real Timestral forecast, see the [README](README.md#try-a-local-timestral-forecast).
+`scripts/check.sh` runs the lint, format, file-length, type, contract, reference and test checks that CI runs. It does not build the distributions or run CI's dependency audit. Routine checks need no model weights, no network model calls and no private data. To try a real Timestral forecast, see [installing and preparing the model](docs/implementation/timestral.md#install-and-prepare-the-model). The console (Node 24.5+) and its browser tests are in [development details](docs/development.md).
 
 ## Run the checks
 
-CI runs these on Python 3.12 and 3.14. `scripts/check.sh` runs them all in order (extra arguments go to pytest, for example `scripts/check.sh -k csv`). The individual commands are:
+CI runs the Python checks below on Python 3.12 and 3.14. It also builds the wheel and source distribution, verifies the built artifact, and runs a dependency audit that is reported for information only. `scripts/check.sh` runs the checks in this order. Pass pytest arguments to narrow the test run, for example `scripts/check.sh -k csv`.
 
 ```sh
 uv run --locked --extra dev --extra mcp --extra statistical ruff check src tests scripts
@@ -33,7 +37,12 @@ uv run --locked --extra dev --extra mcp --extra statistical python scripts/expor
 uv run --locked --extra dev --extra mcp --extra statistical pytest -q
 ```
 
-To run one file or one test, pass its path, and add `-k name_fragment` to select tests by name. Console, browser and demo checks are in [development details](docs/development.md).
+To run one test file or one test:
+
+```sh
+uv run --locked --extra dev --extra mcp --extra statistical pytest -q tests/unit/test_graph.py
+uv run --locked --extra dev --extra mcp --extra statistical pytest -q tests/unit/test_graph.py -k name_fragment
+```
 
 ## Where things live
 
@@ -49,16 +58,16 @@ To run one file or one test, pass its path, and add `-k name_fragment` to select
 | `src/forecast_anything/mcp_clients.py` | Registration with assistant clients |
 | `apps/console/` | The optional React console |
 
-The [architecture overview](docs/implementation/core.md) explains how these fit together.
+The README's [how it works](README.md#how-it-works) section shows how these parts fit together, and the [core implementation notes](docs/implementation/core.md) record the decisions behind the runtime.
 
 ## Add a source connector
 
-1. Add the transport under `src/forecast_anything/connectors/` and dispatch to it from `sources/profiling.py`.
-2. Add the new `kind` to `SourceSpec` in `src/forecast_anything/_contracts/sources.py`.
+1. Add the transport under `src/forecast_anything/connectors/`. Read it in `sources/reading.py` and profile it in `sources/profiling.py`.
+2. Add the new kind to `SourceKind` in `src/forecast_anything/_contracts/sources.py`.
 3. Regenerate the contracts and the reference page (see [Generated files](#generated-files)).
 4. Test inspection and ingestion with a small synthetic fixture, including an unresolved mapping, a late revision, missing values, timezone ambiguity, an unavailable source and bounded reads.
 
-Every observation needs an explicit `event_time` and `available_at`. Credentials never appear in locations, profiles, errors or logs. The [connector guide](docs/connectors.md) has the full rules.
+Every observation needs an explicit `event_time` and `available_at`. Credentials never appear in locations, profiles, errors or logs. The [connector guide](docs/connectors.md) has the full rules, and [adding a public source](docs/adding-a-public-source.md) covers the named-series path.
 
 ## Add an operator
 
@@ -70,7 +79,7 @@ An operator must not do arithmetic on a representation it does not truly support
 
 ## Add an assistant client
 
-`forecast-anything setup --client` registers the MCP server. To support a new client, add it to `CLIENTS` in `src/forecast_anything/mcp_clients.py` with a check and a registration step. Never overwrite an existing entry that differs. Test it with the client binary or config file simulated, as `tests/unit/test_mcp_clients.py` does.
+`forecast-anything setup --client` registers the MCP server. To support a new client, add it to `CLIENTS` in `src/forecast_anything/mcp_clients.py`, with a check and a registration step. Never overwrite an existing entry that differs. Test it with the client binary or config file simulated, as `tests/unit/test_mcp_clients.py` does.
 
 ## Generated files
 
@@ -78,30 +87,31 @@ Do not edit these by hand:
 
 | File | Regenerate with |
 | --- | --- |
-| `contracts/v1/*` | `python scripts/export_contracts.py contracts/v1` |
-| `apps/console/src/api/*` | `python scripts/export_contracts.py apps/console/src/api` |
-| `docs/reference.md` | `python scripts/export_reference.py` |
+| `contracts/v1/*` | `uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1` |
+| `apps/console/src/api/*` (contracts) | `uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api` |
 | `apps/console/src/api/schema.generated.ts` | `npm run generate:types` in `apps/console`, after exporting the console contracts |
+| `docs/reference.md` | `uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_reference.py` |
 
-Prefix each Python command with `uv run --locked --extra dev --extra mcp --extra statistical`. A change to a contract the console uses also needs the console types regenerated; CI checks them with `npm run check:types`. Keep `uv.lock` and `apps/console/package-lock.json` in sync with any dependency change.
+A change to a contract the console uses also needs the console types regenerated; CI checks them with `npm run check:types`. Keep `uv.lock` and `apps/console/package-lock.json` in sync with any dependency change.
 
 ## Things that surprise newcomers
 
 - `SourceSpec.mapping` is a free-form object, so a new mapping key changes no generated contract. A new source `kind` does.
-- Some files are close to the 450-line limit (for example `sources/profiling.py`). Move a cohesive helper into its own module before adding code there.
-- `check_types.py` passes while reporting existing diagnostics: it fails only when a file has more than its baseline in `config/mypy-baseline.json`. Lower the baseline when you remove diagnostics.
+- CI fails any Python file under `src/`, `tests/` or `scripts/` that is longer than 450 lines. Split a file by responsibility before it grows past the limit. `sources/profiling.py` is at 431 lines.
+- `check_types.py` passes while reporting existing diagnostics. It fails only when a file has more than its baseline in `config/mypy-baseline.json`. Lower the baseline when you remove diagnostics.
 
 ## Rules the code relies on
 
 - `event_time` is what an observation describes, `available_at` is when it became usable. Nothing that was unavailable at `as_of` enters a forecast.
 - Issued runs are never rewritten. A correction creates a new record.
 - Source text and model output are untrusted. Numerical evidence comes from the runtime, never from model prose.
-- Python files under `src/`, `tests/` and `scripts/` stay under 450 lines. Split by responsibility when a file grows.
 - A skipped model test is not evidence that a provider works.
 
 ## Open a pull request
 
-Describe the behavior before and after, give a minimal reproducer or fixture, list the commands you ran with their results, and name any path you could not test. Update the documentation when observable behavior changes. Keep unrelated refactors in a separate pull request. Write documentation in English.
+Use the pull request template. Describe the behavior before and after, give a minimal reproducer or fixture, list the commands you ran with their results, and name any path you could not test. Update the documentation when observable behavior changes. Keep unrelated refactors in a separate pull request. Write documentation in English.
+
+For a bug, use the bug report form. It asks for the output of `forecast-anything doctor`, which you should run with your workspace config and paste after removing private paths and tokens.
 
 ## Licensing
 

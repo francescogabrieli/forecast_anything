@@ -16,12 +16,12 @@ describe("DiscoveryFeed", () => {
   it("deduplicates events replayed at the same cursor", () => {
     render(<DiscoveryFeed watches={[]} events={[event(2, "event-2"), event(2, "event-2-replay")]} onSelectRun={vi.fn()} />);
 
-    fireEvent.click(screen.getByText("Cronologia", { exact: true }));
+    fireEvent.click(screen.getByText("History", { exact: true }));
     expect(screen.getAllByRole("button", { name: /run-1/i })).toHaveLength(1);
-    expect(screen.getByText(/1 eventi unici/i)).toBeVisible();
+    expect(screen.getByText(/1 unique events/i)).toBeVisible();
   });
 
-  it("shows an Italian question title and preserves the original reason", () => {
+  it("shows a question title and preserves the original reason", () => {
     const watch = makeWatch({
       candidate: {
         candidate_id: "candidate-1",
@@ -36,12 +36,12 @@ describe("DiscoveryFeed", () => {
 
     render(<DiscoveryFeed watches={[watch]} events={[]} />);
 
-    expect(screen.getByText("Scostamento dal comportamento atteso")).toBeVisible();
-    expect(screen.getByText("Motivo: Registered expected_deviation question for study-sales.")).toBeVisible();
+    expect(screen.getByText("Deviation from expected behavior")).toBeVisible();
+    expect(screen.getByText("Reason: Registered expected_deviation question for study-sales.")).toBeVisible();
   });
 });
 
 it("explains why a legacy watch needs a new Timestral candidate", () => {
   render(<DiscoveryFeed watches={[makeWatch({ lifecycle: "paused", quality: "stale", migration_reason: "required_provider_migration" })]} events={[]} />);
-  expect(screen.getByText(/crea una nuova domanda Timestral/i)).toBeVisible();
+  expect(screen.getByText(/create a new Timestral question/i)).toBeVisible();
 });

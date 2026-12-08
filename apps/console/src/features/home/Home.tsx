@@ -5,7 +5,7 @@ import { FirstForecast } from "../sources/FirstForecast";
 import { formatUtc } from "../../format";
 
 type Props = { client?: ApiClient; onRunReady: (id: string) => void; reloadKey?: number; active?: boolean };
-const message = (reason: unknown) => reason instanceof Error ? reason.message : "Riprova più tardi.";
+const message = (reason: unknown) => reason instanceof Error ? reason.message : "Try again later.";
 
 export function Home({ client, onRunReady, reloadKey = 0, active = true }: Props) {
   const [sources, setSources] = useState<SourceView[]>();
@@ -47,33 +47,33 @@ export function Home({ client, onRunReady, reloadKey = 0, active = true }: Props
     try {
       const value = await client.refreshSource(source, refreshKey.current.key);
       if (generation.current !== version) return;
-      if (value.source_id !== source) throw new Error("La risposta non corrisponde alla fonte selezionata.");
+      if (value.source_id !== source) throw new Error("The response does not match the selected source.");
       refreshKey.current = undefined; setRegistration(value);
     } catch (reason) { if (generation.current === version) setRefreshError(message(reason)); }
     finally { if (generation.current === version) setBusy(false); }
   }
   return <div className="home-content">
     <section className="forecast-start" aria-labelledby="start-title">
-      <div className="section-heading"><h2 id="start-title">Nuova previsione</h2></div>
+      <div className="section-heading"><h2 id="start-title">New forecast</h2></div>
 
-      {!client ? <div className="start-empty"><p>Collega il tuo core per iniziare a prevedere con i tuoi dati.</p><a className="button button-dark" href="#workspace">Configura il workspace <span aria-hidden="true">↗</span></a></div> : <>
-        {sourceError ? <div><p role="alert">Fonti non disponibili: {sourceError}</p><button className="text-button" onClick={() => setRetry((value) => value + 1)}>Riprova caricamento</button></div> : sources === undefined ? <p role="status">Caricamento delle fonti…</p> : sources.length === 0 ? <div className="start-empty"><p>Nessuna fonte collegata.</p><a className="button button-dark" href="#sources">Collega una fonte <span aria-hidden="true">↗</span></a></div> : <div className="forecast-source-control">
-          <label>Fonte registrata<select value={selected} disabled={busy} onChange={(event) => { setSelected(event.target.value); setRegistration(undefined); setRefreshError(undefined); refreshKey.current = undefined; }}>{sources.map((source) => <option key={source.source_id} value={source.source_id}>{source.source_id}</option>)}</select></label>
-          <button className="button button-dark" disabled={busy || !selected} onClick={() => void prepare()}>{busy ? "Aggiornamento fonte…" : "Prepara previsione"}</button>
+      {!client ? <div className="start-empty"><p>Connect your core to start forecasting with your data.</p><a className="button button-dark" href="#workspace">Set up the workspace <span aria-hidden="true">↗</span></a></div> : <>
+        {sourceError ? <div><p role="alert">Sources unavailable: {sourceError}</p><button className="text-button" onClick={() => setRetry((value) => value + 1)}>Try loading again</button></div> : sources === undefined ? <p role="status">Loading sources…</p> : sources.length === 0 ? <div className="start-empty"><p>No source connected.</p><a className="button button-dark" href="#sources">Connect a source <span aria-hidden="true">↗</span></a></div> : <div className="forecast-source-control">
+          <label>Registered source<select value={selected} disabled={busy} onChange={(event) => { setSelected(event.target.value); setRegistration(undefined); setRefreshError(undefined); refreshKey.current = undefined; }}>{sources.map((source) => <option key={source.source_id} value={source.source_id}>{source.source_id}</option>)}</select></label>
+          <button className="button button-dark" disabled={busy || !selected} onClick={() => void prepare()}>{busy ? "Refreshing source…" : "Prepare forecast"}</button>
         </div>}
         {refreshError && <p role="alert">{refreshError}</p>}
-        {!registration && sources && sources.length > 0 && <p className="muted">Potrai rivedere la proposta prima del calcolo.</p>}
+        {!registration && sources && sources.length > 0 && <p className="muted">You can review the proposal before it runs.</p>}
       </>}
     </section>
     {client && registration && <FirstForecast key={registration.job_id} client={client} registration={registration} onRunReady={onRunReady} />}
     <div className="home-secondary">
-      <section className="recent-forecasts" aria-labelledby="recent-title"><div className="section-heading"><h2 id="recent-title">Previsioni recenti</h2><a href="#observatory">Osservatorio <span aria-hidden="true">↗</span></a></div>
-        {!client ? <p className="empty-copy">Le previsioni registrate nel workspace compariranno qui.</p> : historyError ? <div><p role="alert">Cronologia non disponibile: {historyError}</p><button className="text-button" onClick={() => setRetry((value) => value + 1)}>Riprova cronologia</button></div> : runs === undefined ? <p role="status">Caricamento della cronologia…</p> : runs.length === 0 ? <p className="empty-copy">Nessuna previsione registrata.</p> : <ul className="recent-run-list">{runs.map((run) => {
+      <section className="recent-forecasts" aria-labelledby="recent-title"><div className="section-heading"><h2 id="recent-title">Recent forecasts</h2><a href="#observatory">Observatory <span aria-hidden="true">↗</span></a></div>
+        {!client ? <p className="empty-copy">Forecasts recorded in the workspace will appear here.</p> : historyError ? <div><p role="alert">History unavailable: {historyError}</p><button className="text-button" onClick={() => setRetry((value) => value + 1)}>Try loading history again</button></div> : runs === undefined ? <p role="status">Loading history…</p> : runs.length === 0 ? <p className="empty-copy">No forecasts recorded yet.</p> : <ul className="recent-run-list">{runs.map((run) => {
           const forecast = run.results.forecast ?? run.results.model ?? Object.values(run.results)[0];
-          return <li key={run.run_id}><button className="run-row" data-run-id={run.run_id} onClick={() => onRunReady(run.run_id)}><span><strong>{forecast?.series_ids.join(", ") || run.run_id}</strong><span className="muted">{formatUtc(run.as_of)} · {run.scenario_id ? "Scenario" : "Valutazioni nel dettaglio"}</span></span><span className="run-row-value">{forecast?.point?.[0]?.[0] ?? "—"} <small>{forecast?.units[0]}</small><span aria-hidden="true"> ↗</span></span></button></li>;
+          return <li key={run.run_id}><button className="run-row" data-run-id={run.run_id} onClick={() => onRunReady(run.run_id)}><span><strong>{forecast?.series_ids.join(", ") || run.run_id}</strong><span className="muted">{formatUtc(run.as_of)} · {run.scenario_id ? "Scenario" : "Evaluation details"}</span></span><span className="run-row-value">{forecast?.point?.[0]?.[0] ?? "—"} <small>{forecast?.units[0]}</small><span aria-hidden="true"> ↗</span></span></button></li>;
         })}</ul>}
       </section>
-      <aside className="method-note"><h2>Dal dato alla verifica</h2><ol><li><strong>Collega</strong><span>CSV accessibile al server o HTTP JSON.</span></li><li><strong>Prevedi</strong><span>Una prima stima stagionale, ancora provvisoria.</span></li><li><strong>Verifica</strong><span>Risultati, dati originali e Future Graph.</span></li></ol><a href="#sources">Gestisci le fonti <span aria-hidden="true">↗</span></a></aside>
+      <aside className="method-note"><h2>From data to evaluation</h2><ol><li><strong>Connect</strong><span>CSV readable by the server or HTTP JSON.</span></li><li><strong>Forecast</strong><span>A first seasonal estimate, still provisional.</span></li><li><strong>Evaluate</strong><span>Results, original data and Future Graph.</span></li></ol><a href="#sources">Manage sources <span aria-hidden="true">↗</span></a></aside>
     </div>
   </div>;
 }

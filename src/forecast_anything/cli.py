@@ -86,6 +86,10 @@ def _run(args):
 
 def main() -> int:
     args = build_parser(TIMESTRAL_MODELS).parse_args()
+    if args.command == "demo":
+        from .demo import run_demo
+
+        return run_demo(args)
     if args.command in {"setup", "service", "doctor"}:
         from .diagnostics import diagnose_workspace
         from .setup_local import default_workspace, setup, user_service

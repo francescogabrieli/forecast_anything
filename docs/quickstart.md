@@ -8,6 +8,32 @@ Install from source with `uv sync --locked --extra dev --extra mcp`, or use the 
 
 With a workspace config, grant access to existing sources using `forecast-anything permissions grant SOURCE_ID --config .local/mcp/config.json` and restart MCP. For environment-based setup, configure `FORECAST_ANYTHING_MCP_SOURCE_IDS` before starting MCP. These grants are required for profiling, refresh, backtests and watch creation. Preserve the original forecast body/key after an ambiguous response; the independent worker can finish while the assistant is disconnected. MCP output is bounded at 64 KiB and upstream requests/responses at 1 MiB; listing pagination cannot bypass those bounds. New MCP registration accepts local CSV under configured roots, with no secret reference; HTTP registration remains pending. Configured forecasts, frozen CSV backtests and recurring-question watches are available through the tools below.
 
+## Try it in one command
+
+To see a real result without an assistant, install the tool, prepare the pinned model once, then run the demo:
+
+```sh
+uv tool install "forecast-anything[mcp]"
+forecast-anything model prepare   # once; `forecast-anything model status` shows whether it is ready
+forecast-anything demo            # npm downloads of vite
+```
+
+`model prepare` works without a workspace: it installs the pinned model code and downloads the Timestral 28M weights from Hugging Face. Its weights use a Modified MIT license, with a separate license required above USD 20 million in global monthly revenue; `forecast-anything model status` shows the link.
+
+The demo fetches one public daily series, runs the same backtest the product runs for a public series, and prints a short receipt. The model is pinned Timestral 28M, compared with a weekly seasonal baseline, with a 7-day horizon and up to 50 origins per partition. It runs in a throwaway ledger, so it creates no workspace and reads no credentials. The series comes from the npm registry, pypistats.org or Wikimedia, so the demo needs network access for that fetch only.
+
+The receipt shows the verdict against the baseline on the final partition, relative MAE and 10–90% band coverage per partition and overall (nominal 80%). It also says that the scores describe only the recorded cells of this backtest. The same receipt is written to your Downloads folder as one self-contained HTML file, for example `forecast-anything-demo-npm-vite.html`. A second run writes `-2`, `-3` and so on; no file is overwritten. Pass `--open` to open the file in your default browser; by default it does not open.
+
+Other targets:
+
+```sh
+forecast-anything demo npm react
+forecast-anything demo pypi requests
+forecast-anything demo wikipedia en:Christmas
+```
+
+If the model is not prepared, the demo prints the prepare command and the weights license line, then exits with a non-zero status without downloading anything.
+
 ## Configure a forecast or replay historical evidence through MCP
 
 First register/map a CSV and wait for its discovery job using the [MCP guide](implementation/mcp.md). Keep its `source_id` and stored `snapshot_id`. In the same connected SDK client, submit a configured forecast with explicit model options, horizon and independent comparator period:
@@ -108,7 +134,7 @@ docker compose --env-file .local/demo/demo.env --profile demo up --build
 
 Open [http://localhost:5173](http://localhost:5173). Copy `FORECAST_ANYTHING_WORKSPACE_TOKEN` from `.local/demo/demo.env` into the workspace form. The token stays in browser memory. The API listens only on local port 8000, and browser access is limited to the configured console origins.
 
-Open **Workspace** to enter the API address and token, then **Sources** (shown as *Fonti*) to connect or review a source. **Home** lists recent forecasts and lets you prepare a new forecast from a registered source. **Observatory** (shown as *Osservatorio*) opens recorded results, their Future Graph, evaluations, watches and scenarios.
+Open **Workspace** to enter the API address and token, then **Sources** to connect or review a source. **Home** lists recent forecasts and lets you prepare a new forecast from a registered source. **Observatory** opens recorded results, their Future Graph, evaluations, watches and scenarios.
 
 To connect a CSV, place it in the workspace directory printed by the bootstrap command and enter its container path as `/data/your-file.csv`. Use the guided column/constant fields to identify observation time, value, availability time, revision, series, unit, frequency, timezone, calendar and missing-value markers. Availability must be declared explicitly, even when it uses the observation-time column. Review the proposed profile and resolve every required field before activating the source. **Mappatura avanzata** retains JSON configuration for extensions; browser file upload is deferred behind the primary assistant/MCP journey.
 

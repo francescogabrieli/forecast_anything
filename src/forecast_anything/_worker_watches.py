@@ -65,7 +65,7 @@ class WatchUpdatesMixin:
                         transition_id=watch.last_run_id or watch.watch_id,
                         run_id=watch.last_run_id,
                         watch_id=watch.watch_id,
-                        summary="L'orizzonte della previsione registrata è trascorso. Le evidenze storiche restano consultabili; non ci sono date future coperte.",
+                        summary="The horizon of the recorded forecast has passed. Historical evidence remains viewable; no future dates are covered.",
                         payload={
                             "quality": current.quality,
                             "reason": "horizon_expired",
@@ -159,11 +159,11 @@ class WatchUpdatesMixin:
     ):
         kind = event["kind"]
         summaries = {
-            "historical_availability_altered": "È cambiata la disponibilità storica di un dato. La qualifica precedente è stata invalidata e un nuovo candidato è in preparazione.",
-            "historical_correction": "La fonte ha corretto un dato passato. La qualifica precedente è stata invalidata e un nuovo candidato è in preparazione.",
-            "historical_deletion": "La fonte ha rimosso un dato storico. La qualifica precedente è stata invalidata e un nuovo candidato è in preparazione.",
-            "invalid_append": "La nuova riga non è un append valido. La qualifica precedente è stata invalidata e un nuovo candidato è in preparazione.",
-            "source_revised": "È cambiata la mappatura o la revisione della fonte. La qualifica precedente è stata invalidata e un nuovo candidato è in preparazione.",
+            "historical_availability_altered": "The historical availability of a data point changed. The previous qualification was invalidated and a new candidate is being prepared.",
+            "historical_correction": "The source corrected a past data point. The previous qualification was invalidated and a new candidate is being prepared.",
+            "historical_deletion": "The source removed a historical data point. The previous qualification was invalidated and a new candidate is being prepared.",
+            "invalid_append": "The new row is not a valid append. The previous qualification was invalidated and a new candidate is being prepared.",
+            "source_revised": "The source mapping or revision changed. The previous qualification was invalidated and a new candidate is being prepared.",
         }
         for link in links:
             self.runtime.ledger.record_inbox_event(
@@ -174,7 +174,7 @@ class WatchUpdatesMixin:
                 watch_id=watch.watch_id,
                 summary=summaries.get(
                     kind,
-                    "La fonte è cambiata e la domanda richiede una nuova valutazione.",
+                    "The source changed and the question needs a new evaluation.",
                 ),
                 payload={
                     "source_id": event.get("source_id"),
@@ -229,9 +229,9 @@ class WatchUpdatesMixin:
                 not watch.evidence_applicable or watch.quality == "provisional"
             )
             summary = (
-                "Previsione aggiornata sui nuovi dati. Lo stato resta provvisorio in attesa della riqualifica scientifica su nuove origini."
+                "Forecast updated with the new data. The status remains provisional pending scientific requalification on new origins."
                 if provisional
-                else "Nuova previsione disponibile; la qualifica scientifica corrente resta applicabile."
+                else "New forecast available; the current scientific qualification remains applicable."
             )
             ledger.record_inbox_event(
                 question_id=question_id,

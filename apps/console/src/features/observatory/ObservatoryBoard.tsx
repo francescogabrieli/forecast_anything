@@ -80,7 +80,7 @@ export function ObservatoryBoard({
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<string>();
   const [notification, setNotification] = useState<string>();
-  const [scenarioLabel, setScenarioLabel] = useState("Scenario modificato");
+  const [scenarioLabel, setScenarioLabel] = useState("Modified scenario");
   const [scenarioOverridesText, setScenarioOverridesText] = useState("{}");
   const [scenarioBusy, setScenarioBusy] = useState(false);
   const [scenarioDelta, setScenarioDelta] = useState("0");
@@ -123,8 +123,8 @@ export function ObservatoryBoard({
         if (evaluationRead.status === "rejected") {
           setError(
             evaluationRead.reason instanceof Error
-              ? `Non è stato possibile caricare le valutazioni: ${evaluationRead.reason.message}`
-              : "Non è stato possibile caricare le valutazioni del run.",
+              ? `Could not load evaluations: ${evaluationRead.reason.message}`
+              : "Could not load the run's evaluations.",
           );
         }
         const inputSnapshots = loadedSnapshots.flatMap((result) =>
@@ -182,7 +182,7 @@ export function ObservatoryBoard({
           setError(
             reason instanceof Error
               ? reason.message
-              : "Non è stato possibile aprire il run.",
+              : "Could not open the run.",
           );
       }
     },
@@ -224,13 +224,13 @@ export function ObservatoryBoard({
               if (!active) return;
               setEvents((current) => mergeEvents(current, [event]));
               if (event.kind === "run_completed") {
-                setNotification(`Nuovo risultato disponibile: ${event.run_id}. Aprilo dalla cronologia.`);
+                setNotification(`New result available: ${event.run_id}. Open it from the history.`);
                 void refreshWatches().catch((reason: unknown) => {
                   if (active)
                     setError(
                       reason instanceof Error
                         ? reason.message
-                        : "Non è stato possibile aggiornare la sorveglianza.",
+                        : "Could not update the watch.",
                     );
                 });
               }
@@ -244,7 +244,7 @@ export function ObservatoryBoard({
               setError(
                 reason instanceof Error
                   ? reason.message
-                  : "Connessione agli eventi interrotta.",
+                  : "Event connection interrupted.",
               );
           });
       } catch (reason) {
@@ -252,7 +252,7 @@ export function ObservatoryBoard({
           setError(
             reason instanceof Error
               ? reason.message
-              : "Non è stato possibile caricare l’osservatorio.",
+              : "Could not load the observatory.",
           );
       }
     }
@@ -282,7 +282,7 @@ export function ObservatoryBoard({
         throw new Error();
     } catch {
       setError(
-        "Inserisci una mappatura JSON di snapshot valida per lo scenario.",
+        "Enter a valid JSON snapshot mapping for the scenario.",
       );
       return;
     }
@@ -299,28 +299,28 @@ export function ObservatoryBoard({
         source_overrides: sourceOverrides,
       });
       setStatus(
-        "Scenario inviato al worker. Il run originale resta invariato.",
+        "Scenario sent to the worker. The original run is unchanged.",
       );
       for (let attempt = 0; attempt < 40; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         const job = await client.getJob(scenario.job_id);
         if (job.state === "failed")
-          throw new Error("Il worker non è riuscito a calcolare lo scenario.");
+          throw new Error("The worker could not compute the scenario.");
         const runId = job.result?.run_id;
         if (job.state === "completed" && typeof runId === "string") {
           await openRun(runId);
           setStatus(
-            "Scenario pronto. Il confronto usa soltanto timestamp e unità comuni.",
+            "Scenario ready. The comparison uses only shared timestamps and units.",
           );
           return;
         }
       }
-      setStatus("Scenario in coda. Apri il run quando il worker ha terminato.");
+      setStatus("Scenario queued. Open the run when the worker has finished.");
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Non è stato possibile creare lo scenario.",
+          : "Could not create the scenario.",
       );
     } finally {
       setScenarioBusy(false);
@@ -335,7 +335,7 @@ export function ObservatoryBoard({
       setError(
         reason instanceof Error
           ? reason.message
-          : "Non è stato possibile aggiornare la sorveglianza.",
+          : "Could not update the watch.",
       );
     }
   }
@@ -401,21 +401,21 @@ export function ObservatoryBoard({
           aria-labelledby="scenario-builder-title"
         >
           <div>
-            <h2 id="scenario-builder-title">Prova uno scenario</h2>
+            <h2 id="scenario-builder-title">Try a scenario</h2>
             <p className="muted">
-              Proponi una variazione; l’originale resta immutato. Le
-              assunzioni dello scenario restano etichettate come ipotesi.
+              Propose a change; the original stays unchanged. Scenario
+              assumptions remain labeled as hypotheses.
             </p>
           </div>
           <form onSubmit={(event) => void createScenario(event)}>
             <label>
-              Nome scenario
+              Scenario name
               <input
                 value={scenarioLabel}
                 onChange={(event) => setScenarioLabel(event.target.value)}
               />
             </label>
-            <label>Variazione da applicare ai valori osservati
+            <label>Change to apply to observed values
               <input type="number" value={scenarioDelta} onChange={event => setScenarioDelta(event.target.value)} />
             </label>
             <button type="button" onClick={() => {
@@ -427,16 +427,16 @@ export function ObservatoryBoard({
                 return snapshot ? [[sourceId, { ...snapshot, observations: snapshot.observations.map(item => ({ ...item, value: item.value == null ? null : item.value + delta })) }]] : [];
               }));
               setScenarioOverridesText(JSON.stringify(overrides, null, 2)); setScenarioReview(undefined);
-            }}>Applica alla proposta</button>
-            <details><summary>Opzioni avanzate: JSON degli snapshot</summary><label>Snapshot ipotetici per fonte
+            }}>Apply to proposal</button>
+            <details><summary>Advanced options: snapshot JSON</summary><label>Hypothetical snapshots per source
               <textarea rows={10} spellCheck={false} value={scenarioOverridesText} onChange={(event) => { setScenarioOverridesText(event.target.value); setScenarioReview(undefined); }} />
             </label></details>
-            {scenarioReview && <section aria-label="Modifiche proposte"><h3>Modifiche proposte</h3><p>{scenarioChanges.length} osservazioni modificate. Controlla la proposta prima dell’invio.</p>{scenarioChanges.length > 0 && <div className="table-scroll"><table><thead><tr><th>Fonte e riga</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>{scenarioChanges.slice(0, 100).map(change => <tr key={`${change.source}-${change.index}`}><td>{change.source} · {change.index + 1}</td><td><code>{change.before}</code></td><td><code>{change.after}</code></td></tr>)}</tbody></table></div>}{scenarioChanges.length > 100 && <p>Mostrate 100 modifiche; la proposta completa è disponibile sotto.</p>}<details><summary>Proposta completa</summary><pre>{scenarioReview}</pre></details></section>}
+            {scenarioReview && <section aria-label="Proposed changes"><h3>Proposed changes</h3><p>{scenarioChanges.length} observations changed. Review the proposal before submitting.</p>{scenarioChanges.length > 0 && <div className="table-scroll"><table><thead><tr><th>Source and row</th><th>Before</th><th>After</th></tr></thead><tbody>{scenarioChanges.slice(0, 100).map(change => <tr key={`${change.source}-${change.index}`}><td>{change.source} · {change.index + 1}</td><td><code>{change.before}</code></td><td><code>{change.after}</code></td></tr>)}</tbody></table></div>}{scenarioChanges.length > 100 && <p>Showing 100 changes; the full proposal is available below.</p>}<details><summary>Full proposal</summary><pre>{scenarioReview}</pre></details></section>}
             <button
               type="submit"
               disabled={scenarioBusy || scenarioOverridesText === "{}"}
             >
-              {scenarioBusy ? "Calcolo scenario…" : scenarioReview === scenarioOverridesText ? "Conferma e crea scenario" : "Mostra modifiche proposte"}
+              {scenarioBusy ? "Computing scenario…" : scenarioReview === scenarioOverridesText ? "Confirm and create scenario" : "Show proposed changes"}
             </button>
           </form>
         </section>

@@ -11,7 +11,7 @@ uv tool install "forecast-anything[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 
-`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
+`uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The same install runs `forecast-anything demo` without an assistant or a workspace; it needs the pinned model prepared first (`forecast-anything model prepare`). See [Try it in one command](quickstart.md#try-it-in-one-command). The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
 
 ### Upgrade
 
@@ -92,10 +92,10 @@ Obtain the wheel, source archive, `uv.lock`, `requirements-mcp.txt` and `SHA256S
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-runtime="$HOME/Library/Application Support/Forecast Anything/runtimes/0.3.6"
+runtime="$HOME/Library/Application Support/Forecast Anything/runtimes/0.4.0"
 uv venv --python 3.14 "$runtime"
 uv pip sync --python "$runtime/bin/python" requirements-mcp.txt
-uv pip install --no-deps --python "$runtime/bin/python" forecast_anything-0.3.6-py3-none-any.whl
+uv pip install --no-deps --python "$runtime/bin/python" forecast_anything-0.4.0-py3-none-any.whl
 forecast_cli="$runtime/bin/forecast-anything"
 ```
 
@@ -130,6 +130,122 @@ The default port is 8000. To use a different free port, set `--port` when creati
 `--client-bin` points to the client CLI when it is not on PATH (`--codex-bin` remains an alias). The default server name is `forecast-anything`. A workspace already registered under the older name derived from its config path (`forecast-anything-<id>`) keeps that name, and a second workspace gets the derived name when another entry already holds the plain one. `--mcp-name` chooses another (`--codex-name` remains an alias). Setup never replaces a different entry with the same name: it stops with `mcp_entry_conflict` and leaves the client configuration untouched. Rerunning setup with the same workspace reports `existing`. [OpenAI MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 In Codex Desktop, open the MCP settings and confirm the returned name is enabled. Restart the app if it was already running when you registered the entry. Ask it to call `get_diagnostics` on that named MCP server. A ready response means the adapter can reach the local API with its workspace credentials and the worker has loaded Timestral. The [assistant workflow](implementation/mcp.md) shows how to map an authorized CSV and submit a forecast.
+
+## Connect other assistants
+
+Every snippet below starts the same local stdio server, `forecast-anything mcp --config <workspace config.json>`. Each one needs the background service that `setup --client none --prepare-model` installs, so run that first. It registers nothing with any client.
+
+Use absolute paths, because GUI apps do not read your shell PATH. The examples use the macOS defaults: the command that `uv tool install` puts in `~/.local/bin` (check with `which forecast-anything`), and the workspace config `~/Library/Application Support/Forecast Anything/config.json`. On Linux the default config is `~/.local/share/forecast-anything/config.json`. Replace `/Users/you` with your home folder.
+
+The status line under each heading records the last live check. Snippets marked "documented, not tested" were not run on the date given; see the [compatibility matrix](capabilities.md).
+
+### Codex
+
+Status on 2026-12-08: tested live with codex-cli 0.167.0.
+
+`setup --client codex` runs the registration below for you. To add the entry by hand, run this and then check it with `codex mcp list`:
+
+```sh
+codex mcp add forecast-anything -- /Users/you/.local/bin/forecast-anything mcp --config "/Users/you/Library/Application Support/Forecast Anything/config.json"
+```
+
+The same entry in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.forecast-anything]
+command = "/Users/you/.local/bin/forecast-anything"
+args = ["mcp", "--config", "/Users/you/Library/Application Support/Forecast Anything/config.json"]
+```
+
+Codex is also the OpenAI route for a local server. See [ChatGPT](#chatgpt) below.
+
+### Claude Code
+
+Status on 2026-12-08: tested live with Claude Code 2.1.332, without the plugin.
+
+For the plugin route, follow [Install as a Claude Code plugin](#install-as-a-claude-code-plugin). Use one route or the other, not both. For the CLI route, add the server at user scope:
+
+```sh
+claude mcp add --scope user forecast-anything -- /Users/you/.local/bin/forecast-anything mcp --config "/Users/you/Library/Application Support/Forecast Anything/config.json"
+claude mcp list
+```
+
+`setup --client claude-code` runs the same registration.
+
+### Gemini CLI
+
+Status on 2026-12-08: not passed. Google retired the Gemini CLI for Google AI Pro and Ultra subscribers and for free Gemini Code Assist users on June 18, 2026. It still works with paid Gemini API keys. Google's successor is Antigravity CLI, and this snippet has not been checked against it. The announcement is in the [Google Developers Blog](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/).
+
+Documented, not tested. Put this in `~/.gemini/settings.json`, or in `.gemini/settings.json` for one project:
+
+```json
+{
+  "mcpServers": {
+    "forecast-anything": {
+      "command": "/Users/you/.local/bin/forecast-anything",
+      "args": ["mcp", "--config", "/Users/you/Library/Application Support/Forecast Anything/config.json"]
+    }
+  }
+}
+```
+
+### Cursor
+
+Status on 2026-12-08: not tested. The installed `cursor-agent` was not signed in on this Mac.
+
+Documented, not tested. Put this in `~/.cursor/mcp.json` for all projects, or in `.cursor/mcp.json` for one project.
+
+```json
+{
+  "mcpServers": {
+    "forecast-anything": {
+      "command": "/Users/you/.local/bin/forecast-anything",
+      "args": ["mcp", "--config", "/Users/you/Library/Application Support/Forecast Anything/config.json"]
+    }
+  }
+}
+```
+
+### VS Code
+
+Status on 2026-12-08: not tested.
+
+Documented, not tested. Put this in `.vscode/mcp.json` at the workspace root. VS Code uses the top-level key `servers`, and each stdio entry needs `"type": "stdio"`. The [VS Code MCP configuration reference](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration) also describes a workspace-root `.mcp.json` with a top-level `mcpServers` key for new Copilot setups. Use that shape if VS Code asks for it.
+
+```json
+{
+  "servers": {
+    "forecast-anything": {
+      "type": "stdio",
+      "command": "/Users/you/.local/bin/forecast-anything",
+      "args": ["mcp", "--config", "/Users/you/Library/Application Support/Forecast Anything/config.json"]
+    }
+  }
+}
+```
+
+### Windsurf
+
+Status on 2026-12-08: not tested.
+
+Documented, not tested. Windsurf's documentation is not consistent about which file Cascade reads. Open Cascade's MCP menu and choose **Open MCP config file** to confirm the path before you edit. The usual location is `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "forecast-anything": {
+      "command": "/Users/you/.local/bin/forecast-anything",
+      "args": ["mcp", "--config", "/Users/you/Library/Application Support/Forecast Anything/config.json"]
+    }
+  }
+}
+```
+
+### ChatGPT
+
+The ChatGPT app, on desktop and on the web, does not connect to this local stdio server. OpenAI's help article on connectors and MCP says of local servers: "Not directly. ChatGPT connects to remote MCP servers." Its custom MCP setup asks for a public HTTPS endpoint. OpenAI's developer documentation also mentions a Secure MCP Tunnel that can reach a stdio server, but this project does not document or test that route. The help article is written for the web client. Its general statement about remote servers is the only source here for the desktop app. Source: [Developer mode, apps and full MCP connectors in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta).
+
+For a local stdio server, use Codex, which is OpenAI's route, or one of the assistants above.
 
 ## Choose a Timestral checkpoint
 

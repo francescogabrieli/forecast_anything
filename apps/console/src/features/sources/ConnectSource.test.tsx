@@ -48,24 +48,24 @@ describe("ConnectSource", () => {
     };
     const activated = vi.fn();
     render(<ConnectSource client={client} sourceId="sales" onActivated={activated} />);
-    await user.type(screen.getByLabelText("Percorso o URL"), "/data/sales.csv");
-    fireEvent.change(screen.getByLabelText("Data osservazione — campo"), { target: { value: "time" } });
-    fireEvent.change(screen.getByLabelText("Valore — campo"), { target: { value: "value" } });
-    fireEvent.change(screen.getByLabelText("Revisione — campo"), { target: { value: "1" } });
-    expect(screen.getByLabelText("Disponibile dal — campo")).toHaveValue("");
-    fireEvent.change(screen.getByLabelText("Disponibile dal — origine"), { target: { value: "constant" } });
-    fireEvent.change(screen.getByLabelText("Disponibile dal — campo"), { target: { value: "2026-10-23" } });
-    fireEvent.change(screen.getByLabelText("Serie — campo"), { target: { value: "sales" } });
-    fireEvent.change(screen.getByLabelText("Unità — campo"), { target: { value: "count" } });
-    fireEvent.change(screen.getByLabelText("Frequenza"), { target: { value: "1d" } });
-    fireEvent.change(screen.getByLabelText("Fuso orario"), { target: { value: "UTC" } });
-    await user.click(screen.getByRole("button", { name: "Analizza fonte" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/profilo pronto/i);
+    await user.type(screen.getByLabelText("Path or URL"), "/data/sales.csv");
+    fireEvent.change(screen.getByLabelText("Observation date — field"), { target: { value: "time" } });
+    fireEvent.change(screen.getByLabelText("Value — field"), { target: { value: "value" } });
+    fireEvent.change(screen.getByLabelText("Revision — field"), { target: { value: "1" } });
+    expect(screen.getByLabelText("Available from — field")).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("Available from — type"), { target: { value: "constant" } });
+    fireEvent.change(screen.getByLabelText("Available from — field"), { target: { value: "2026-10-23" } });
+    fireEvent.change(screen.getByLabelText("Series — field"), { target: { value: "sales" } });
+    fireEvent.change(screen.getByLabelText("Unit — field"), { target: { value: "count" } });
+    fireEvent.change(screen.getByLabelText("Frequency"), { target: { value: "1d" } });
+    fireEvent.change(screen.getByLabelText("Time zone"), { target: { value: "UTC" } });
+    await user.click(screen.getByRole("button", { name: "Analyze source" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/profile ready/i);
     expect(client.previewSource).toHaveBeenCalledWith(expect.objectContaining({ mapping: completeMapping }));
-    await user.click(screen.getByRole("button", { name: "Attiva fonte" }));
+    await user.click(screen.getByRole("button", { name: "Activate source" }));
     await waitFor(() => expect(activated).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText("Unità — campo"), { target: { value: "EUR" } });
-    expect(screen.getByRole("button", { name: "Attiva fonte" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Unit — field"), { target: { value: "EUR" } });
+    expect(screen.getByRole("button", { name: "Activate source" })).toBeDisabled();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -73,11 +73,11 @@ describe("ConnectSource", () => {
     const user = userEvent.setup();
     const client = { inspectSource: vi.fn().mockResolvedValue(profile()), previewSource: vi.fn().mockResolvedValue(profile()), saveSource: vi.fn() };
     render(<ConnectSource client={client} sourceId="sales" />);
-    await screen.findByText("Profilo pronto.");
-    fireEvent.change(screen.getByLabelText("Mappatura JSON"), { target: { value: JSON.stringify({ ...completeMapping, revision: { constant: 7 }, extension: { custom: true } }) } });
-    fireEvent.change(screen.getByLabelText("Unità — campo"), { target: { value: "EUR" } });
-    await user.type(screen.getByLabelText("Percorso o URL"), "/data/sales.csv");
-    await user.click(screen.getByRole("button", { name: "Analizza fonte" }));
+    await screen.findByText("Profile ready.");
+    fireEvent.change(screen.getByLabelText("JSON mapping"), { target: { value: JSON.stringify({ ...completeMapping, revision: { constant: 7 }, extension: { custom: true } }) } });
+    fireEvent.change(screen.getByLabelText("Unit — field"), { target: { value: "EUR" } });
+    await user.type(screen.getByLabelText("Path or URL"), "/data/sales.csv");
+    await user.click(screen.getByRole("button", { name: "Analyze source" }));
     await screen.findByRole("status");
     expect(client.previewSource).toHaveBeenCalledWith(expect.objectContaining({ mapping: expect.objectContaining({ revision: { constant: 7 }, extension: { custom: true }, unit: { constant: "EUR" } }) }));
   });
@@ -86,28 +86,28 @@ describe("ConnectSource", () => {
     const user = userEvent.setup();
     const client = { inspectSource: vi.fn().mockResolvedValue(profile()), previewSource: vi.fn(), saveSource: vi.fn() };
     render(<ConnectSource client={client} sourceId="sales" />);
-    await screen.findByText("Profilo pronto.");
-    await user.type(screen.getByLabelText("Percorso o URL"), "/data/sales.csv");
-    fireEvent.change(screen.getByLabelText("Mappatura JSON"), { target: { value: "{broken" } });
-    expect(screen.getByLabelText("Mappatura JSON")).toHaveValue("{broken");
-    expect(screen.getByRole("button", { name: "Analizza fonte" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Attiva fonte" })).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/JSON valida/);
+    await screen.findByText("Profile ready.");
+    await user.type(screen.getByLabelText("Path or URL"), "/data/sales.csv");
+    fireEvent.change(screen.getByLabelText("JSON mapping"), { target: { value: "{broken" } });
+    expect(screen.getByLabelText("JSON mapping")).toHaveValue("{broken");
+    expect(screen.getByRole("button", { name: "Analyze source" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Activate source" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/valid JSON/);
   });
 
   it("clears the previous profile when switching source while the replacement is loading", async () => {
     const first = { inspectSource: vi.fn().mockResolvedValue(profile()), previewSource: vi.fn(), saveSource: vi.fn() };
     const second = { inspectSource: vi.fn().mockImplementation(() => new Promise(() => {})), previewSource: vi.fn(), saveSource: vi.fn() };
     const { rerender } = render(<ConnectSource client={first} sourceId="sales" />);
-    await screen.findByText("Profilo pronto.");
-    fireEvent.change(screen.getByLabelText("Percorso o URL"), { target: { value: "/data/sales.csv" } });
+    await screen.findByText("Profile ready.");
+    fireEvent.change(screen.getByLabelText("Path or URL"), { target: { value: "/data/sales.csv" } });
     // Reload a resolved profile for this draft before switching the workspace.
     first.previewSource.mockResolvedValue(profile());
-    fireEvent.click(screen.getByRole("button", { name: "Analizza fonte" }));
-    await screen.findByText("Profilo pronto.");
+    fireEvent.click(screen.getByRole("button", { name: "Analyze source" }));
+    await screen.findByText("Profile ready.");
     rerender(<ConnectSource client={second} sourceId="other" />);
-    expect(screen.queryByText("Anteprima: sales")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Attiva fonte" })).toBeDisabled();
+    expect(screen.queryByText("Preview: sales")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activate source" })).toBeDisabled();
   });
 
   it("ignores an old workspace unauthorized response while the current preview remains busy", async () => {
@@ -116,18 +116,18 @@ describe("ConnectSource", () => {
     const oldClient = { inspectSource: vi.fn().mockRejectedValue(new Error("source_not_found")), previewSource: vi.fn().mockImplementation(() => new Promise((_, reject) => { rejectOld = reject; })), saveSource: vi.fn() };
     const currentClient = { inspectSource: vi.fn().mockRejectedValue(new Error("source_not_found")), previewSource: vi.fn().mockImplementation(() => new Promise((resolve) => { finishCurrent = resolve; })), saveSource: vi.fn() };
     const { rerender } = render(<ConnectSource client={oldClient} sourceId="sales" />);
-    fireEvent.change(screen.getByLabelText("Percorso o URL"), { target: { value: "/data/sales.csv" } });
-    fireEvent.click(screen.getByRole("button", { name: "Analizza fonte" }));
+    fireEvent.change(screen.getByLabelText("Path or URL"), { target: { value: "/data/sales.csv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Analyze source" }));
     rerender(<ConnectSource client={currentClient} sourceId="current" />);
-    fireEvent.change(screen.getByLabelText("Percorso o URL"), { target: { value: "/data/current.csv" } });
-    fireEvent.click(screen.getByRole("button", { name: "Analizza fonte" }));
+    fireEvent.change(screen.getByLabelText("Path or URL"), { target: { value: "/data/current.csv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Analyze source" }));
     await act(async () => rejectOld(new ApiError(401, "unauthorized", {})));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Elaborazione…" })).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: "Elaborazione…" })[0]).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: "Working…" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Working…" })[0]).toBeDisabled();
     await act(async () => finishCurrent(profile({ source_id: "current" })));
-    expect(screen.getByText("Anteprima: current")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Analizza fonte" })).toBeEnabled();
+    expect(screen.getByText("Preview: current")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Analyze source" })).toBeEnabled();
   });
 
   it("asks for a unit clarification and prevents activation while unresolved", async () => {
@@ -139,8 +139,8 @@ describe("ConnectSource", () => {
 
     render(<ConnectSource client={client} sourceId="sales" />);
 
-    expect(await screen.findByText("Unità da chiarire")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Attiva fonte" })).toBeDisabled();
+    expect(await screen.findByText("Unit needs clarification")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Activate source" })).toBeDisabled();
     expect(client.saveSource).not.toHaveBeenCalled();
   });
 
@@ -152,10 +152,10 @@ describe("ConnectSource", () => {
     };
 
     render(<ConnectSource client={client} sourceId="sales" />);
-    fireEvent.change(screen.getByLabelText("Percorso o URL"), { target: { value: "/data/sales.csv" } });
+    fireEvent.change(screen.getByLabelText("Path or URL"), { target: { value: "/data/sales.csv" } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/sessione|token/i);
-    expect(screen.getByLabelText("Percorso o URL")).toHaveValue("/data/sales.csv");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/session|token/i);
+    expect(screen.getByLabelText("Path or URL")).toHaveValue("/data/sales.csv");
   });
 
   it("previews a corrected mapping, saves it, then reloads the persisted profile", async () => {
@@ -168,16 +168,16 @@ describe("ConnectSource", () => {
     };
 
     render(<ConnectSource client={client} sourceId="sales" />);
-    await user.type(screen.getByLabelText("Percorso o URL"), "/data/sales.csv");
-    fireEvent.change(screen.getByLabelText("Mappatura JSON"), { target: { value: JSON.stringify(completeMapping) } });
-    await user.click(screen.getByRole("button", { name: "Analizza fonte" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/profilo pronto/i);
-    await user.click(screen.getByRole("button", { name: "Attiva fonte" }));
+    await user.type(screen.getByLabelText("Path or URL"), "/data/sales.csv");
+    fireEvent.change(screen.getByLabelText("JSON mapping"), { target: { value: JSON.stringify(completeMapping) } });
+    await user.click(screen.getByRole("button", { name: "Analyze source" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/profile ready/i);
+    await user.click(screen.getByRole("button", { name: "Activate source" }));
 
     await waitFor(() => expect(client.inspectSource).toHaveBeenCalledTimes(2));
     expect(client.previewSource).toHaveBeenCalledWith(expect.objectContaining({ source_id: "sales", mapping: completeMapping }));
     expect(client.saveSource).toHaveBeenCalledWith(expect.objectContaining({ source_id: "sales", mapping: completeMapping }));
-    expect(await screen.findByText(/fonte attiva/i)).toBeVisible();
+    expect(await screen.findByText(/source active/i)).toBeVisible();
   });
 
   it("does not activate an older source draft after the user edits it", async () => {
@@ -191,15 +191,15 @@ describe("ConnectSource", () => {
     const activated = vi.fn();
     const changed = vi.fn();
     render(<ConnectSource client={api} sourceId="sales" onActivated={activated} onDraftChange={changed} />);
-    await user.type(screen.getByLabelText("Percorso o URL"), "/data/sales.csv");
-    fireEvent.change(screen.getByLabelText("Mappatura JSON"), { target: { value: JSON.stringify(completeMapping) } });
-    await user.click(screen.getByRole("button", { name: "Analizza fonte" }));
-    await user.click(screen.getByRole("button", { name: "Attiva fonte" }));
-    fireEvent.change(screen.getByLabelText("Percorso o URL"), { target: { value: "/data/other.csv" } });
+    await user.type(screen.getByLabelText("Path or URL"), "/data/sales.csv");
+    fireEvent.change(screen.getByLabelText("JSON mapping"), { target: { value: JSON.stringify(completeMapping) } });
+    await user.click(screen.getByRole("button", { name: "Analyze source" }));
+    await user.click(screen.getByRole("button", { name: "Activate source" }));
+    fireEvent.change(screen.getByLabelText("Path or URL"), { target: { value: "/data/other.csv" } });
     await act(async () => finishSave({ source_id: "sales", profile: profile(), job_id: "old-job" }));
     expect(changed).toHaveBeenCalled();
     expect(activated).not.toHaveBeenCalled();
-    expect(screen.queryByText(/fonte attiva/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/source active/i)).not.toBeInTheDocument();
   });
 });
 
@@ -209,9 +209,9 @@ it("loads the registered configuration and preserves a source credential", async
     getSourceConfiguration: vi.fn().mockResolvedValue({ source_id: "sales", kind: "csv", location: "/data/actual.csv", mapping: completeMapping, refresh_seconds: 90, has_secret_ref: true }),
   };
   render(<ConnectSource client={client} sourceId="sales" />);
-  await waitFor(() => expect(screen.getByLabelText("Percorso o URL")).toHaveValue("/data/actual.csv"));
-  expect(screen.getByLabelText("Aggiorna ogni (secondi)")).toHaveValue(90);
-  expect(screen.getByLabelText("Unità — campo")).toHaveValue("count");
-  expect(screen.getByRole("button", { name: "Attiva fonte" })).toBeDisabled();
-  expect(screen.getByText(/credenziale configurata/)).toBeVisible();
+  await waitFor(() => expect(screen.getByLabelText("Path or URL")).toHaveValue("/data/actual.csv"));
+  expect(screen.getByLabelText("Refresh every (seconds)")).toHaveValue(90);
+  expect(screen.getByLabelText("Unit — field")).toHaveValue("count");
+  expect(screen.getByRole("button", { name: "Activate source" })).toBeDisabled();
+  expect(screen.getByText(/credential configured/)).toBeVisible();
 });
