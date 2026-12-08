@@ -62,9 +62,11 @@ On a [pre-registered, single-use holdout](https://github.com/francescogabrieli/f
 
 ## How it works
 
-```
-your assistant  ──MCP (stdio)──▶  local adapter  ──HTTP, loopback──▶  API + worker  ──▶  Timestral on CPU
-                                  (computes nothing)                   (SQLite ledger)
+```mermaid
+flowchart LR
+    A["Your assistant"] -- "MCP (stdio)" --> B["Local adapter<br/>computes nothing"]
+    B -- "HTTP (loopback)" --> C["API + worker<br/>SQLite ledger"]
+    C --> D["Timestral<br/>on your CPU"]
 ```
 
 1. **Preview and confirm a source.** The assistant reads a CSV from a folder you approved and proposes a mapping. You confirm what it cannot know, such as when each value became available. The data is frozen as an immutable snapshot.
