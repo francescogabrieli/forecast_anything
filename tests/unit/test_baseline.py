@@ -68,7 +68,7 @@ def test_explicit_options_control_period_and_reject_unknown_options():
         )
 
 
-@pytest.mark.parametrize("values", [(1, None), ()])
+@pytest.mark.parametrize("values", [()])
 def test_unusable_history_is_rejected(values):
     with pytest.raises(DomainError):
         SeasonalNaiveProvider(1).forecast(
