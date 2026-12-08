@@ -8,17 +8,17 @@ type SourceClient = Pick<ApiClient, "inspectSource" | "previewSource" | "saveSou
 type Props = { client: SourceClient; sourceId: string; onActivated?: (registration: SourceRegistration) => void; onDraftChange?: () => void };
 
 const clarificationLabels: Record<string, string> = {
-  event_time: "Data dell’osservazione da chiarire",
-  value: "Valore da chiarire",
-  available_at: "Disponibilità del dato da chiarire",
-  revision: "Revisione del dato da chiarire",
-  series_id: "Identità della serie da chiarire",
-  unit: "Unità da chiarire",
-  frequency: "Frequenza da chiarire",
-  timezone: "Fuso orario da chiarire",
-  calendar: "Calendario da chiarire",
-  missing_values: "Valori mancanti da chiarire",
-  operational_limit: "Limite operativo da chiarire",
+  event_time: "Observation date needs clarification",
+  value: "Value needs clarification",
+  available_at: "Data availability needs clarification",
+  revision: "Data revision needs clarification",
+  series_id: "Series identity needs clarification",
+  unit: "Unit needs clarification",
+  frequency: "Frequency needs clarification",
+  timezone: "Time zone needs clarification",
+  calendar: "Calendar needs clarification",
+  missing_values: "Missing values need clarification",
+  operational_limit: "Operational limit needs clarification",
 };
 
 const initialMapping = {
@@ -42,10 +42,10 @@ function errorCode(error: unknown): string {
 
 function errorMessage(error: unknown): string {
   const code = errorCode(error);
-  if (code === "unauthorized") return "Sessione non valida: verifica il token del workspace.";
-  if (code === "source_not_found" || code === "not_found") return "Fonte non ancora registrata.";
-  if (code === "unresolved_source_mapping") return "Risolvi i campi indicati prima di attivare la fonte.";
-  return "Non è stato possibile completare la richiesta. I dati inseriti sono ancora disponibili.";
+  if (code === "unauthorized") return "Session is not valid: check the workspace token.";
+  if (code === "source_not_found" || code === "not_found") return "Source is not registered yet.";
+  if (code === "unresolved_source_mapping") return "Resolve the fields listed before activating the source.";
+  return "The request could not be completed. The entered data is still available.";
 }
 
 const unauthorizedMessage = errorMessage(new Error("unauthorized"));
@@ -101,7 +101,7 @@ export function ConnectSource({ client, sourceId, onActivated, onDraftChange }: 
       return undefined;
     }
   }, [mappingText]);
-  const mappingError = parsedMapping ? undefined : "Inserisci una mappatura JSON valida.";
+  const mappingError = parsedMapping ? undefined : "Enter a valid JSON mapping.";
 
   function changedDraft() {
     draftVersion.current += 1;
@@ -142,7 +142,7 @@ export function ConnectSource({ client, sourceId, onActivated, onDraftChange }: 
       const result = await client.previewSource(spec);
       if (!isCurrentRequest() || version !== draftVersion.current) return;
       setProfile(result);
-      setMessage("Profilo pronto per la revisione.");
+      setMessage("Profile ready for review.");
     } catch (reason) {
       if (isCurrentRequest() && (version === draftVersion.current || errorCode(reason) === "unauthorized")) setError(errorMessage(reason));
     } finally {
@@ -167,9 +167,9 @@ export function ConnectSource({ client, sourceId, onActivated, onDraftChange }: 
       if (!isCurrentRequest() || version !== draftVersion.current) return;
       setProfile(persisted);
       if (persisted.unresolved.length > 0) {
-        setError("Il profilo salvato richiede ancora chiarimenti. La fonte non è pronta per l’uso.");
+        setError("The saved profile still needs clarification. The source is not ready to use.");
       } else {
-        setMessage("Fonte attiva. Profilo riletto dal servizio.");
+        setMessage("Source active. Profile re-read from the service.");
         onActivated?.(registration);
       }
     } catch (reason) {
@@ -181,66 +181,66 @@ export function ConnectSource({ client, sourceId, onActivated, onDraftChange }: 
 
   return (
     <section aria-labelledby="connect-source-title">
-      <h2 id="connect-source-title">Collega una fonte</h2>
-      <p>Controlla l’interpretazione dei dati prima di attivare gli aggiornamenti.</p>
-      {hasSecret && <p>Questa fonte usa una credenziale configurata dall’operatore. La modifica da questa vista è disabilitata per preservarla.</p>}
+      <h2 id="connect-source-title">Connect a source</h2>
+      <p>Check how the data is interpreted before activating updates.</p>
+      {hasSecret && <p>This source uses a credential configured by the operator. Editing from this view is disabled to preserve it.</p>}
       <form onSubmit={(event) => { event.preventDefault(); void preview(); }}>
         <label>
-          Tipo di fonte
+          Source type
           <select value={kind} onChange={(event) => { setKind(event.target.value as SourceSpec["kind"]); changedDraft(); }}>
             <option value="csv">CSV</option>
             <option value="http_json">HTTP JSON</option>
           </select>
         </label>
         <label>
-          Percorso o URL
+          Path or URL
           <input aria-describedby="source-location-help" autoComplete="off" value={location} onChange={(event) => { setLocation(event.target.value); changedDraft(); }} />
         </label>
-        <p id="source-location-help">{kind === "csv" ? "Percorso CSV visibile al server, per esempio /data/sales.csv. Il caricamento dal browser non è ancora disponibile." : "URL HTTP JSON raggiungibile dal servizio."}</p>
+        <p id="source-location-help">{kind === "csv" ? "CSV path visible to the server, for example /data/sales.csv. Uploading from the browser is not available yet." : "HTTP JSON URL reachable from the service."}</p>
         <label>
-          Aggiorna ogni (secondi)
+          Refresh every (seconds)
           <input inputMode="numeric" type="number" min="1" value={refreshSeconds} onChange={(event) => { setRefreshSeconds(event.target.value); changedDraft(); }} />
         </label>
         {parsedMapping && <SourceMappingForm mapping={parsedMapping} kind={kind} columns={Object.keys(profile?.fields ?? {})} onChange={(mapping) => changeMapping(JSON.stringify(mapping, null, 2))} />}
         <details className="advanced-mapping">
-          <summary>Mappatura avanzata</summary>
-          <p>Modifica il JSON completo per costanti numeriche, marcatori tipizzati ed estensioni.</p>
+          <summary>Advanced mapping</summary>
+          <p>Edit the full JSON for numeric constants, typed markers and extensions.</p>
           <label>
-            Mappatura JSON
+            JSON mapping
             <textarea rows={12} spellCheck={false} value={mappingText} onChange={(event) => changeMapping(event.target.value)} />
           </label>
         </details>
         {mappingError && <p role="alert">{mappingError}</p>}
-        <button type="submit" disabled={busy || !sourceSpec()}>{busy ? "Elaborazione…" : "Analizza fonte"}</button>
+        <button type="submit" disabled={busy || !sourceSpec()}>{busy ? "Working…" : "Analyze source"}</button>
       </form>
 
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
       {profile && (
         <div aria-live="polite">
-          <h3>Anteprima: {profile.source_id}</h3>
+          <h3>Preview: {profile.source_id}</h3>
           {unresolved.length > 0 ? (
             <div>
-              <h4>Chiarimenti necessari</h4>
+              <h4>Clarification needed</h4>
               <ul>{unresolved.map((field) => {
                 const suggestion = profile.proposed_mapping[field];
                 return <li key={field}>
-                  {clarificationLabels[field] ?? `${field} da chiarire`}
-                  {typeof suggestion === "string" && <span> Possibile colonna: <code>{suggestion}</code>. Controllala nella mappatura e poi analizza di nuovo.</span>}
+                  {clarificationLabels[field] ?? `${field} needs clarification`}
+                  {typeof suggestion === "string" && <span> Possible column: <code>{suggestion}</code>. Check it in the mapping, then analyze again.</span>}
                 </li>;
               })}</ul>
             </div>
-          ) : <p>Profilo pronto.</p>}
-          <h4>Campi trovati</h4>
-          {Object.keys(profile.fields).length === 0 ? <p>Nessun campo rilevato nel campione.</p> : (
-            <ul>{Object.entries(profile.fields).map(([name, field]) => <li key={name}>{name} — {field.data_type}{field.nullable ? ", può mancare" : ""}</li>)}</ul>
+          ) : <p>Profile ready.</p>}
+          <h4>Fields found</h4>
+          {Object.keys(profile.fields).length === 0 ? <p>No fields detected in the sample.</p> : (
+            <ul>{Object.entries(profile.fields).map(([name, field]) => <li key={name}>{name} — {field.data_type}{field.nullable ? ", may be missing" : ""}</li>)}</ul>
           )}
-          {profile.assumptions.length > 0 && <><h4>Assunzioni e limiti</h4><ul>{profile.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}</ul></>}
-          {(profile.sample_rows?.length ?? 0) > 0 && <details><summary>Esempio di righe campionate</summary><pre>{JSON.stringify(profile.sample_rows ?? [], null, 2)}</pre></details>}
+          {profile.assumptions.length > 0 && <><h4>Assumptions and limits</h4><ul>{profile.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}</ul></>}
+          {(profile.sample_rows?.length ?? 0) > 0 && <details><summary>Sample rows</summary><pre>{JSON.stringify(profile.sample_rows ?? [], null, 2)}</pre></details>}
         </div>
       )}
       <button type="button" onClick={() => void activate()} disabled={busy || !profile || unresolved.length > 0 || !sourceSpec()}>
-        {busy ? "Elaborazione…" : "Attiva fonte"}
+        {busy ? "Working…" : "Activate source"}
       </button>
     </section>
   );

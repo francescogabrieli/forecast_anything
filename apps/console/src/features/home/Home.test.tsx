@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "../../api/client";
 import { Home } from "./Home";
 import { makeRun } from "../../test/fixtures";
-vi.mock("../sources/FirstForecast", () => ({ FirstForecast: ({ registration }: { registration: { source_id: string } }) => <p>Pronta: {registration.source_id}</p> }));
+vi.mock("../sources/FirstForecast", () => ({ FirstForecast: ({ registration }: { registration: { source_id: string } }) => <p>Ready: {registration.source_id}</p> }));
 const source = { source_id: "sales", kind: "csv", revision: "r1", refresh_seconds: 60 };
 const api = (extra = {}) => ({ getSources: vi.fn().mockResolvedValue([source]), getRecentRuns: vi.fn().mockResolvedValue([]), refreshSource: vi.fn().mockResolvedValue({ source_id: "sales", job_id: "job1" }), ...extra }) as unknown as ApiClient;
 describe("Home", () => {
@@ -12,10 +12,10 @@ describe("Home", () => {
     render(<Home client={client} onRunReady={vi.fn()} />);
     await screen.findByRole("option", { name: "sales" });
     expect(client.refreshSource).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Prepara previsione" }));
+    fireEvent.click(screen.getByRole("button", { name: "Prepare forecast" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("network interrupted");
-    fireEvent.click(screen.getByRole("button", { name: "Prepara previsione" }));
-    expect(await screen.findByText("Pronta: sales")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Prepare forecast" }));
+    expect(await screen.findByText("Ready: sales")).toBeInTheDocument();
     const calls = vi.mocked(client.refreshSource).mock.calls;
     expect(calls[0][1]).toBeTruthy();
     expect(calls[1][1]).toBe(calls[0][1]);
@@ -23,15 +23,15 @@ describe("Home", () => {
   it("distinguishes failed source and history reads from empty lists", async () => {
     render(<Home client={api({ getSources: vi.fn().mockRejectedValue(new Error("sources offline")), getRecentRuns: vi.fn().mockRejectedValue(new Error("history offline")) })} onRunReady={vi.fn()} />);
     await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
-    expect(screen.queryByText("Nessuna fonte collegata.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Nessuna previsione registrata.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No source connected.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No forecasts recorded yet.")).not.toBeInTheDocument();
   });
   it("ignores old workspace responses after the client changes", async () => {
     let resolve!: (value: unknown[]) => void;
     const first = api({ getSources: vi.fn().mockReturnValue(new Promise((done) => { resolve = done; })) });
     const { rerender } = render(<Home client={first} onRunReady={vi.fn()} />);
     rerender(<Home client={api({ getSources: vi.fn().mockResolvedValue([]) })} onRunReady={vi.fn()} />);
-    await screen.findByText("Nessuna fonte collegata.");
+    await screen.findByText("No source connected.");
     await act(async () => { resolve([source]); });
     expect(screen.queryByRole("option", { name: "sales" })).not.toBeInTheDocument();
   });
@@ -40,13 +40,13 @@ describe("Home", () => {
     const ready = vi.fn();
     const { rerender } = render(<Home client={client} onRunReady={ready} active/>);
     await screen.findByRole("option", { name: "sales" });
-    fireEvent.click(screen.getByRole("button", { name: "Prepara previsione" }));
+    fireEvent.click(screen.getByRole("button", { name: "Prepare forecast" }));
     await screen.findByRole("alert");
     rerender(<Home client={client} onRunReady={ready} active={false}/>);
     rerender(<Home client={client} onRunReady={ready} active/>);
     await screen.findByRole("option", { name: "sales" });
-    fireEvent.click(screen.getByRole("button", { name: "Prepara previsione" }));
-    await screen.findByText("Pronta: sales");
+    fireEvent.click(screen.getByRole("button", { name: "Prepare forecast" }));
+    await screen.findByText("Ready: sales");
     const calls = vi.mocked(client.refreshSource).mock.calls;
     expect(calls[1][1]).toBe(calls[0][1]);
   });
@@ -56,11 +56,11 @@ describe("Home", () => {
     const ready = vi.fn();
     const { rerender } = render(<Home client={first} onRunReady={ready}/>);
     await screen.findByRole("option", { name: "sales" });
-    fireEvent.click(screen.getByRole("button", { name: "Prepara previsione" }));
+    fireEvent.click(screen.getByRole("button", { name: "Prepare forecast" }));
     rerender(<Home client={api({ getSources: vi.fn().mockResolvedValue([]) })} onRunReady={ready}/>);
-    await screen.findByText("Nessuna fonte collegata.");
+    await screen.findByText("No source connected.");
     await act(async () => { resolve({ source_id: "sales", job_id: "old-job" }); });
-    expect(screen.queryByText("Pronta: sales")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ready: sales")).not.toBeInTheDocument();
   });
 
 });

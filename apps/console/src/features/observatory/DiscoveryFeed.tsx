@@ -9,24 +9,24 @@ type Props = {
 };
 
 const lifecycleLabels: Record<Watch["lifecycle"], string> = {
-  candidate: "Candidata",
-  evaluating: "In verifica",
-  active: "Sorvegliata",
-  paused: "In pausa",
-  unsupported: "Non supportata",
+  candidate: "Candidate",
+  evaluating: "Evaluating",
+  active: "Watched",
+  paused: "Paused",
+  unsupported: "Unsupported",
 };
 
 const qualityLabels: Record<Watch["quality"], string> = {
-  provisional: "Provvisoria",
-  usable: "Valutabile",
-  stale: "Scaduta",
-  degraded: "Degradata",
+  provisional: "Provisional",
+  usable: "Usable",
+  stale: "Expired",
+  degraded: "Degraded",
 };
 
 const templateTitles: Record<string, string> = {
-  expected_deviation: "Scostamento dal comportamento atteso",
-  forecast_change: "Cambiamento della previsione",
-  declared_limit: "Possibile superamento del limite dichiarato",
+  expected_deviation: "Deviation from expected behavior",
+  forecast_change: "Forecast change",
+  declared_limit: "Possible breach of a declared limit",
 };
 
 function uniqueByCursor(events: EventRecord[]): EventRecord[] {
@@ -50,16 +50,16 @@ export function DiscoveryFeed({
     <section className="feed-card" aria-labelledby="discovery-feed-title">
       <div className="section-heading">
         <div>
-          <h2 id="discovery-feed-title">Sorveglianza e cronologia</h2>
+          <h2 id="discovery-feed-title">Watches and history</h2>
         </div>
-        <span className="count-pill">{uniqueEvents.length} eventi unici</span>
+        <span className="count-pill">{uniqueEvents.length} unique events</span>
       </div>
       <div className="feed-columns">
         <section aria-labelledby="watches-title">
-          <h3 id="watches-title">Domande sorvegliate</h3>
+          <h3 id="watches-title">Watched questions</h3>
           {watches.length === 0 ? (
             <p className="muted">
-              Le nuove domande compariranno qui dopo la verifica.
+              New questions will appear here after evaluation.
             </p>
           ) : (
             <ul className="watch-list">
@@ -79,12 +79,12 @@ export function DiscoveryFeed({
                       </span>
                     </div>
                     {title && candidate?.reason && (
-                      <p className="watch-reason">Motivo: {candidate.reason}</p>
+                      <p className="watch-reason">Reason: {candidate.reason}</p>
                     )}
-                    {watch.migration_reason === "required_provider_migration" && <p>Modello precedente: aggiorna la fonte e crea una nuova domanda Timestral.</p>}
+                    {watch.migration_reason === "required_provider_migration" && <p>Previous model: update the source and create a new Timestral question.</p>}
                     <p className="watch-meta">
                       {lifecycleLabels[watch.lifecycle]}{" "}
-                      <span aria-hidden="true">·</span> priorità{" "}
+                      <span aria-hidden="true">·</span> priority{" "}
                       {watch.priority}
                     </p>
                     {onToggleWatch && (
@@ -94,8 +94,8 @@ export function DiscoveryFeed({
                         onClick={() => onToggleWatch(watch)}
                       >
                         {watch.muted
-                          ? "Riattiva segnalazioni"
-                          : "Silenzia segnalazioni"}
+                          ? "Unmute notifications"
+                          : "Mute notifications"}
                       </button>
                     )}
                   </li>
@@ -105,9 +105,9 @@ export function DiscoveryFeed({
           )}
         </section>
         <details className="event-history">
-          <summary id="events-title">Cronologia</summary>
+          <summary id="events-title">History</summary>
           {uniqueEvents.length === 0 ? (
-            <p className="muted">Nessun aggiornamento registrato.</p>
+            <p className="muted">No updates recorded.</p>
           ) : (
             <ol className="event-list">
               {uniqueEvents.map((event) => (
@@ -123,7 +123,7 @@ export function DiscoveryFeed({
                         className="text-button"
                         onClick={() => onSelectRun(event.run_id)}
                       >
-                        Apri run {event.run_id}
+                        Open run {event.run_id}
                       </button>
                     ) : (
                       <span>Run {event.run_id}</span>

@@ -6,6 +6,7 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 - `docs/installation.md` has a "Connect other assistants" section with a config snippet for Codex, Claude Code, Gemini CLI, Cursor, VS Code and Windsurf, and says that the ChatGPT app does not connect to this local stdio server. Codex is the OpenAI route.
 - `docs/capabilities.md` records the live harness checks of 2026-12-08. Codex CLI 0.167.0 and Claude Code 2.1.332 each called `get_diagnostics` on the local server and got `ready: true`. Gemini CLI and Cursor Agent could not run on this Mac, and their snippets, like the VS Code and Windsurf ones, are documented, not tested.
+- The console is in English: navigation, labels, buttons, aria labels, status and error messages, the page title and the `lang` attribute. The disconnect button reads "Disconnect this browser". Dates keep the same `dd/mm/yyyy` output, now formatted with the `en-GB` locale. The qualification and requalification notes that the worker writes to the question inbox are in English too. Only new records use the English wording; stored records and migrations are unchanged.
 
 ## 0.3.6 (2026-12-08)
 

@@ -22,6 +22,6 @@ describe("ScenarioCompare", () => {
 
     expect(screen.getByText("Base uses observed sales.")).toBeVisible();
     expect(screen.getByText("Scenario assumes a 10% demand increase.")).toBeVisible();
-    expect(screen.getByText(/timestamp comuni/i)).toBeVisible();
+    expect(screen.getByText(/shared timestamps/i)).toBeVisible();
   });
 });

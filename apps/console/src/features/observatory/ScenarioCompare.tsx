@@ -42,14 +42,14 @@ export function ScenarioCompare({ baseRun, scenarioRun, baseGraph, scenarioGraph
 
   return (
     <section className="scenario-card" aria-labelledby="scenario-compare-title">
-      <div className="section-heading"><div><h2 id="scenario-compare-title">Confronto sulle date comuni</h2></div><span className="scenario-id">{scenarioRun.scenario_id ?? "scenario"}</span></div>
-      <p className="muted">Confronto puntuale tra {baseRun.run_id} e {scenarioRun.run_id}. Quantili e probabilità restano quelli registrati dai rispettivi run.</p>
-      {rows.length === 0 ? <p className="muted">Nessun valore puntuale con serie, unità e timestamp comuni.</p> : <div className="table-scroll"><table><caption>Valori puntuali sui timestamp comuni</caption><thead><tr><th>Previsione</th><th>Serie</th><th>Timestamp</th><th>Base</th><th>Scenario</th><th>Differenza</th></tr></thead><tbody>
-        {rows.map((row) => <tr key={`${row.nodeId}-${row.seriesId}-${row.timestamp}`}><td>{row.nodeId}</td><td>{row.seriesId} ({row.unit})</td><td>{new Date(row.timestamp).toLocaleDateString("it-IT")}</td><td>{row.base}</td><td>{row.scenario}</td><td>{row.delta > 0 ? "+" : ""}{row.delta}</td></tr>)}
+      <div className="section-heading"><div><h2 id="scenario-compare-title">Comparison on shared dates</h2></div><span className="scenario-id">{scenarioRun.scenario_id ?? "scenario"}</span></div>
+      <p className="muted">Point comparison between {baseRun.run_id} and {scenarioRun.run_id}. Quantiles and probabilities remain those recorded by each run.</p>
+      {rows.length === 0 ? <p className="muted">No point values with shared series, units and timestamps.</p> : <div className="table-scroll"><table><caption>Point values on shared timestamps</caption><thead><tr><th>Forecast</th><th>Series</th><th>Timestamp</th><th>Base</th><th>Scenario</th><th>Difference</th></tr></thead><tbody>
+        {rows.map((row) => <tr key={`${row.nodeId}-${row.seriesId}-${row.timestamp}`}><td>{row.nodeId}</td><td>{row.seriesId} ({row.unit})</td><td>{new Date(row.timestamp).toLocaleDateString("en-GB")}</td><td>{row.base}</td><td>{row.scenario}</td><td>{row.delta > 0 ? "+" : ""}{row.delta}</td></tr>)}
       </tbody></table></div>}
       <div className="assumption-columns">
-        <section><h3>Assunzioni — base</h3>{baseAssumptions.length === 0 ? <p className="muted">Nessuna assunzione registrata.</p> : <ul>{baseAssumptions.map(({ nodeId, assumption }) => <li key={`${nodeId}-${assumption}`}><span>{nodeId}</span>{assumption}</li>)}</ul>}</section>
-        <section><h3>Assunzioni — scenario</h3>{scenarioAssumptions.length === 0 ? <p className="muted">Nessuna assunzione registrata.</p> : <ul>{scenarioAssumptions.map(({ nodeId, assumption }) => <li key={`${nodeId}-${assumption}`}><span>{nodeId}</span>{assumption}</li>)}</ul>}</section>
+        <section><h3>Assumptions — base</h3>{baseAssumptions.length === 0 ? <p className="muted">No assumptions recorded.</p> : <ul>{baseAssumptions.map(({ nodeId, assumption }) => <li key={`${nodeId}-${assumption}`}><span>{nodeId}</span>{assumption}</li>)}</ul>}</section>
+        <section><h3>Assumptions — scenario</h3>{scenarioAssumptions.length === 0 ? <p className="muted">No assumptions recorded.</p> : <ul>{scenarioAssumptions.map(({ nodeId, assumption }) => <li key={`${nodeId}-${assumption}`}><span>{nodeId}</span>{assumption}</li>)}</ul>}</section>
       </div>
     </section>
   );

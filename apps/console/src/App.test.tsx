@@ -21,22 +21,22 @@ describe("product navigation", () => {
   it("opens setup from home and responds to browser hash navigation", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Home" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("link", { name: "Configura il workspace" }));
+    fireEvent.click(screen.getByRole("link", { name: "Set up the workspace" }));
     act(() => { window.location.hash = "workspace"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-    expect(screen.getByLabelText("Token workspace")).toBeInTheDocument();
+    expect(screen.getByLabelText("Workspace token")).toBeInTheDocument();
     act(() => { window.location.hash = "home"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-    expect(screen.queryByLabelText("Token workspace")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Workspace token")).not.toBeInTheDocument();
   });
   it("keeps the active workspace view when an evidence anchor changes", () => {
     render(<App />);
     act(() => { window.location.hash = "observatory"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-    expect(screen.getByRole("heading", { name: "Osservatorio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
     act(() => { window.location.hash = "snapshot-sales"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-    expect(screen.getByRole("heading", { name: "Osservatorio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
   });
   it("moves focus into the mobile menu and restores it on Escape", () => {
     render(<App />);
-    const button = screen.getByRole("button", { name: "Apri navigazione" });
+    const button = screen.getByRole("button", { name: "Open navigation" });
     fireEvent.click(button);
     expect(screen.getByRole("link", { name: "Home" })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole("navigation"), { key: "Escape" });
@@ -65,20 +65,20 @@ it("reopens the same Home run after selecting a different run in the observatory
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
   navigate("workspace");
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "test-token" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "test-token" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
   await waitFor(() => expect(window.location.hash).toBe("#sources"));
   navigate("home");
-  fireEvent.click(await screen.findByRole("button", { name: /sales.*Valutazioni nel dettaglio/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /sales.*Evaluation details/ }));
   navigate("observatory");
-  expect(await screen.findByText("ID run: run-a")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Apri run run-b" }));
-  expect(await screen.findByText("ID run: run-b")).toBeVisible();
+  expect(await screen.findByText("Run ID: run-a")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Open run run-b" }));
+  expect(await screen.findByText("Run ID: run-b")).toBeVisible();
   navigate("home");
-  fireEvent.click(screen.getByRole("button", { name: /sales.*Valutazioni nel dettaglio/ }));
+  fireEvent.click(screen.getByRole("button", { name: /sales.*Evaluation details/ }));
   navigate("observatory");
-  expect(await screen.findByText("ID run: run-a")).toBeVisible();
-  expect(screen.queryByText("ID run: run-b")).not.toBeInTheDocument();
+  expect(await screen.findByText("Run ID: run-a")).toBeVisible();
+  expect(screen.queryByText("Run ID: run-b")).not.toBeInTheDocument();
 });
 
 it.each(["snapshot-input", "evaluation-record", "run-details-title"])("restores the Observatory for the evidence history target %s", (hash) => {
@@ -89,7 +89,7 @@ it.each(["snapshot-input", "evaluation-record", "run-details-title"])("restores 
   navigate("home");
   expect(screen.getByRole("heading", { name: "Home" })).toBeVisible();
   navigate(hash);
-  expect(screen.getByRole("heading", { name: "Osservatorio" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Observatory" })).toBeVisible();
   expect(window.location.hash).toBe(`#${hash}`);
 });
 
@@ -103,10 +103,10 @@ it("does not declare the workspace connected when the credential is rejected", a
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: "unauthorized" }), { status: 401 })));
   render(<App />);
   act(() => { window.location.hash = "workspace"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "wrong" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "wrong" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
   expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.getByText("Workspace da configurare")).toBeVisible();
+  expect(screen.getByText("Workspace to set up")).toBeVisible();
   expect(window.location.hash).toBe("#workspace");
   vi.unstubAllGlobals();
 });
@@ -117,9 +117,9 @@ it("does not claim revocation while the service is unreachable", async () => {
   const revoke = vi.spyOn(ApiClient.prototype, "revokeBrowserSession").mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new ApiError(401, "unauthorized", {}));
   window.location.hash = "workspace";
   render(<App />);
-  const disconnect = await screen.findByRole("button", { name: "Scollega questo browser" });
+  const disconnect = await screen.findByRole("button", { name: "Disconnect this browser" });
   fireEvent.click(disconnect);
-  expect(await screen.findByText(/Impossibile revocare/)).toBeVisible();
+  expect(await screen.findByText(/Could not revoke/)).toBeVisible();
   expect(localStorage.getItem("forecast-anything.workspace-session.v2")).not.toBeNull();
   fireEvent.click(disconnect);
   await waitFor(() => expect(localStorage.getItem("forecast-anything.workspace-session.v2")).toBeNull());
@@ -138,10 +138,10 @@ it("ignores a rejected connection attempt after a newer connection succeeded", a
   vi.spyOn(ApiClient.prototype, "streamEvents").mockResolvedValue();
   render(<App />);
   act(() => { window.location.hash = "workspace"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "first" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "second" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "first" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "second" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
   await waitFor(() => expect(window.location.hash).toBe("#sources"));
   await act(async () => { rejectFirst(new Error("late error")); });
   act(() => { window.location.hash = "workspace"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
@@ -166,13 +166,13 @@ it("opens the linked run after connection and restores it from a browser session
   const hash = `#/w/${workspaceId}/run/run-a`;
   window.location.hash = hash;
   const view = render(<App />);
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "token" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
-  expect(await screen.findByText("ID run: run-a")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "token" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
+  expect(await screen.findByText("Run ID: run-a")).toBeVisible();
   expect(window.location.hash).toBe(hash);
   view.unmount();
   render(<App />);
-  expect(await screen.findByText("ID run: run-a")).toBeVisible();
+  expect(await screen.findByText("Run ID: run-a")).toBeVisible();
   expect(window.location.hash).toBe(hash);
 });
 
@@ -182,9 +182,9 @@ it("does not open a linked resource from a different workspace", async () => {
   const getRun = vi.spyOn(ApiClient.prototype, "getRun");
   window.location.hash = `#/w/${"a".repeat(32)}/run/run-a`;
   render(<App />);
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "token" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
-  expect(await screen.findByRole("alert")).toHaveTextContent(/workspace diverso/i);
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "token" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/different workspace/i);
   expect(getRun).not.toHaveBeenCalled();
 });
 
@@ -199,13 +199,13 @@ it("shows API, authentication, worker and model readiness separately", async () 
   vi.spyOn(ApiClient.prototype, "streamEvents").mockResolvedValue();
   render(<App />);
   act(() => { window.location.hash = "workspace"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-  fireEvent.change(screen.getByLabelText("Token workspace"), { target: { value: "token" } });
-  fireEvent.click(screen.getByRole("button", { name: /Apri il workspace/ }));
+  fireEvent.change(screen.getByLabelText("Workspace token"), { target: { value: "token" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open workspace/ }));
   await waitFor(() => expect(window.location.hash).toBe("#sources"));
   act(() => { window.location.hash = "workspace"; window.dispatchEvent(new HashChangeEvent("hashchange")); });
-  expect(screen.getByText("API disponibile")).toBeVisible();
-  expect(screen.getByText("Autenticazione valida")).toBeVisible();
+  expect(screen.getByText("API available")).toBeVisible();
+  expect(screen.getByText("Authentication valid")).toBeVisible();
   expect(screen.getByText("Worker: running")).toBeVisible();
-  expect(screen.getByText("Modello caricato dal worker: loaded")).toBeVisible();
-  expect(screen.getByText("Disponibilità modello: non richiesto")).toBeVisible();
+  expect(screen.getByText("Model loaded by worker: loaded")).toBeVisible();
+  expect(screen.getByText("Model availability: not required")).toBeVisible();
 });

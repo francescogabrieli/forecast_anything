@@ -118,23 +118,23 @@ function SeriesChart({
           {series} · {unit}
         </span>
         <span className="chart-key">
-          <span>Osservato</span>
-          <span>Previsto</span>
+          <span>Observed</span>
+          <span>Forecast</span>
         </span>
       </figcaption>
       <svg
         ref={ref}
         role="img"
-        aria-label={`${series} · ${unit}: osservazioni e previsione`}
+        aria-label={`${series} · ${unit}: observations and forecast`}
         viewBox={`0 0 ${width} 181`}
       >
         <title>
-          {series} · {unit}: osservazioni e previsione
+          {series} · {unit}: observations and forecast
         </title>
         <desc>
-          Data (UTC). Osservazioni registrate prima dell'origine; previsione
-          puntuale dopo l'origine. I valori mancanti interrompono la linea.
-          Valori disponibili nella tabella.
+          Time (UTC). Observations recorded before the origin; point forecast
+          after the origin. Missing values break the line. Values are available
+          in the table.
         </desc>
         {ticks.map((value) => (
           <g key={value}>
@@ -166,7 +166,7 @@ function SeriesChart({
           stroke="var(--muted)"
           strokeDasharray="4 4"
         >
-          <title>Origine: {formatUtc(origin)}</title>
+          <title>Origin: {formatUtc(origin)}</title>
         </line>
         <path
           data-observed-path=""
@@ -205,9 +205,9 @@ function SeriesChart({
         </text>
       </svg>
       <p className="forecast-origin">
-        Origine della previsione: {formatUtc(origin)}
+        Forecast origin: {formatUtc(origin)}
       </p>
-      {!values.length && <p>Nessun valore puntuale disponibile.</p>}
+      {!values.length && <p>No point value available.</p>}
     </figure>
   );
 }

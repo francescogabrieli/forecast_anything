@@ -21,30 +21,30 @@ type Props = {
 
 type MetricLeaf = { path: string[]; value: unknown };
 const metricLabels: Record<string, string> = {
-  mae: "Errore assoluto medio · MAE",
-  count: "Valori confrontati",
-  status: "Esito",
-  baseline_node_id: "Riferimento",
-  relative_mae: "Errore relativo",
-  relative_mae_reason: "Motivo",
-  coverage: "Copertura",
-  width: "Ampiezza",
-  level: "Livello",
+  mae: "Mean absolute error · MAE",
+  count: "Values compared",
+  status: "Outcome",
+  baseline_node_id: "Baseline",
+  relative_mae: "Relative error",
+  relative_mae_reason: "Reason",
+  coverage: "Coverage",
+  width: "Width",
+  level: "Level",
   pinball: "Pinball loss",
 };
 const metricValues: Record<string, string> = {
-  evaluated: "Valutata",
-  insufficient_evidence: "Evidenza insufficiente",
-  pending: "In attesa",
-  unmatched_baseline: "Baseline non abbinata",
-  no_matched_cells: "Nessun valore abbinato",
-  zero_baseline_mae: "Errore baseline pari a zero",
-  ratio_unrepresentable: "Rapporto non rappresentabile",
+  evaluated: "Evaluated",
+  insufficient_evidence: "Insufficient evidence",
+  pending: "Pending",
+  unmatched_baseline: "Baseline not matched",
+  no_matched_cells: "No matched values",
+  zero_baseline_mae: "Baseline error is zero",
+  ratio_unrepresentable: "Ratio not representable",
 };
 const evaluationLabels: Record<EvaluationRecord["status"], string> = {
-  evaluated: "Valutata",
-  pending: "In attesa",
-  insufficient_evidence: "Evidenza insufficiente",
+  evaluated: "Evaluated",
+  pending: "Pending",
+  insufficient_evidence: "Insufficient evidence",
 };
 function metricLabel(path: string[]) {
   return path
@@ -56,7 +56,7 @@ function metricLabel(path: string[]) {
     .join(" · ");
 }
 function metricValue(value: unknown) {
-  if (typeof value === "boolean") return value ? "Sì" : "No";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string")
     return metricValues[value] ?? value.replaceAll("_", " ");
   return value == null ? "—" : String(value);
@@ -95,17 +95,17 @@ export function RunDetails({
 }: Props) {
   const stateLabel =
     watch?.quality === "stale"
-      ? "Previsione scaduta"
+      ? "Forecast expired"
       : run.state === "experimental" || watch?.quality === "provisional"
-        ? "Risultato sperimentale"
+        ? "Experimental result"
         : watch?.quality === "degraded"
-          ? "Previsione degradata"
-          : "Run registrato";
+          ? "Degraded forecast"
+          : "Recorded run";
   const recordedState =
     run.state === "completed"
-      ? "Completato"
+      ? "Completed"
       : run.state === "experimental"
-        ? "Sperimentale"
+        ? "Experimental"
         : run.state.replaceAll("_", " ");
   const evaluationsById = new Map(
     evaluations.map((evaluation) => [evaluation.evaluation_id, evaluation]),
@@ -146,13 +146,13 @@ export function RunDetails({
       {result.point && (
         <div className="table-scroll">
           <table>
-            <caption>Valori puntuali</caption>
+            <caption>Point values</caption>
             <thead>
               <tr>
-                <th>Serie</th>
+                <th>Series</th>
                 <th>Timestamp</th>
-                <th>Valore</th>
-                <th>Unità</th>
+                <th>Value</th>
+                <th>Unit</th>
               </tr>
             </thead>
             <tbody>
@@ -173,11 +173,11 @@ export function RunDetails({
       {result.quantiles && (
         <section
           role="group"
-          aria-label="Intervallo previsto"
+          aria-label="Forecast interval"
           className="quantile-block"
         >
-          <h4>Intervallo previsto</h4>
-          <p>I quantili sono riportati come forniti dal modello.</p>
+          <h4>Forecast interval</h4>
+          <p>Quantiles are shown as provided by the model.</p>
           <dl>
             {Object.entries(result.quantiles).map(([quantile, values]) => (
               <div key={quantile}>
@@ -190,13 +190,13 @@ export function RunDetails({
       )}
       {result.paths && (
         <p className="muted">
-          Traiettorie congiunte: {result.paths.length} · gruppo{" "}
+          Joint paths: {result.paths.length} · group{" "}
           {result.sample_group_id}
         </p>
       )}
       {result.assumptions.length > 0 && (
         <div className="assumption-list">
-          <h4>Assunzioni</h4>
+          <h4>Assumptions</h4>
           <ul>
             {result.assumptions.map((assumption) => (
               <li key={assumption}>{assumption}</li>
@@ -210,16 +210,16 @@ export function RunDetails({
   return (
     <section className="run-card" aria-labelledby="run-details-title">
       <div className="section-heading">
-        <h2 id="run-details-title">Risultato</h2>
+        <h2 id="run-details-title">Result</h2>
         <span className={`run-state ${watch?.quality ?? run.state}`}>
           {stateLabel}
         </span>
       </div>
       <div className="forecast-summary">
         {evaluationsUnavailable ? (
-          <p>Valutazioni non disponibili</p>
+          <p>Evaluations unavailable</p>
         ) : (
-          evaluations.length === 0 && <p>Non ancora valutata</p>
+          evaluations.length === 0 && <p>Not evaluated yet</p>
         )}
         {(primary ? [primary] : []).map(([nodeId, result]) => (
           <div key={nodeId}>
@@ -244,8 +244,7 @@ export function RunDetails({
             </div>
             {!history && (
               <p className="muted">
-                Storico osservato non disponibile: la provenienza dell’input non
-                è risolta.
+                Observed history is unavailable: the input provenance is not resolved.
               </p>
             )}
             <ForecastChart
@@ -256,18 +255,18 @@ export function RunDetails({
           </div>
         ))}
       </div>
-      <p className="run-id">ID run: {run.run_id}</p>
+      <p className="run-id">Run ID: {run.run_id}</p>
       <dl className="run-meta">
         <div>
-          <dt>Emissione</dt>
+          <dt>Issued</dt>
           <dd>{formatUtc(run.as_of)}</dd>
         </div>
         <div>
-          <dt>Stato</dt>
+          <dt>State</dt>
           <dd>{recordedState}</dd>
         </div>
         <div>
-          <dt>Grafo</dt>
+          <dt>Graph</dt>
           <dd>
             {run.graph_id} · v{run.graph_version}
           </dd>
@@ -275,33 +274,33 @@ export function RunDetails({
       </dl>
       {primary && (
         <details className="technical-results">
-          <summary>Dati e assunzioni del risultato</summary>
+          <summary>Result data and assumptions</summary>
           {renderResult(primary[0], primary[1])}
         </details>
       )}
       {others.length > 0 && (
         <details className="technical-results">
-          <summary>Altri risultati del grafo</summary>
+          <summary>Other graph results</summary>
           {others.map(([nodeId, result]) => renderResult(nodeId, result))}
         </details>
       )}
       <section className="evidence-block" aria-labelledby="evidence-title">
-        <h3 id="evidence-title">Evidenze e input</h3>
+        <h3 id="evidence-title">Evidence and inputs</h3>
         {run.evidence_ids.length === 0 && run.snapshot_ids.length === 0 ? (
           <p className="muted">
-            Questo run non ha evidenze o snapshot associati.
+            This run has no linked evidence or snapshots.
           </p>
         ) : (
           <ul>
             {run.evidence_ids.map((id) => (
               <li key={id}>
                 <a href={`#evaluation-${id}`}>{id}</a>
-                {evaluationsById.has(id) ? " · valutazione" : " · evidenza"}
+                {evaluationsById.has(id) ? " · evaluation" : " · evidence"}
               </li>
             ))}
             {run.snapshot_ids.map((id) => (
               <li key={id}>
-                <a href={`#snapshot-${id}`}>{id}</a> · snapshot usato nel run
+                <a href={`#snapshot-${id}`}>{id}</a> · snapshot used in the run
               </li>
             ))}
           </ul>
@@ -312,7 +311,7 @@ export function RunDetails({
             id={`evaluation-${evaluation.evaluation_id}`}
             key={evaluation.evaluation_id}
           >
-            <h4>Valutazione {evaluation.evaluation_id}</h4>
+            <h4>Evaluation {evaluation.evaluation_id}</h4>
             <div className="evaluation-heading">
               <span className={`evaluation-status ${evaluation.status}`}>
                 {evaluationLabels[evaluation.status]}
@@ -320,8 +319,8 @@ export function RunDetails({
               <span>
                 {evaluation.origin_count}{" "}
                 {evaluation.origin_count === 1
-                  ? "origine valutata"
-                  : "origini valutate"}
+                  ? "origin evaluated"
+                  : "origins evaluated"}
               </span>
             </div>
             {renderMetrics(
@@ -333,7 +332,7 @@ export function RunDetails({
               (metric) => metric.path.length > 2,
             ) && (
               <details className="technical-results">
-                <summary>Altre metriche registrate</summary>
+                <summary>Other recorded metrics</summary>
                 {renderMetrics(
                   metricLeaves(evaluation.metrics).filter(
                     (metric) => metric.path.length > 2,
@@ -342,10 +341,10 @@ export function RunDetails({
               </details>
             )}
             <details className="evaluation-context">
-              <summary>Input e metodo</summary>
+              <summary>Inputs and method</summary>
               <p>
                 <a href={`#snapshot-${evaluation.actuals_snapshot_id}`}>
-                  Apri snapshot effettivi
+                  Open actuals snapshot
                 </a>
               </p>
               <code>{evaluation.evaluation_id}</code>
@@ -366,9 +365,9 @@ export function RunDetails({
             key={snapshot.snapshot_id}
           >
             <h4>Snapshot {snapshot.snapshot_id}</h4>
-            <p>Disponibile al {formatUtc(snapshot.as_of)}</p>
+            <p>Available as of {formatUtc(snapshot.as_of)}</p>
             <details>
-              <summary>Osservazioni e assunzioni dello snapshot</summary>
+              <summary>Observations and snapshot assumptions</summary>
               <ul>
                 {snapshot.observations.map((observation, index) => (
                   <li
@@ -376,7 +375,7 @@ export function RunDetails({
                   >
                     {observation.series_id} ·{" "}
                     {formatUtc(observation.event_time)} ·{" "}
-                    {observation.value ?? "valore mancante"} {observation.unit}
+                    {observation.value ?? "missing value"} {observation.unit}
                   </li>
                 ))}
               </ul>

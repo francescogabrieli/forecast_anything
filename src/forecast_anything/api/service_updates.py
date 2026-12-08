@@ -131,9 +131,9 @@ class UpdateOperations:
                     transition_id=transition_id,
                     watch_id=watch.watch_id,
                     summary=(
-                        "La sottoscrizione worker alla fonte è stata riattivata."
+                        "The worker subscription to the source was reactivated."
                         if active
-                        else "La sottoscrizione worker alla fonte è stata revocata. I refresh e i run in coda verranno soppressi."
+                        else "The worker subscription to the source was revoked. Queued refreshes and runs will be suppressed."
                     ),
                     payload={"source_id": source_id, "active": active},
                 )

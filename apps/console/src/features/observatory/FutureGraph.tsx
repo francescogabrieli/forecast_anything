@@ -8,10 +8,10 @@ type Props = {
 };
 
 const kindLabels: Record<Node["kind"], string> = {
-  source: "Fonte",
-  forecast: "Previsione",
-  transform: "Trasformazione",
-  event: "Evento",
+  source: "Source",
+  forecast: "Forecast",
+  transform: "Transform",
+  event: "Event",
 };
 
 function topologicalOrder(nodes: Node[]): Node[] {
@@ -74,17 +74,17 @@ export function FutureGraph({ graph, modifiedNodeIds, onSelectNode }: Props) {
     <section className="graph-card" aria-labelledby="future-graph-title">
       <div className="section-heading">
         <div>
-          <h2 id="future-graph-title">Come si compone il futuro</h2>
+          <h2 id="future-graph-title">How the future is built</h2>
         </div>
         <span className="graph-version">v{graph.version}</span>
       </div>
       <p className="muted">
-        Dalle fonti al risultato, in ordine di dipendenza.
+        From sources to result, in dependency order.
       </p>
-      <div className="graph-scroll" tabIndex={0} aria-label="Grafo navigabile">
+      <div className="graph-scroll" tabIndex={0} aria-label="Navigable graph">
         <svg
           role="group"
-          aria-label="Grafo del futuro"
+          aria-label="Future graph"
           viewBox={`0 0 ${width} ${height}`}
           width={width}
           height={height}
@@ -93,13 +93,13 @@ export function FutureGraph({ graph, modifiedNodeIds, onSelectNode }: Props) {
             const kinds = [...new Set(row.map((node) => node.kind))];
             const group =
               kinds.length !== 1
-                ? "Passaggio"
+                ? "Step"
                 : (
                     {
-                      source: "Fonti",
-                      forecast: "Previsioni",
-                      transform: "Trasformazioni",
-                      event: "Eventi",
+                      source: "Sources",
+                      forecast: "Forecasts",
+                      transform: "Transforms",
+                      event: "Events",
                     } as const
                   )[kinds[0]];
             return (
@@ -145,7 +145,7 @@ export function FutureGraph({ graph, modifiedNodeIds, onSelectNode }: Props) {
                 role="button"
                 aria-pressed={selectedNodeId === node.node_id}
                 tabIndex={0}
-                aria-label={`${node.node_id}, ${kindLabels[node.kind].toLowerCase()}${modified ? ", modificato" : ""}`}
+                aria-label={`${node.node_id}, ${kindLabels[node.kind].toLowerCase()}${modified ? ", modified" : ""}`}
                 transform={`translate(${position.x - 57} ${position.y - 35})`}
                 onClick={() => select(node.node_id)}
                 onKeyDown={(event) => {
@@ -167,7 +167,7 @@ export function FutureGraph({ graph, modifiedNodeIds, onSelectNode }: Props) {
                 </text>
                 {modified && (
                   <text className="graph-change" x="12" y="60">
-                    Modificato
+                    Modified
                   </text>
                 )}
               </g>
@@ -176,16 +176,15 @@ export function FutureGraph({ graph, modifiedNodeIds, onSelectNode }: Props) {
         </svg>
       </div>
       <p className="graph-order">
-        Le righe mostrano i livelli; i collegamenti indicano gli input di ogni
-        nodo.
+        Rows show levels; links show the inputs of each node.
       </p>
       {selected && (
         <p className="node-selection" role="status">
-          <strong>Selezionato: {selected.node_id}</strong>
+          <strong>Selected: {selected.node_id}</strong>
           <br />
           {selected.inputs.length
             ? "Input: " + selected.inputs.join(", ")
-            : "Nessun nodo a monte."}
+            : "No upstream node."}
         </p>
       )}
     </section>
