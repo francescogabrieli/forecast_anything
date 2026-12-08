@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- `docs/installation.md` has a "Connect other assistants" section with a config snippet for Codex, Claude Code, Gemini CLI, Cursor, VS Code and Windsurf, and says that the ChatGPT app does not connect to this local stdio server. Codex is the OpenAI route.
+- `docs/capabilities.md` records the live harness checks of 2026-12-08. Codex CLI 0.167.0 and Claude Code 2.1.332 each called `get_diagnostics` on the local server and got `ready: true`. Gemini CLI and Cursor Agent could not run on this Mac, and their snippets, like the VS Code and Windsurf ones, are documented, not tested.
+
 ## 0.3.6 (2026-12-08)
 
 - "Save as image" in the MCP view asks the host to save the PNG through the MCP Apps download method (`ui/download-file`) when the host advertises it. Otherwise an app-only `save_receipt_image` tool writes it to the Downloads folder (or the home folder when Downloads is missing) as `forecast-anything-<kind>-<id>.png`, never overwriting a file. The view reports only what happened: the earlier "Download started" message was shown in hosts that block downloads, where no file was written. Claude Desktop is not verified until the user retests.

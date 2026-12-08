@@ -446,7 +446,14 @@ test("reuses and revokes the local connection across independent tabs", async ({
   expect(apiRequests.every(header => header === "")).toBeTruthy();
   expect(other.url()).not.toContain("local-e2e-token");
   await page.goto("/#workspace");
-  await page.getByRole("button", { name: "Scollega questo browser" }).click();
+  // click() resolves when the click is dispatched, not when the revoke request has reached the API.
+  // Wait for the server's answer, then for the UI state the console only sets after that answer.
+  const [revoke] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/v1/browser-session/revoke")),
+    page.getByRole("button", { name: "Scollega questo browser" }).click(),
+  ]);
+  expect(revoke.status()).toBe(200);
+  await expect(page.getByRole("button", { name: "Scollega questo browser" })).toHaveCount(0);
   const rejected = await request.get(`${api}/workspace`, { headers: { Origin: "http://127.0.0.1:4173", Cookie: staleCookie } });
   expect(rejected.status()).toBe(401);
   await expect(page.getByLabel("Token workspace")).toBeVisible();
