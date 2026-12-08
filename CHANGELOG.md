@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- Contributing: [CONTRIBUTING](CONTRIBUTING.md) gives clean-clone setup steps, the test commands that CI runs and where to start. [Adding a public source](docs/adding-a-public-source.md) describes how to add a named-series provider.
+- The code of conduct is the Contributor Covenant 2.1, with a private GitHub route for reports. SECURITY describes GitHub's private vulnerability reporting, and no longer calls the project a release candidate.
+- Issue and pull request forms: the bug report asks for `forecast-anything doctor` output, and a new data source request form covers forecasting a public series by name. The pull request template is `PULL_REQUEST_TEMPLATE.md`, and its checklist names `scripts/check.sh`.
+- The [roadmap](docs/roadmap.md) lists what has shipped, the next work and the known limits. The MCP guide, PRODUCT.md and the quality roadmap no longer describe registration as CSV-only, the project as unpublished on PyPI, or CI as a shorter list of checks.
+
 ## 0.3.6 (2026-12-08)
 
 - "Save as image" in the MCP view asks the host to save the PNG through the MCP Apps download method (`ui/download-file`) when the host advertises it. Otherwise an app-only `save_receipt_image` tool writes it to the Downloads folder (or the home folder when Downloads is missing) as `forecast-anything-<kind>-<id>.png`, never overwriting a file. The view reports only what happened: the earlier "Download started" message was shown in hosts that block downloads, where no file was written. Claude Desktop is not verified until the user retests.
