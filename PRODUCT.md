@@ -31,11 +31,11 @@ A bare Timestral script gives numbers. Forecast Anything gives numbers you can c
 
 ## Capabilities and Constraints
 
-- Sources: local CSV and bounded HTTP JSON. Spreadsheets, Parquet and databases are not supported yet.
+- Sources: local CSV, bounded HTTP JSON, and named public series (npm and PyPI downloads, Wikipedia pageviews). Spreadsheets, Parquet and databases are not supported yet.
 - Models: Timestral 28M (default) or 123M, pinned and local. ETS, Theta, AutoARIMA and seasonal naive serve as comparators.
 - Evidence: backtests over frozen past cutoffs, later scoring against observed values, immutable SQLite records.
 - Experimental: joint sample paths, with no calibration claim.
-- Not on PyPI yet: installation is from a built wheel until publication. Windows is not supported.
+- Published on PyPI as `forecast-anything`. Windows is not supported.
 - Licenses: the code is Apache-2.0. Timestral's weights are under Mistral's separate modified MIT license, which requires a separate license above USD 20 million of global consolidated monthly revenue.
 - The public site is a static, prerendered Vite + React project in `site/`, deployed on Vercel at its `.vercel.app` URL. No custom domain is decided.
 - The site's primary action is the GitHub repository; the install command is the secondary action, shown right after it.

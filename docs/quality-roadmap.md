@@ -6,10 +6,16 @@
 
 Every pull request to `main` runs the following checks on Python 3.12 and 3.14:
 
-- Installation consistent with `uv.lock`.
+- Installation consistent with `uv.lock` (`uv sync --locked`).
+- The Python file size limit (450 lines).
 - Ruff lint and formatting checks.
-- The pytest suite.
-- Wheel and source distribution builds.
+- Generated contracts and the generated reference page match the code.
+- Mypy, with no diagnostics beyond the checked-in baseline.
+- The accuracy gate on frozen splits, then the pytest suite with branch coverage.
+- A dependency audit, reported for information only.
+- Wheel and source distribution builds, verified outside the checkout.
+
+The console job, on Node 24, checks its generated types, then runs typecheck, unit tests, the production build and the deterministic browser end-to-end test.
 
 Keep the full run fast and reproducible. Run large models, extended benchmarks and checks that require external services in manual or scheduled jobs so pull request checks remain reliable.
 

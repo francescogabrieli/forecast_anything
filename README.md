@@ -19,7 +19,18 @@ The assistant registered the public npm series by name, with no file to prepare.
 
 This is one series. In a test fixed in advance on 25 public series (npm, PyPI and Wikipedia), Timestral passed on 12 and failed on 13. React is among the failures.
 
+### Try it in one command
+
+```sh
+uv tool install "forecast-anything[mcp]"
+forecast-anything demo
+```
+
+No assistant and no account needed. It downloads two years of daily npm downloads of vite, backtests Timestral against a weekly seasonal baseline on your machine, prints the result and writes the receipt as an HTML file you can save as an image. Point it at your own package with `forecast-anything demo npm <package>`, or at `pypi <package>` or `wikipedia <lang:Title>`. If the model is not prepared yet, it prints the one command that prepares it.
+
 ### Quick start
+
+It works with Claude Desktop, Claude Code and Codex, and with any other MCP client through a config snippet.
 
 ```sh
 uv tool install "forecast-anything[mcp]"
@@ -34,12 +45,16 @@ In Claude Code, the plugin route installs the same server and a skill. After the
 
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question: [real-data demo and 30-second video](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/real-data-demo.md).
 
-### Why you can trust the numbers
+### Why not just ask your assistant?
 
-- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff.
-- **A record you can revisit.** Every forecast is stored immutably with its inputs, model revision and assumptions, so you can score it later against what actually happened.
-- **An honest comparison.** Backtests replay past cutoffs and compare Timestral with a seasonal-naive baseline on the same cells, and the report says when there is not enough evidence.
-- **No prose as evidence.** The assistant assembles the requests; the core validates them and computes every number. Model prose is never used as evidence.
+You can ask Claude or ChatGPT for a forecast directly, and the number may be good. What you cannot do is check it later. Forecast Anything does not claim to forecast better than your assistant. It makes the forecast something you can hold it to:
+
+- **Recorded before the outcome.** Every forecast is stored immutably with its inputs, cutoff, model revision and assumptions. A chat answer can be regenerated or forgotten; this record cannot be rewritten after the fact.
+- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff. An assistant asked about the past may already know what happened; a backtest here cannot.
+- **Checked against what happened.** Backtests replay past cutoffs, and live forecasts are scored when the values arrive. You see the error against a seasonal-naive baseline and how often the actual value fell inside the 80% band, so you learn whether the bands deserve trust.
+- **Reproducible numbers.** The same snapshot and model give the same forecast. The assistant assembles the requests; the core validates them and computes every number, and model prose is never used as evidence.
+- **Your data stays local.** Long CSV histories and private series are read on your machine, not pasted into a chat.
+- **A receipt you can share.** In Claude Desktop the result opens as a receipt: verdict, coverage, forecast against actuals and provenance, saved as an image with one click.
 
 ### Measured once, on data no decision had seen
 
@@ -63,7 +78,7 @@ The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/mai
 | Area | Status | Limits |
 | --- | --- | --- |
 | Assistant over MCP | Claude Desktop (configuration entry or `.mcpb` extension), Claude Code and Codex registration; any stdio MCP client by snippet. Tested with the official Python MCP SDK against a real API and worker. | Rendering inside each host varies; see the [compatibility matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md#compatibility-and-acceptance-matrix). |
-| Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. Public daily series by name: npm and PyPI downloads, Wikipedia pageviews. | No spreadsheets, databases or pagination yet: these are [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
+| Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. Public daily series by name: npm and PyPI downloads, Wikipedia pageviews. | No spreadsheets or pagination yet: both are open [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
 | Forecasting | Timestral 28M (default) or 123M, pinned and local, with point forecasts and quantiles. ETS, Theta, AutoARIMA and seasonal naive as comparators. | CPU only. Weights have their own license (see below). |
 | Evidence | Backtests over frozen past cutoffs report MAE, MAE relative to the seasonal baseline and interval coverage, plus later scoring against observed values and immutable records. | Results describe the frozen past origins they replay. The V1 holdout is reported separately, above. |
 | Setup | `setup` installs a login service on macOS (LaunchAgent) and Linux (systemd user unit). | Windows is not supported yet: process supervision is POSIX only. |
@@ -83,7 +98,7 @@ The [capability matrix](https://github.com/francescogabrieli/forecast_anything/b
 
 ## Contribute
 
-Start with [CONTRIBUTING](https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). `scripts/check.sh` runs every check CI runs. Routine tests need no model weights, network model calls or private data. Report vulnerabilities privately, as described in [SECURITY](https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md).
+Start with [CONTRIBUTING](https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md), the [guide to adding a public source](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/adding-a-public-source.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). `scripts/check.sh` runs the lint, type, contract and test checks that CI runs. Routine tests need no model weights, network model calls or private data. Report vulnerabilities privately, as described in [SECURITY](https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md). To ask for a series you want to forecast by name, open a [data source request](https://github.com/francescogabrieli/forecast_anything/issues/new?template=data-source.yml).
 
 ## License
 

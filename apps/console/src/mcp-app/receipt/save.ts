@@ -49,9 +49,23 @@ export function downloadInBrowser(png: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// Returns the status line to show under the buttons.
+// Puts the rendered image on the clipboard; returns the status line to show.
+// Works in a regular browser and in hosts that allow clipboard images.
+export async function copyReceiptImage(render: () => Promise<Blob>): Promise<string> {
+  try {
+    if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("unavailable");
+    const png = await render();
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    return "Image copied.";
+  } catch {
+    return "Copying images is not available here. Use Save as image or a screenshot.";
+  }
+}
+
+// Returns the status line to show under the buttons. Without a host (the static
+// receipt file opened in a browser) the only route is the browser's own download.
 export async function saveReceiptImage(
-  app: SaveHost,
+  app: SaveHost | undefined,
   receipt: Receipt,
   png: Blob,
   browserDownload: BrowserDownload = downloadInBrowser,
@@ -59,6 +73,10 @@ export async function saveReceiptImage(
   const fileName = receiptFileName(receipt);
   if (png.size > MAX_IMAGE_BYTES) {
     return "The image is too large to save from this view. Use a screenshot instead.";
+  }
+  if (!app) {
+    browserDownload(png, fileName);
+    return `Browser download requested for ${fileName}. If no file appears, your browser blocked the download; take a screenshot instead.`;
   }
   const capabilities = app.getHostCapabilities();
 
