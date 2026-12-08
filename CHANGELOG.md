@@ -6,6 +6,7 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 - `docs/installation.md` has a "Connect other assistants" section with a config snippet for Codex, Claude Code, Gemini CLI, Cursor, VS Code and Windsurf, and says that the ChatGPT app does not connect to this local stdio server. Codex is the OpenAI route.
 - `docs/capabilities.md` records the live harness checks of 2026-12-08. Codex CLI 0.167.0 and Claude Code 2.1.332 each called `get_diagnostics` on the local server and got `ready: true`. Gemini CLI and Cursor Agent could not run on this Mac, and their snippets, like the VS Code and Windsurf ones, are documented, not tested.
+- A configured forecast no longer fails when a missing day falls in the last season. The seasonal-naive baseline (`seasonal_naive`, used as the comparison node) raised `missing_observation` and failed the whole job, so no forecast was produced, not even the primary model's. A target whose same-season source is missing now takes the most recent observed value at that seasonal position, looking back whole periods (t-p, t-2p, ...) for at most four periods. It fails with `missing_observation` only when all four are missing. A forecast that used a fallback says so in its assumptions (`seasonal_naive missing_day_fallback`). Forecasts without a missing value in the repeated season are unchanged. Backtests are unchanged: they still skip origins whose history has a missing value.
 
 ## 0.3.6 (2026-12-08)
 
