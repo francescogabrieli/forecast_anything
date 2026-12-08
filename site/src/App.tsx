@@ -5,9 +5,12 @@ import { CUT_COUNT, GRID, MONTHS, TOTAL, VITE, drawVite, vx } from './vitePlate'
 
 const DOCS = `${REPO}/tree/main/docs`;
 const ISSUES = `${REPO}/labels/good%20first%20issue`;
+const RELEASES = `${REPO}/releases/latest`;
 const WEIGHTS = 'https://huggingface.co/mistralai/Timestral-28M/blob/49b26409ac87b5935539a5d8ffe7f397b720db47/LICENSE';
-const SETUP = 'forecast-anything setup --client claude-desktop --prepare-model';
 const INSTALL = 'uv tool install "forecast-anything[mcp]"';
+const SETUP = 'forecast-anything setup --client claude-desktop --prepare-model';
+const DEMO = 'forecast-anything demo';
+const PLUGIN = '/plugin install forecast-anything --marketplace francescogabrieli/forecast_anything';
 
 function Arrow({ direction = 'out' }: { direction?: 'out' | 'right' | 'down' }) {
   const d = { out: 'M4 12 12 4M6 4h6v6', right: 'M2 8h11M9 4l4 4-4 4', down: 'M8 2v11M4 9l4 4 4-4' }[direction];
@@ -177,17 +180,17 @@ function VitePlateFigure() {
         <input type="range" min={0} max={CUT_COUNT - 1} defaultValue={CUT_COUNT - 1} step={1} aria-valuetext={plate.cutDay} />
       </label>
       <figcaption>
-        <span>Fig. 3.</span> Daily {VITE.label}. Each forecast runs {VITE.horizon} days from what npm had published at the cutoff; a day counts {VITE.delayDays} days after it starts. The hatched band runs from the 10th to the 90th percentile, so it should hold about 80% of what happens; dots are what did. npm reported no downloads for any package on 14, 19 and 20 October; the dashed line bridges those days and they are not scored.
+        <span>Fig. 3.</span> Daily {VITE.label}. Each forecast runs {VITE.horizon} days from what npm had published at the cutoff, and a day counts as published {VITE.delayDays} days after it starts. The hatched band runs from the 10th to the 90th percentile, so it should hold about 80% of what happens; dots are what did. npm reported no downloads for any package on 14, 19 and 20 October; the dashed line bridges those days and they are not scored.
       </figcaption>
     </figure>
   );
 }
 
-function Command({ text, label }: { text: string; label: string }) {
+function Command({ text, label, prompt = true }: { text: string; label: string; prompt?: boolean }) {
   return (
     <div className="command">
       <code aria-label={label}>
-        <span aria-hidden="true">$ </span>
+        {prompt ? <span aria-hidden="true">$ </span> : null}
         {text}
       </code>
       <button type="button" className="copy" data-copy={text} hidden>
@@ -248,7 +251,7 @@ function Results() {
     <div className="results">
       <table>
         <caption>
-          <span>Table 1.</span> Final holdout, evaluated once. Lower relative error is better; 1.00 means as good as repeating the last season.
+          <span>Table 1.</span> Final holdout, evaluated once. For Timestral 123M, the error column is relative to seasonal naive: lower is better, and 1.00 means as good as repeating the last season. The coverage column is its 80% interval.
         </caption>
         <thead>
           <tr>
@@ -284,7 +287,7 @@ function Results() {
         </tbody>
       </table>
       <p className="note">
-        The automatic choice was fixed on development data before the holdout was opened, and had to stay within 1% of the best single Timestral checkpoint in every domain. It did. On M4 daily, ETS, Theta and AutoARIMA came within about 2% of Timestral. These numbers describe these frozen origins only.{' '}
+        The automatic choice was fixed on development data before the holdout was opened, and had to stay within 1% of the best single Timestral checkpoint in every domain. It did. On M4 daily, ETS, Theta and AutoARIMA came within 2.5% of Timestral 123M. These numbers describe these frozen origins only.{' '}
         <a href={RESULTS_URL}>
           Full results <Arrow />
         </a>{' '}
@@ -322,14 +325,14 @@ export function App() {
               <span>See what</span> <span>comes next.</span> <span>Check it later.</span>
             </h1>
             <p className="hero-lede">
-              Forecast Anything forecasts your data on your own machine, through your assistant, and keeps a record you can hold it to. The default model is Mistral's Timestral.
+              Forecast Anything runs a forecasting model on your own machine and gives it to Claude, Codex or any MCP client. Every forecast keeps a record you can check later. The default model is Mistral's Timestral.
             </p>
             <div className="actions">
               <a className="button" href={REPO}>
                 Star on GitHub <Arrow direction="right" />
               </a>
               <a className="quiet-link" href="#start">
-                Install in two commands <Arrow direction="down" />
+                Install <Arrow direction="down" />
               </a>
             </div>
           </div>
@@ -351,7 +354,7 @@ export function App() {
         >
           <VitePlateFigure />
           <p className="aside">
-            We fixed 25 public series and the pass mark before running anything: a lower week-ahead error than a weekly seasonal baseline in all three backtest periods, and 80% intervals that caught between 70 and 90% of outcomes. Timestral passed on 12. vite is one of them; react is not.
+            <span>Fig. 3:</span> one of 12 out of 25 pre-registered series passed. Before running anything we fixed the 25 public series (npm, PyPI and Wikipedia) and the pass mark: a lower week-ahead error than a weekly seasonal baseline in all three backtest periods, and 80% intervals that caught between 70 and 90% of outcomes. vite is one of the 12; react is one of the 13 that failed.
           </p>
         </Section>
 
@@ -383,23 +386,38 @@ export function App() {
 
         <Section
           id="results"
-          title="Measured once, on data nobody had seen."
+          title="Measured once, on a holdout we did not tune on."
           lede="Before opening a reserved holdout of four public datasets, we wrote down the question and the pass mark. Then we ran it once and published what came out."
         >
           <Results />
         </Section>
 
-        <Section id="start" title="Two commands.">
+        <Section
+          id="start"
+          title="Install it, or try it in a terminal."
+          lede="Install the command once. Then connect the assistant you use, or run the demo without one."
+        >
           <div className="start">
             <ol className="install">
               <li>
+                <h3 className="route-title">Install the command</h3>
                 <Command text={INSTALL} label="Install command" />
-                <p>Installs the CLI with its MCP dependencies from PyPI.</p>
+                <p>
+                  Installs <code>forecast-anything</code> from PyPI. Every route below starts here.
+                </p>
               </li>
               <li>
+                <h3 className="route-title">Connect your assistant</h3>
                 <Command text={SETUP} label="Setup command" />
                 <p>
-                  Prepares Timestral, runs the workspace as a login service on macOS or Linux, and registers it with Claude Desktop. Use <code>--client claude-code</code>, <code>codex</code>, or <code>none</code> for any other MCP client.
+                  Prepares Timestral, runs the workspace as a login service on macOS or Linux, and registers it with Claude Desktop. Use <code>--client claude-code</code> or <code>codex</code> for those clients, or <code>none</code> for any other MCP client, which prints a config snippet instead.
+                </p>
+              </li>
+              <li>
+                <h3 className="route-title">Or try it in a terminal</h3>
+                <Command text={DEMO} label="Demo command" />
+                <p>
+                  No assistant and no account: it forecasts the daily npm downloads of vite on your machine. <code>forecast-anything demo npm &lt;package&gt;</code> does the same for any npm package.
                 </p>
               </li>
             </ol>
@@ -414,6 +432,25 @@ export function App() {
                   Installation guide <Arrow />
                 </a>
               </p>
+            </div>
+          </div>
+          <div className="routes">
+            <div>
+              <h3 className="route-title">Claude Desktop extension</h3>
+              <p>
+                macOS only. After the install command and <code>setup --client none --prepare-model</code>, open the <code>.mcpb</code> file from the{' '}
+                <a href={RELEASES}>
+                  latest release <Arrow />
+                </a>
+                . Remove any <code>claude-desktop</code> entry first, or two servers run.
+              </p>
+            </div>
+            <div>
+              <h3 className="route-title">Claude Code plugin</h3>
+              <p>
+                After the install command and <code>setup --client none --prepare-model</code>, run this in Claude Code 2.1.275 or later. Do not also run <code>setup --client claude-code</code>.
+              </p>
+              <Command text={PLUGIN} label="Plugin command" prompt={false} />
             </div>
           </div>
         </Section>

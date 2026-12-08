@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- The public site lists every install route (the CLI with `setup` for Claude Desktop, Claude Code, Codex or none, the terminal `demo`, the Claude Desktop extension and the Claude Code plugin), adds a social preview image and a canonical link, and loads the real plate's data only when that figure nears the viewport.
+
 ## 0.3.6 (2026-12-08)
 
 - "Save as image" in the MCP view asks the host to save the PNG through the MCP Apps download method (`ui/download-file`) when the host advertises it. Otherwise an app-only `save_receipt_image` tool writes it to the Downloads folder (or the home folder when Downloads is missing) as `forecast-anything-<kind>-<id>.png`, never overwriting a file. The view reports only what happened: the earlier "Download started" message was shown in hosts that block downloads, where no file was written. Claude Desktop is not verified until the user retests.

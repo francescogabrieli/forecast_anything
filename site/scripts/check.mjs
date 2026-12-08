@@ -50,7 +50,14 @@ try {
 
   // The cutoff control redraws the plate from the keyboard.
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  // The real plate's data is a separate chunk, fetched only when Fig. 3 nears the viewport.
+  const viteChunk = [];
+  page.on('request', request => {
+    if (/\/viteCutoff-[^/]+\.js$/.test(request.url())) viteChunk.push(request.url());
+  });
   await page.goto(base);
+  await page.waitForLoadState('load');
+  assert.equal(viteChunk.length, 0, 'plate data is not part of the first load');
   const range = page.locator('#plate .cut-control input');
   assert.equal(await range.count(), 1);
   const before = await page.locator('#plate .history').getAttribute('d');
@@ -63,6 +70,9 @@ try {
   // The latest published cutoff comes after the npm outage days, so their bridge is drawn.
   assert.ok(await page.locator('#vite-plate .gap').getAttribute('d'));
   const median = await page.locator('#vite-plate .median').getAttribute('d');
+  await page.locator('#vite-plate').scrollIntoViewIfNeeded();
+  await page.waitForSelector('#vite-plate .cut-control:not([hidden])');
+  assert.equal(viteChunk.length, 1, 'plate data loads once the figure is near');
   await vite.focus();
   await page.keyboard.press('ArrowLeft');
   assert.notEqual(await page.locator('#vite-plate .median').getAttribute('d'), median);
@@ -75,9 +85,31 @@ try {
   assert.equal(new Set(dates).size, dates.length);
   assert.match(await page.locator('#vite-plate .tally').textContent(), /^\d+ of \d+ later days inside the band$/);
   assert.equal(await page.locator('.copy').first().isVisible(), true);
-  for (const href of ['LICENSE.txt', 'font-license.txt', 'favicon.svg', 'apple-touch-icon.png']) {
+  for (const href of ['LICENSE.txt', 'font-license.txt', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png']) {
     assert.equal((await page.request.get(new URL(href, base).href)).status(), 200, href);
   }
+  // Social previews: absolute image and canonical URLs on the production domain, and a 1200x630 PNG.
+  const production = 'https://forecast-anything.vercel.app/';
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), production);
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), production);
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), `${production}og-image.png`);
+  assert.equal(await page.locator('meta[name="twitter:card"]').getAttribute('content'), 'summary_large_image');
+  const png = Buffer.from(await (await page.request.get(new URL('og-image.png', base).href)).body());
+  assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG', 'og-image.png is a PNG');
+  assert.equal(png.readUInt32BE(16), 1200, 'og-image width');
+  assert.equal(png.readUInt32BE(20), 630, 'og-image height');
+  // Install routes: the CLI, setup, the demo, the extension and the plugin.
+  const commands = (await page.locator('#start .command code').allTextContents()).map(text => text.replace(/^\$\s*/, '').trim());
+  assert.deepEqual(commands, [
+    'uv tool install "forecast-anything[mcp]"',
+    'forecast-anything setup --client claude-desktop --prepare-model',
+    'forecast-anything demo',
+    '/plugin install forecast-anything --marketplace francescogabrieli/forecast_anything',
+  ]);
+  assert.equal(await page.locator('#start a[href$="/releases/latest"]').count(), 1, 'extension release link');
+  // textContent, not innerText: the label is set in uppercase Anton, which innerText would report as capitals.
+  assert.match(await page.locator('.aside', { hasText: 'one of 12 out of 25' }).textContent(), /Fig\. 3: one of 12 out of 25 pre-registered series passed/);
+  assert.match(await page.locator('.results caption').innerText(), /Timestral 123M/);
   await page.close();
 
   // Without JavaScript the page is complete: plate, table and commands render.
@@ -86,6 +118,7 @@ try {
   await plain.goto(base);
   assert.equal(await plain.locator('#plate .future').count(), 96);
   assert.equal(await plain.locator('tbody tr').count(), 4);
+  assert.equal(await plain.locator('.command').count(), 4);
   assert.equal(await plain.locator('#vite-plate .future').count(), 8);
   for (const control of await plain.locator('.cut-control').all()) assert.equal(await control.getAttribute('hidden'), '');
   await context.close();

@@ -1,7 +1,6 @@
 // Progressive enhancement: the static page is complete without this script.
 import { animate, inView, stagger } from 'motion';
 import { PLATE, drawPlate, xAt } from './plate';
-import { CUTS, VITE, drawVite, vx } from './vitePlate';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
@@ -123,73 +122,25 @@ function enableDragging() {
   svg.addEventListener('pointercancel', stop);
 }
 
-// The real plate: the same cutoff gesture, on data. No intro animation; it is evidence.
-function viteCutoff() {
-  const figure = document.querySelector<HTMLElement>('#vite-plate');
-  const svg = figure?.querySelector('svg');
-  const control = figure?.querySelector<HTMLLabelElement>('.cut-control');
-  const range = control?.querySelector('input');
-  if (!figure || !svg || !control || !range) return;
-  const axis = VITE.bottom + 24;
-  const redraw = (cut: number) => {
-    const plate = drawVite(cut);
-    if (Number(figure.dataset.cut) === plate.cut) return;
-    figure.dataset.cut = String(plate.cut);
-    svg.querySelector('.band')!.setAttribute('d', plate.band);
-    svg.querySelectorAll<SVGPathElement>('.future').forEach((path, i) => path.setAttribute('d', plate.futures[i]));
-    svg.querySelector('.history')!.setAttribute('d', plate.history);
-    svg.querySelector('.gap')!.setAttribute('d', plate.gaps);
-    svg.querySelector('.median')!.setAttribute('d', plate.median);
-    svg.querySelector('.later')!.replaceChildren(
-      ...plate.later.map(([x, y]) => {
-        const dot = document.createElementNS(NS, 'circle');
-        dot.setAttribute('cx', String(x));
-        dot.setAttribute('cy', String(y));
-        dot.setAttribute('r', '3');
-        return dot;
-      }),
-    );
-    const rule = svg.querySelector('.cut-rule')!;
-    rule.setAttribute('x1', String(plate.cutX));
-    rule.setAttribute('x2', String(plate.cutX));
-    const dot = svg.querySelector('.cut-dot')!;
-    dot.setAttribute('cx', String(plate.cutX));
-    dot.setAttribute('cy', String(plate.cutY));
-    svg.querySelector('.cut-index')!.setAttribute('d', `M${plate.cutX} ${axis - 4}l-7 -12h14z`);
-    const date = figure.querySelector<HTMLDataElement>('.readout .cut-date')!;
-    date.value = date.textContent = plate.cutDay;
-    figure.querySelector('.readout .inside')!.textContent = String(plate.inside);
-    figure.querySelector('.readout .scored')!.textContent = String(plate.scored);
-    range.setAttribute('aria-valuetext', plate.cutDay);
-    // The range steps through published cutoffs only, so the keyboard never sticks on a gap.
-    const index = CUTS.indexOf(plate.cut);
-    if (Number(range.value) !== index) range.value = String(index);
-  };
-  control.hidden = false;
-  figure.dataset.draggable = '';
-  range.addEventListener('input', () => redraw(CUTS[Number(range.value)]));
-  const toCut = (event: PointerEvent) => {
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return Number(figure.dataset.cut);
-    const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()).x;
-    return (x - vx(0)) / VITE.step;
-  };
-  let dragging = false;
-  svg.addEventListener('pointerdown', event => {
-    dragging = true;
-    figure.classList.add('dragging');
-    svg.setPointerCapture(event.pointerId);
-    redraw(toCut(event));
-  });
-  svg.addEventListener('pointermove', event => {
-    if (dragging) redraw(toCut(event));
-  });
-  const stop = () => {
-    dragging = false;
-    figure.classList.remove('dragging');
-  };
-  svg.addEventListener('pointerup', stop);
-  svg.addEventListener('pointercancel', stop);
+// The real plate's cutoff (Fig. 3) needs its data, about 61 KB gzip. It loads only
+// once the figure is close to the viewport; the static figure is complete without it.
+function loadViteCutoffWhenNear() {
+  const figure = document.querySelector('#vite-plate');
+  if (!figure) return;
+  const load = () => import('./viteCutoff').then(({ enableViteCutoff }) => enableViteCutoff());
+  if (!('IntersectionObserver' in window)) {
+    void load();
+    return;
+  }
+  const observer = new IntersectionObserver(
+    entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      void load();
+    },
+    { rootMargin: '800px 0px' },
+  );
+  observer.observe(figure);
 }
 
 function sections() {
@@ -242,6 +193,6 @@ try {
   document.documentElement.classList.remove('js');
 }
 enableDragging();
-viteCutoff();
+loadViteCutoffWhenNear();
 sections();
 copyButtons();

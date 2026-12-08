@@ -101,7 +101,7 @@ h1 span { display: block; white-space: nowrap; }
 .plate { margin: 0; }
 .plate svg { display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .plate figcaption { font-size: 0.85rem; font-style: italic; color: var(--ink-soft); margin: 0; }
-figcaption > span:first-child, caption > span:first-child { font-style: normal; font-family: var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); margin-right: 0.2em; }
+figcaption > span:first-child, caption > span:first-child, .aside > span:first-child { font-style: normal; font-family: var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); margin-right: 0.2em; }
 
 @media (min-width: 981px) {
   .masthead { background: transparent; }
@@ -221,6 +221,11 @@ td data { font-family: var(--mono); font-size: 1.25rem; }
 .then-title { font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; margin: 0; }
 .then blockquote { font-size: clamp(1.4rem, 2.2vw, 1.9rem); line-height: 1.3; font-style: italic; margin: 14px 0 20px; }
 .then a { margin-right: 1em; white-space: nowrap; }
+.route-title { font-family: var(--display); font-weight: 400; font-size: 1.15rem; letter-spacing: 0.06em; line-height: 1.1; text-transform: uppercase; margin: 0 0 12px; }
+.routes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 64px); margin-top: clamp(40px, 6vh, 64px); padding-top: 18px; border-top: 1px solid var(--ink); }
+.routes > div { min-width: 0; }
+.routes p { margin: 0 0 16px; max-width: 40rem; font-size: 1rem; }
+.routes a { white-space: nowrap; }
 
 .close { text-align: left; padding: clamp(96px, 16vh, 180px) var(--gutter) clamp(72px, 10vh, 120px); max-width: 1440px; margin: 0 auto; }
 .close h2 { font-size: clamp(3rem, 8vw, 6rem); max-width: 14ch; color: var(--ink); }
@@ -249,7 +254,7 @@ td data { font-family: var(--mono); font-size: 1.25rem; }
   .publish-label { font-size: 22px; }
   .issue-label { font-size: 23px; letter-spacing: 0; }
   .steps { grid-template-columns: 1fr; }
-  .start { grid-template-columns: 1fr; }
+  .start, .routes { grid-template-columns: 1fr; }
   .colophon { flex-direction: column; }
 }
 @media (max-width: 640px) {
