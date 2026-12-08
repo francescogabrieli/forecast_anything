@@ -67,7 +67,7 @@ The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/mai
 | Area | Status | Limits |
 | --- | --- | --- |
 | Assistant over MCP | Claude Desktop (configuration entry or `.mcpb` extension), Claude Code and Codex registration; any stdio MCP client by snippet. Tested with the official Python MCP SDK against a real API and worker. | Rendering inside each host varies; see the [compatibility matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md#compatibility-and-acceptance-matrix). |
-| Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. Public daily series by name: npm and PyPI downloads, Wikipedia pageviews. | No spreadsheets, databases or pagination yet: these are [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
+| Sources | Local CSV and bounded HTTP JSON, with explicit time, availability, unit, cadence and timezone. Public daily series by name: npm and PyPI downloads, Wikipedia pageviews. | No spreadsheets or pagination yet: both are open [good first issues](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). |
 | Forecasting | Timestral 28M (default) or 123M, pinned and local, with point forecasts and quantiles. ETS, Theta, AutoARIMA and seasonal naive as comparators. | CPU only. Weights have their own license (see below). |
 | Evidence | Backtests over frozen past cutoffs report MAE, MAE relative to the seasonal baseline and interval coverage, plus later scoring against observed values and immutable records. | Results describe the frozen past origins they replay. The V1 holdout is reported separately, above. |
 | Setup | `setup` installs a login service on macOS (LaunchAgent) and Linux (systemd user unit). | Windows is not supported yet: process supervision is POSIX only. |
@@ -87,7 +87,7 @@ The [capability matrix](https://github.com/francescogabrieli/forecast_anything/b
 
 ## Contribute
 
-Start with [CONTRIBUTING](https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). `scripts/check.sh` runs every check CI runs. Routine tests need no model weights, network model calls or private data. Report vulnerabilities privately, as described in [SECURITY](https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md).
+Start with [CONTRIBUTING](https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). `scripts/check.sh` runs the lint, type, contract and test checks that CI runs. Routine tests need no model weights, network model calls or private data. Report vulnerabilities privately, as described in [SECURITY](https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md).
 
 ## License
 
