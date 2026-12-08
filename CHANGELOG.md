@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
+## Unreleased
+
+- `forecast-anything demo` backtests a public daily series in one command, with no workspace and no assistant: `demo` (npm `vite`), `demo npm <package>`, `demo pypi <project>` and `demo wikipedia <language:Title>`. It runs the product's public-series backtest in-process on a throwaway ledger (pinned Timestral 28M against a weekly seasonal baseline, 7-day horizon, up to 50 origins per partition), prints a short text receipt with the verdict, relative MAE and 10–90% band coverage per partition and overall, and writes one self-contained HTML receipt to Downloads. The file is never overwritten. `--open` opens it in the browser. Without a prepared model, it prints the prepare command and the weights license line, then exits non-zero without downloading anything.
+- The MCP receipt view has a static mode. A page that embeds its presentation and final-partition forecast pages renders without an MCP host, and "Save as image" there is a normal browser download. Host-only actions are not offered.
+- `execute_backtest` takes an optional `on_origin` progress callback, which observes a run without changing its outcomes. The Downloads helpers moved from the MCP adapter to `forecast_anything/downloads.py`, so the core can write receipt files without importing the MCP SDK.
+
 ## 0.3.6 (2026-12-08)
 
 - "Save as image" in the MCP view asks the host to save the PNG through the MCP Apps download method (`ui/download-file`) when the host advertises it. Otherwise an app-only `save_receipt_image` tool writes it to the Downloads folder (or the home folder when Downloads is missing) as `forecast-anything-<kind>-<id>.png`, never overwriting a file. The view reports only what happened: the earlier "Download started" message was shown in hosts that block downloads, where no file was written. Claude Desktop is not verified until the user retests.

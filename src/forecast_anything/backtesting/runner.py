@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from fractions import Fraction
 from math import fsum, isfinite
 from time import monotonic
@@ -306,8 +306,13 @@ def execute_backtest(
     *,
     lease_guard: LeaseGuard | None,
     max_elapsed_seconds: int | None = None,
+    on_origin: Callable[[int, int], None] | None = None,
 ) -> BacktestReport:
-    """Persist before inference, then reuse stable emissions/outcomes on recovery."""
+    """Persist before inference, then reuse stable emissions/outcomes on recovery.
+
+    ``on_origin(done, total)`` is an optional progress hook, called after each
+    origin is stored. It observes the run; it never changes an outcome.
+    """
     if runtime.ledger is not store.ledger:
         raise DomainError("backtest_ledger_mismatch", {})
     plan = BacktestPlan.model_validate_json(plan.model_dump_json())
@@ -338,7 +343,7 @@ def execute_backtest(
     )
     outcomes = []
     started = monotonic()
-    for origin in plan.origins:
+    for done, origin in enumerate(plan.origins, start=1):
         if (
             max_elapsed_seconds is not None
             and monotonic() - started >= max_elapsed_seconds
@@ -355,6 +360,8 @@ def execute_backtest(
             )
         store.put_origin(outcome, lease_guard=lease_guard)
         outcomes.append(outcome)
+        if on_origin is not None:
+            on_origin(done, len(plan.origins))
         if (
             max_elapsed_seconds is not None
             and monotonic() - started >= max_elapsed_seconds
