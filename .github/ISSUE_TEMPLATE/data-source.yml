@@ -1,0 +1,50 @@
+name: Data source request
+description: Ask for a public daily series to forecast by name, or for a new public provider.
+title: "[Data source] "
+labels: ["enhancement", "area: connector"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Forecast Anything already forecasts npm downloads, PyPI downloads and Wikipedia pageviews by name, with no file to prepare. Name the series below. If the series is in one of those providers, no code change is needed. A new public provider is a connector change: see [adding a public source](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/adding-a-public-source.md). Private files and authenticated APIs need the connector proposal form instead. Do not include credentials, private URLs or private data.
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - npm downloads (existing)
+        - PyPI downloads (existing)
+        - Wikipedia pageviews (existing)
+        - A new public provider (name it in the next field)
+    validations:
+      required: true
+  - type: input
+    id: series
+    attributes:
+      label: Series
+      description: The series you want forecast. For example `react` for npm, a PyPI project name, or `en:Christmas` for Wikipedia. For a new provider, describe the series.
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and decision
+      description: The question you would ask your assistant, and what decision the forecast would inform.
+    validations:
+      required: true
+  - type: input
+    id: documentation
+    attributes:
+      label: Provider documentation and terms
+      description: A public link to the provider's documentation and its terms of use. Needed for a new provider.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The data is public and needs no account, API key or other credential.
+          required: true
+        - label: The series is a daily count or total.
+          required: true
+        - label: I understand that a request does not mean the project will support it, or that the provider allows redistribution.
+          required: true
