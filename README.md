@@ -19,7 +19,18 @@ The assistant registered the public npm series by name, with no file to prepare.
 
 This is one series. In a test fixed in advance on 25 public series (npm, PyPI and Wikipedia), Timestral passed on 12 and failed on 13. React is among the failures.
 
+### Try it in one command
+
+```sh
+uv tool install "forecast-anything[mcp]"
+forecast-anything demo
+```
+
+No assistant and no account needed. It downloads two years of daily npm downloads of vite, backtests Timestral against a weekly seasonal baseline on your machine, prints the result and writes the receipt as an HTML file you can save as an image. Point it at your own package with `forecast-anything demo npm <package>`, or at `pypi <package>` or `wikipedia <lang:Title>`. If the model is not prepared yet, it prints the one command that prepares it.
+
 ### Quick start
+
+It works with Claude Desktop, Claude Code and Codex, and with any other MCP client through a config snippet.
 
 ```sh
 uv tool install "forecast-anything[mcp]"
@@ -87,7 +98,7 @@ The [capability matrix](https://github.com/francescogabrieli/forecast_anything/b
 
 ## Contribute
 
-Start with [CONTRIBUTING](https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). `scripts/check.sh` runs the lint, type, contract and test checks that CI runs. Routine tests need no model weights, network model calls or private data. Report vulnerabilities privately, as described in [SECURITY](https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md).
+Start with [CONTRIBUTING](https://github.com/francescogabrieli/forecast_anything/blob/main/CONTRIBUTING.md), the [guide to adding a public source](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/adding-a-public-source.md) and the issues labelled [`good first issue`](https://github.com/francescogabrieli/forecast_anything/labels/good%20first%20issue). `scripts/check.sh` runs the lint, type, contract and test checks that CI runs. Routine tests need no model weights, network model calls or private data. Report vulnerabilities privately, as described in [SECURITY](https://github.com/francescogabrieli/forecast_anything/blob/main/SECURITY.md). To ask for a series you want to forecast by name, open a [data source request](https://github.com/francescogabrieli/forecast_anything/issues/new?template=data-source.yml).
 
 ## License
 
