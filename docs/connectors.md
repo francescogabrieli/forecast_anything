@@ -63,7 +63,7 @@ Sensitive fields and credential-shaped strings are filtered/redacted before prof
 
 ## Public series
 
-Use `POST /v1/sources/public` (MCP: `preview_public_source`, then `register_public_source`) with a `provider` and a `target`. There is no file or URL to prepare, and no mapping to confirm: the core builds the only spec it accepts for that series, with `kind: "public"`.
+Use `POST /v1/sources/public` (MCP: `preview_public_source`, then `register_public_source`) with a `provider` and a `target`. There is no file or URL to prepare, and no mapping to confirm: the core builds the only spec it accepts for that series, with `kind: "public"`. To add a provider, see [adding a public source](adding-a-public-source.md).
 
 | Provider | Target | History |
 | --- | --- | --- |

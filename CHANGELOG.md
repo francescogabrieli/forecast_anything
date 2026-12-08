@@ -6,6 +6,10 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 - `docs/installation.md` has a "Connect other assistants" section with a config snippet for Codex, Claude Code, Gemini CLI, Cursor, VS Code and Windsurf, and says that the ChatGPT app does not connect to this local stdio server. Codex is the OpenAI route.
 - `docs/capabilities.md` records the live harness checks of 2026-12-08. Codex CLI 0.167.0 and Claude Code 2.1.332 each called `get_diagnostics` on the local server and got `ready: true`. Gemini CLI and Cursor Agent could not run on this Mac, and their snippets, like the VS Code and Windsurf ones, are documented, not tested.
+- Contributing: [CONTRIBUTING](CONTRIBUTING.md) gives clean-clone setup steps, the test commands that CI runs and where to start. [Adding a public source](docs/adding-a-public-source.md) describes how to add a named-series provider.
+- The code of conduct is the Contributor Covenant 2.1, with a private GitHub route for reports. SECURITY describes GitHub's private vulnerability reporting, and no longer calls the project a release candidate.
+- Issue and pull request forms: the bug report asks for `forecast-anything doctor` output, and a new data source request form covers forecasting a public series by name. The pull request template is `PULL_REQUEST_TEMPLATE.md`, and its checklist names `scripts/check.sh`.
+- The [roadmap](docs/roadmap.md) lists what has shipped, the next work and the known limits. The MCP guide, PRODUCT.md and the quality roadmap no longer describe registration as CSV-only, the project as unpublished on PyPI, or CI as a shorter list of checks.
 
 ## 0.3.6 (2026-12-08)
 

@@ -1,10 +1,10 @@
 # Security
 
-This is a development release candidate for a local workspace. There is no published supported-version schedule, security contact address or hosted-service guarantee yet. The public owner and repository destination remain unresolved.
+Forecast Anything runs as a local workspace on your own machine. No supported-version schedule, hosted service or response-time commitment is established yet.
 
 ## Report a vulnerability
 
-Do not post credentials, private source data or exploit details in a public issue. In the repository where you obtained this code, use private vulnerability reporting if it is enabled. Otherwise contact the maintainer through an existing private channel to arrange secure disclosure; no unverified email address is provided here. Share the affected revision, a minimal synthetic reproducer, expected impact and relevant sanitized logs. No response-time commitment is established yet.
+Report vulnerabilities privately through GitHub's private vulnerability reporting: open the [Security tab](https://github.com/francescogabrieli/forecast_anything/security) and choose **Report a vulnerability**. Do not post credentials, private source data or exploit details in a public issue. If the private route is unavailable, open a public issue that only asks for a private channel and contains no details. Share the affected revision (version or commit), a minimal synthetic reproducer, expected impact and relevant sanitized logs. No response-time commitment is established yet.
 
 ## Operate the local workspace
 
