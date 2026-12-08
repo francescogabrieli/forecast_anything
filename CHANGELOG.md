@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 0.4.0 (2026-12-08)
 
 - The repository no longer carries internal material: planning drafts and launch drafts under `output/`, early design sketches under `.impeccable/decision/`, a third-party skills lock file and the pre-launch publication checklist. They remain in the git history. NOTICE now states the Apache-2.0 license plainly.
 - `docs/installation.md` has a "Connect other assistants" section with a config snippet for Codex, Claude Code, Gemini CLI, Cursor, VS Code and Windsurf, and says that the ChatGPT app does not connect to this local stdio server. Codex is the OpenAI route.

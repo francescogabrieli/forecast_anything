@@ -134,7 +134,7 @@ docker compose --env-file .local/demo/demo.env --profile demo up --build
 
 Open [http://localhost:5173](http://localhost:5173). Copy `FORECAST_ANYTHING_WORKSPACE_TOKEN` from `.local/demo/demo.env` into the workspace form. The token stays in browser memory. The API listens only on local port 8000, and browser access is limited to the configured console origins.
 
-Open **Workspace** to enter the API address and token, then **Sources** (shown as *Fonti*) to connect or review a source. **Home** lists recent forecasts and lets you prepare a new forecast from a registered source. **Observatory** (shown as *Osservatorio*) opens recorded results, their Future Graph, evaluations, watches and scenarios.
+Open **Workspace** to enter the API address and token, then **Sources** to connect or review a source. **Home** lists recent forecasts and lets you prepare a new forecast from a registered source. **Observatory** opens recorded results, their Future Graph, evaluations, watches and scenarios.
 
 To connect a CSV, place it in the workspace directory printed by the bootstrap command and enter its container path as `/data/your-file.csv`. Use the guided column/constant fields to identify observation time, value, availability time, revision, series, unit, frequency, timezone, calendar and missing-value markers. Availability must be declared explicitly, even when it uses the observation-time column. Review the proposed profile and resolve every required field before activating the source. **Mappatura avanzata** retains JSON configuration for extensions; browser file upload is deferred behind the primary assistant/MCP journey.
 
