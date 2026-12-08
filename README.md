@@ -34,12 +34,16 @@ In Claude Code, the plugin route installs the same server and a skill. After the
 
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question: [real-data demo and 30-second video](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/real-data-demo.md).
 
-### Why you can trust the numbers
+### Why not just ask your assistant?
 
-- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff.
-- **A record you can revisit.** Every forecast is stored immutably with its inputs, model revision and assumptions, so you can score it later against what actually happened.
-- **An honest comparison.** Backtests replay past cutoffs and compare Timestral with a seasonal-naive baseline on the same cells, and the report says when there is not enough evidence.
-- **No prose as evidence.** The assistant assembles the requests; the core validates them and computes every number. Model prose is never used as evidence.
+You can ask Claude or ChatGPT for a forecast directly, and the number may be good. What you cannot do is check it later. Forecast Anything does not claim to forecast better than your assistant. It makes the forecast something you can hold it to:
+
+- **Recorded before the outcome.** Every forecast is stored immutably with its inputs, cutoff, model revision and assumptions. A chat answer can be regenerated or forgotten; this record cannot be rewritten after the fact.
+- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff. An assistant asked about the past may already know what happened; a backtest here cannot.
+- **Checked against what happened.** Backtests replay past cutoffs, and live forecasts are scored when the values arrive. You see the error against a seasonal-naive baseline and how often the actual value fell inside the 80% band, so you learn whether the bands deserve trust.
+- **Reproducible numbers.** The same snapshot and model give the same forecast. The assistant assembles the requests; the core validates them and computes every number, and model prose is never used as evidence.
+- **Your data stays local.** Long CSV histories and private series are read on your machine, not pasted into a chat.
+- **A receipt you can share.** In Claude Desktop the result opens as a receipt: verdict, coverage, forecast against actuals and provenance, saved as an image with one click.
 
 ### Measured once, on data no decision had seen
 
