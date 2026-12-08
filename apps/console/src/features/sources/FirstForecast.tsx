@@ -25,10 +25,10 @@ async function completedJob(client: Client, jobId: string, signal: AbortSignal):
     const job = await client.getJob(jobId);
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     if (job.state === "completed") return job;
-    if (job.state === "failed") throw new FailedJobError("Il calcolo non è riuscito. Riprova.");
+    if (job.state === "failed") throw new FailedJobError("The calculation failed. Try again.");
     await wait(500, signal);
   }
-  throw new Error("Il calcolo richiede più tempo del previsto. Riprova più tardi.");
+  throw new Error("The calculation is taking longer than expected. Try again later.");
 }
 
 function stringArray(value: unknown): string[] {
@@ -62,7 +62,7 @@ function targetIsFuture(candidate: Candidate, snapshot: Snapshot, sourceId: stri
 export function FirstForecast({ client, registration, onRunReady }: Props) {
   const [currentRegistration, setCurrentRegistration] = useState(registration);
   const [ready, setReady] = useState<Ready>();
-  const [status, setStatus] = useState("Cerco una proposta per questa fonte…");
+  const [status, setStatus] = useState("Looking for a proposal for this source…");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -85,14 +85,14 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
     setError(undefined);
     setBusy(false);
     setCanRefresh(false);
-    setStatus("Cerco una proposta per questa fonte…");
+    setStatus("Looking for a proposal for this source…");
     async function prepare() {
       try {
         const job = await completedJob(client, currentRegistration.job_id, controller.signal);
         setCanRefresh(true);
         const ids = stringArray(job.result?.candidate_ids);
         const snapshotIds = stringArray(job.result?.source_snapshot_ids);
-        if (snapshotIds.length !== 1) { setStatus("Nessun dato pronto per questa fonte."); return; }
+        if (snapshotIds.length !== 1) { setStatus("No data ready for this source."); return; }
         const [snapshot, candidates] = await Promise.all([
           client.getSnapshot(snapshotIds[0]),
           Promise.all(ids.map((id) => client.getCandidate(id))),
@@ -101,16 +101,16 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
         const candidate = candidates.find((item) => item.template_id === "expected_deviation" && item.executable === true
           && item.epoch_id === currentRegistration.epoch_id && item.source_ids.length === 1 && item.source_ids[0] === currentRegistration.source_id
           && item.graph.nodes.some((node) => node.node_id === "forecast" && node.kind === "forecast" && typeof node.config.provider === "string" && node.config.horizon === 1));
-        if (!candidate || snapshot.snapshot_id !== snapshotIds[0]) { setStatus("Non è disponibile una previsione per questa fonte."); return; }
-        if (!targetIsFuture(candidate, snapshot, currentRegistration.source_id)) { setStatus("Dati troppo vecchi per una previsione futura: aggiorna la fonte e controlla l’orologio del dispositivo."); return; }
+        if (!candidate || snapshot.snapshot_id !== snapshotIds[0]) { setStatus("No forecast is available for this source."); return; }
+        if (!targetIsFuture(candidate, snapshot, currentRegistration.source_id)) { setStatus("Data is too old for a future forecast: refresh the source and check the device clock."); return; }
         const provider = candidate.graph.nodes.find((node) => node.node_id === "forecast")!.config.provider as string;
         setReady({ candidate, snapshot, provider });
-        setStatus("Proposta pronta.");
+        setStatus("Proposal ready.");
       } catch (reason) {
         if (!controller.signal.aborted) {
-          setStatus("Non è stato possibile preparare la previsione.");
+          setStatus("The forecast could not be prepared.");
           setCanRefresh(true);
-          setError(reason instanceof Error ? reason.message : "Riprova più tardi.");
+          setError(reason instanceof Error ? reason.message : "Try again later.");
         }
       }
     }
@@ -123,18 +123,18 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
     const signal = active.current.signal;
     setBusy(true);
     setError(undefined);
-    setStatus("Aggiornamento dei dati in corso…");
+    setStatus("Refreshing data…");
     try {
       const key = refreshKey.current ?? (refreshKey.current = requestKey("source-refresh"));
       const updated = await client.refreshSource(currentRegistration.source_id, key);
       if (signal.aborted) return;
-      if (updated.source_id !== currentRegistration.source_id) throw new Error("Non è stato possibile aggiornare questa fonte.");
+      if (updated.source_id !== currentRegistration.source_id) throw new Error("The source could not be refreshed.");
       refreshKey.current = undefined;
       setCurrentRegistration(updated);
     } catch (reason) {
       if (!signal.aborted) {
-        setStatus("I dati non sono stati aggiornati.");
-        setError(reason instanceof Error ? reason.message : "Riprova più tardi.");
+        setStatus("The data was not refreshed.");
+        setError(reason instanceof Error ? reason.message : "Try again later.");
       }
     } finally {
       if (!signal.aborted) setBusy(false);
@@ -146,12 +146,12 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
     const signal = active.current.signal;
     if (!targetIsFuture(ready.candidate, ready.snapshot, currentRegistration.source_id)) {
       setReady(undefined);
-      setStatus("Dati troppo vecchi per una previsione futura: aggiorna la fonte e controlla l’orologio del dispositivo.");
+      setStatus("Data is too old for a future forecast: refresh the source and check the device clock.");
       return;
     }
     setBusy(true);
     setError(undefined);
-    setStatus("Calcolo della previsione in corso…");
+    setStatus("Calculating the forecast…");
     try {
       const submitted = await client.submitRun({
         kind: "run", key: runKey.current ?? (runKey.current = requestKey("first-forecast")), graph: ready.candidate.graph,
@@ -159,7 +159,7 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
       });
       const finished = await completedJob(client, submitted.job_id, signal);
       const runId = finished.result?.run_id;
-      if (typeof runId !== "string") throw new Error("Non è stato possibile registrare la previsione.");
+      if (typeof runId !== "string") throw new Error("The forecast could not be recorded.");
       const run = await client.getRun(runId);
       if (signal.aborted) return;
       const forecast = run.results.forecast;
@@ -171,16 +171,16 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
         || forecast.timestamps.length !== 1 || forecast.point?.length !== 1 || forecast.point[0]?.length !== 1
         || typeof value !== "number" || !Number.isFinite(value) || !Number.isFinite(issued)
         || forecast.timestamps.some((time) => !Number.isFinite(Date.parse(time)) || Date.parse(time) <= Math.max(issued, Date.now()))) {
-        throw new Error("Il calcolo non ha prodotto una previsione futura verificabile.");
+        throw new Error("The calculation did not produce a verifiable future forecast.");
       }
       setIssuedForecast({ runId, series: forecast.series_ids[0], value, unit: forecast.units[0], timestamp: forecast.timestamps[0] });
-      setStatus("Previsione pronta: il dettaglio è nell’osservatorio qui sotto.");
+      setStatus("Forecast ready: the details are in the Observatory below.");
       onRunReady(runId);
     } catch (reason) {
       if (!signal.aborted) {
         if (reason instanceof FailedJobError) runKey.current = undefined;
-        setStatus("La previsione non è stata completata.");
-        setError(reason instanceof Error ? reason.message : "Riprova più tardi.");
+        setStatus("The forecast was not completed.");
+        setError(reason instanceof Error ? reason.message : "Try again later.");
       }
     } finally {
       if (!signal.aborted) setBusy(false);
@@ -189,11 +189,11 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
 
   return <section className="first-forecast" aria-labelledby="first-forecast-title">
     <div>
-      <h2 id="first-forecast-title">La prima previsione</h2>
-      <p>Una stima iniziale per il prossimo intervallo, calcolata dal modello indicato nella proposta. È provvisoria e non ancora valutata sui dati reali.</p>
-      {ready && <p>Modello: {ready.provider}</p>}
-      {ready && <p className="first-forecast-meta">Fonte {currentRegistration.source_id} · dati disponibili al {formatUtc(ready.snapshot.as_of)}</p>}
-      {issuedForecast && <div className="first-forecast-result" role="group" aria-label="Previsione iniziale">
+      <h2 id="first-forecast-title">The first forecast</h2>
+      <p>An initial estimate for the next interval, calculated by the model named in the proposal. It is provisional and not yet evaluated against real data.</p>
+      {ready && <p>Model: {ready.provider}</p>}
+      {ready && <p className="first-forecast-meta">Source {currentRegistration.source_id} · data available as of {formatUtc(ready.snapshot.as_of)}</p>}
+      {issuedForecast && <div className="first-forecast-result" role="group" aria-label="Initial forecast">
         <p className="first-forecast-value"><strong>{issuedForecast.value}</strong> {issuedForecast.unit}</p>
         <p>{issuedForecast.series} · {formatUtc(issuedForecast.timestamp)}</p>
       </div>}
@@ -201,10 +201,10 @@ export function FirstForecast({ client, registration, onRunReady }: Props) {
     <div className="first-forecast-action">
       <p role="status">{status}</p>
       {error && <p role="alert">{error}</p>}
-      {!ready && error && <button type="button" className="button button-dark" onClick={() => setRetry((value) => value + 1)}>Riprova</button>}
-      {ready && !issuedForecast && <button type="button" className="button button-dark" onClick={() => void calculate()} disabled={busy}>{busy ? "Calcolo in corso…" : "Calcola la prima previsione"}</button>}
-      {canRefresh && <button type="button" className="first-forecast-refresh" onClick={() => void refresh()} disabled={busy}>Aggiorna dati</button>}
-      {issuedForecast && <a href="#run-details-title" onClick={(event) => { event.preventDefault(); onRunReady(issuedForecast.runId); }}>Vai al dettaglio</a>}
+      {!ready && error && <button type="button" className="button button-dark" onClick={() => setRetry((value) => value + 1)}>Retry</button>}
+      {ready && !issuedForecast && <button type="button" className="button button-dark" onClick={() => void calculate()} disabled={busy}>{busy ? "Calculating…" : "Calculate the first forecast"}</button>}
+      {canRefresh && <button type="button" className="first-forecast-refresh" onClick={() => void refresh()} disabled={busy}>Refresh data</button>}
+      {issuedForecast && <a href="#run-details-title" onClick={(event) => { event.preventDefault(); onRunReady(issuedForecast.runId); }}>Go to details</a>}
     </div>
   </section>;
 }

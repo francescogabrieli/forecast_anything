@@ -47,22 +47,22 @@ describe("FirstForecast", () => {
     const api = client();
     const onRunReady = vi.fn();
     render(<FirstForecast client={api} registration={registration} onRunReady={onRunReady} />);
-    const button = await screen.findByRole("button", { name: "Calcola la prima previsione" });
+    const button = await screen.findByRole("button", { name: "Calculate the first forecast" });
     expect(api.submitRun).not.toHaveBeenCalled();
     await userEvent.click(button);
     await waitFor(() => expect(onRunReady).toHaveBeenCalledWith("run-1"));
-    expect(screen.getByLabelText("Previsione iniziale")).toHaveTextContent("3 count");
+    expect(screen.getByLabelText("Initial forecast")).toHaveTextContent("3 count");
     expect(api.submitRun).toHaveBeenCalledWith(expect.objectContaining({
       kind: "run", graph: candidate.graph, snapshot_ids: { sales: "snapshot-1" }, as_of: snapshot.as_of,
     }));
-    expect(screen.getByText(/non ancora valutata/i)).toBeVisible();
+    expect(screen.getByText(/not yet evaluated/i)).toBeVisible();
   });
 
   it("opens the retained forecast detail without following its fragment link", async () => {
     const onRunReady = vi.fn();
     render(<FirstForecast client={client()} registration={registration} onRunReady={onRunReady} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calcola la prima previsione" }));
-    const link = await screen.findByRole("link", { name: "Vai al dettaglio" });
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate the first forecast" }));
+    const link = await screen.findByRole("link", { name: "Go to details" });
     onRunReady.mockClear();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     fireEvent(link, click);
@@ -82,11 +82,11 @@ describe("FirstForecast", () => {
       });
     }
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    const calculate = await screen.findByRole("button", { name: "Calcola la prima previsione" });
+    const calculate = await screen.findByRole("button", { name: "Calculate the first forecast" });
     await userEvent.click(calculate);
     expect(await screen.findByRole("alert")).toHaveTextContent("response lost");
     await userEvent.click(calculate);
-    expect(await screen.findByLabelText("Previsione iniziale")).toHaveTextContent("3 count");
+    expect(await screen.findByLabelText("Initial forecast")).toHaveTextContent("3 count");
     expect(api.submitRun.mock.calls[1][0].key).toBe(api.submitRun.mock.calls[0][0].key);
   });
 
@@ -94,7 +94,7 @@ describe("FirstForecast", () => {
     const api = client();
     api.getJob.mockResolvedValue(job("discovery-1", "completed", { candidate_ids: ["candidate-1"], source_snapshot_ids: [] }));
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/nessun dato pronto/i)).toBeVisible();
+    expect(await screen.findByText(/no data ready/i)).toBeVisible();
     expect(api.submitRun).not.toHaveBeenCalled();
   });
 
@@ -102,12 +102,12 @@ describe("FirstForecast", () => {
     const api = client();
     api.getCandidate.mockResolvedValue({ ...candidate, executable: false });
     const view = render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/non è disponibile una previsione/i)).toBeVisible();
+    expect(await screen.findByText(/no forecast is available/i)).toBeVisible();
     view.unmount();
     const stale = client();
     stale.getSnapshot.mockResolvedValue({ ...snapshot, as_of: "2026-10-26T12:00:00Z" });
     render(<FirstForecast client={stale} registration={registration} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/dati troppo vecchi/i)).toBeVisible();
+    expect(await screen.findByText(/data is too old/i)).toBeVisible();
     expect(stale.submitRun).not.toHaveBeenCalled();
   });
 
@@ -118,8 +118,8 @@ describe("FirstForecast", () => {
       : job(id, "failed"));
     const onRunReady = vi.fn();
     render(<FirstForecast client={api} registration={registration} onRunReady={onRunReady} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calcola la prima previsione" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/non è riuscito/i);
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate the first forecast" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/calculation failed/i);
     expect(onRunReady).not.toHaveBeenCalled();
   });
 
@@ -128,8 +128,8 @@ describe("FirstForecast", () => {
     api.getRun.mockResolvedValue(makeRun({ state: "failed", as_of: snapshot.as_of }));
     const onRunReady = vi.fn();
     render(<FirstForecast client={api} registration={registration} onRunReady={onRunReady} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calcola la prima previsione" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/non ha prodotto/i);
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate the first forecast" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/did not produce/i);
     expect(onRunReady).not.toHaveBeenCalled();
   });
 
@@ -142,11 +142,11 @@ describe("FirstForecast", () => {
       return getJob(id);
     });
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    const calculate = await screen.findByRole("button", { name: "Calcola la prima previsione" });
+    const calculate = await screen.findByRole("button", { name: "Calculate the first forecast" });
     await userEvent.click(calculate);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/non è riuscito/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/calculation failed/i);
     await userEvent.click(calculate);
-    expect(await screen.findByLabelText("Previsione iniziale")).toHaveTextContent("3 count");
+    expect(await screen.findByLabelText("Initial forecast")).toHaveTextContent("3 count");
     expect(api.submitRun.mock.calls[1][0].key).not.toBe(api.submitRun.mock.calls[0][0].key);
   });
 
@@ -154,7 +154,7 @@ describe("FirstForecast", () => {
     const api = client();
     api.getCandidate.mockResolvedValue({ ...candidate, source_ids: ["other"] });
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/non è disponibile una previsione/i)).toBeVisible();
+    expect(await screen.findByText(/no forecast is available/i)).toBeVisible();
     expect(api.submitRun).not.toHaveBeenCalled();
   });
 
@@ -168,9 +168,9 @@ describe("FirstForecast", () => {
     api.getRun.mockResolvedValue(run);
     const onRunReady = vi.fn();
     render(<FirstForecast client={api} registration={registration} onRunReady={onRunReady} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calcola la prima previsione" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate the first forecast" }));
     await waitFor(() => expect(onRunReady).toHaveBeenCalledWith("run-1"));
-    expect(screen.getByText(/Modello: timestral/)).toBeVisible();
+    expect(screen.getByText(/Model: timestral/)).toBeVisible();
   });
 
   it("rejects a baseline result substituted for the Timestral candidate", async () => {
@@ -179,8 +179,8 @@ describe("FirstForecast", () => {
       node.node_id === "forecast" ? { ...node, config: { ...node.config, provider: "timestral" } } : node) } });
     const onRunReady = vi.fn();
     render(<FirstForecast client={api} registration={registration} onRunReady={onRunReady} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calcola la prima previsione" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/non ha prodotto una previsione futura verificabile/);
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate the first forecast" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/did not produce a verifiable future forecast/);
     expect(onRunReady).not.toHaveBeenCalled();
   });
 
@@ -188,7 +188,7 @@ describe("FirstForecast", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-26T12:00:00Z"));
     const api = client();
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/dati troppo vecchi/i)).toBeVisible();
+    expect(await screen.findByText(/data is too old/i)).toBeVisible();
     expect(api.submitRun).not.toHaveBeenCalled();
   });
 
@@ -202,9 +202,9 @@ describe("FirstForecast", () => {
     api.getSnapshot.mockImplementation(async (id: string) => id === "old-snapshot"
       ? { ...snapshot, snapshot_id: id, as_of: "2026-10-26T12:00:00Z" } : snapshot);
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/dati troppo vecchi/i)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Aggiorna dati" }));
-    expect(await screen.findByRole("button", { name: "Calcola la prima previsione" })).toBeVisible();
+    expect(await screen.findByText(/data is too old/i)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Refresh data" }));
+    expect(await screen.findByRole("button", { name: "Calculate the first forecast" })).toBeVisible();
     expect(api.refreshSource).toHaveBeenCalledWith("sales", expect.any(String));
     expect(api.submitRun).not.toHaveBeenCalled();
   });
@@ -213,7 +213,7 @@ describe("FirstForecast", () => {
     const api = client();
     api.refreshSource.mockRejectedValueOnce(new Error("connection lost after submission"));
     render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
-    const refresh = await screen.findByRole("button", { name: "Aggiorna dati" });
+    const refresh = await screen.findByRole("button", { name: "Refresh data" });
     await userEvent.click(refresh);
     expect(await screen.findByRole("alert")).toHaveTextContent("connection lost after submission");
     await userEvent.click(refresh);
@@ -230,7 +230,7 @@ describe("FirstForecast", () => {
     const view = render(<FirstForecast client={api} registration={registration} onRunReady={vi.fn()} />);
     await waitFor(() => expect(api.getJob).toHaveBeenCalledWith("discovery-1"));
     view.rerender(<FirstForecast client={api} registration={{ ...registration, source_id: "other", job_id: "new-job", epoch_id: "new-epoch" }} onRunReady={vi.fn()} />);
-    expect(await screen.findByText(/nessun dato pronto/i)).toBeVisible();
+    expect(await screen.findByText(/no data ready/i)).toBeVisible();
     await act(async () => finishOld(job("discovery-1", "completed", { candidate_ids: ["candidate-1"], source_snapshot_ids: ["snapshot-1"] })));
     expect(api.getCandidate).not.toHaveBeenCalled();
   });
@@ -241,7 +241,7 @@ describe("FirstForecast", () => {
     api.submitRun.mockImplementation(() => new Promise<JobView>((resolve) => { finishSubmit = resolve; }));
     const onRunReady = vi.fn();
     const view = render(<FirstForecast client={api} registration={registration} onRunReady={onRunReady} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calcola la prima previsione" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate the first forecast" }));
     view.unmount();
     await act(async () => finishSubmit(job("run-job", "queued")));
     expect(api.getJob).not.toHaveBeenCalledWith("run-job");

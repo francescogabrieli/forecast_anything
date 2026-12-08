@@ -154,7 +154,7 @@ def test_inbox_api_and_question_presentation_expose_delivery_state(tmp_path):
         revision=1,
         event_kind="forecast_issued",
         transition_id="run-provisional",
-        summary="La previsione resta provvisoria.",
+        summary="The forecast remains provisional.",
         payload={"quality": "provisional"},
     )
     inbox = client.get("/v1/inbox", params={"question_id": question["question_id"]})
