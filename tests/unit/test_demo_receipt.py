@@ -10,11 +10,14 @@ from demo_fixtures import QuantileNaive, synthetic_rows
 from forecast_anything import demo
 from forecast_anything.contracts import PartitionIntervalCoverage
 from forecast_anything.demo_receipt import (
+    REPO_URL,
     STATIC_SCHEMA,
     baseline_label,
+    count,
     receipt_document,
     static_payload,
     terminal_receipt,
+    upcoming,
     verdict,
 )
 from forecast_anything.downloads import create_exclusive, write_exclusive
@@ -43,13 +46,13 @@ def test_baseline_labels_name_the_comparator_for_daily_data():
     ],
 )
 def test_the_verdict_follows_the_final_partition_comparison(run, comparison, wording):
-    presentation, _ = run
+    presentation = run.presentation
     summary = presentation.summary.model_copy(update={"final_comparison": comparison})
     assert verdict(summary) == wording
 
 
 def test_an_insufficient_backtest_is_not_called_a_verdict(run):
-    presentation, _ = run
+    presentation = run.presentation
     summary = presentation.summary.model_copy(
         update={"status": "insufficient_evidence"}
     )
@@ -57,7 +60,7 @@ def test_an_insufficient_backtest_is_not_called_a_verdict(run):
 
 
 def test_the_terminal_receipt_is_plain_ascii_without_colour(run):
-    presentation, _ = run
+    presentation = run.presentation
     text = terminal_receipt(
         "Forecast Anything demo: npm downloads of vite",
         presentation,
@@ -68,11 +71,12 @@ def test_the_terminal_receipt_is_plain_ascii_without_colour(run):
     assert text.isascii()
     assert "\x1b" not in text
     assert presentation.summary.interpretation_limit in text
+    assert f"Made with Forecast Anything: {REPO_URL}" in text
     assert text.rstrip().endswith("Receipt file: /tmp/x.html")
 
 
 def test_colour_is_added_only_when_the_caller_asks_for_it(run):
-    presentation, _ = run
+    presentation = run.presentation
     text = terminal_receipt(
         "t", presentation, data_line="d", receipt_path=None, color=True
     )
@@ -80,7 +84,7 @@ def test_colour_is_added_only_when_the_caller_asks_for_it(run):
 
 
 def test_a_band_that_cannot_be_evaluated_says_why(run):
-    presentation, _ = run
+    presentation = run.presentation
     missing = PartitionIntervalCoverage(
         partition="final",
         covered_cells=0,
@@ -104,7 +108,7 @@ def test_a_band_that_cannot_be_evaluated_says_why(run):
 
 
 def test_the_embedded_payload_cannot_close_its_own_script_element(run):
-    presentation, final = run
+    presentation, final = run.presentation, run.final
     payload = static_payload(presentation, final)
     payload["presentation"]["summary"]["assumptions"] = ["</script><b>break out</b>"]
     html = receipt_document("<html><body><div id=root></div></body></html>", payload)
@@ -129,11 +133,77 @@ def test_a_view_without_a_body_is_refused():
 
 
 def test_the_built_view_embeds_the_receipt_as_one_file(run):
-    presentation, final = run
+    presentation, final = run.presentation, run.final
     built = demo.VIEW_PATH.read_text(encoding="utf-8")
     html = receipt_document(built, static_payload(presentation, final))
     assert html.startswith(built[: built.rindex("</body>")])
     assert html.endswith(built[built.rindex("</body>") :])
+
+
+def test_the_next_forecast_uses_the_backtest_model_horizon_and_leads(run):
+    forecast = run.forecast
+    assert run.forecast_failure is None and forecast is not None
+    leads = run.presentation.summary.scored_lead_steps
+    model = [point for point in forecast.points if point.node_id == "model"]
+    # Skipped leads plus the horizon, as every backtest origin forecast them.
+    assert len(model) == max(leads) - 1 + run.presentation.summary.selection.horizon
+    started = [point for point in model if point.started_before_issue]
+    assert len(upcoming(forecast)) == len(model) - len(started) > 0
+    assert all(point.timestamp > forecast.as_of for point in upcoming(forecast))
+    assert forecast.baseline_node_id == "baseline"
+
+
+def test_the_terminal_receipt_leads_with_the_next_days(run):
+    text = terminal_receipt(
+        "t",
+        run.presentation,
+        forecast=run.forecast,
+        data_line="d",
+        receipt_path=None,
+    )
+    days = len(upcoming(run.forecast))
+    assert f"Next {days} days, downloads, issued" in text
+    assert text.index("Next ") < text.index("Backtest on past days")
+    first = upcoming(run.forecast)[0]
+    assert first.timestamp.strftime("%a %Y-%m-%d") in text
+    assert text.isascii()
+
+
+def test_a_missing_next_forecast_keeps_the_backtest_receipt(run):
+    text = terminal_receipt(
+        "t", run.presentation, forecast=None, data_line="d", receipt_path=None
+    )
+    assert "Next days  not available; the backtest below still applies." in text
+    assert "Relative MAE" in text
+
+
+def test_the_static_payload_carries_the_next_forecast_only_when_issued(run):
+    with_forecast = static_payload(
+        run.presentation, run.final, run.forecast, run.recent
+    )
+    assert with_forecast["forecast"]["schema_version"] == "forecast-presentation-v1"
+    recent = with_forecast["recent_actuals"]
+    assert len(recent) == demo.RECENT_DAYS
+    # The chart's context ends where the forecast's history ends.
+    first = min(point.timestamp for point in run.forecast.points)
+    assert recent[-1]["timestamp"] < first.isoformat()
+    assert "forecast" not in static_payload(run.presentation, run.final)
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [
+        (None, "-"),
+        (0, "0"),
+        (12.34, "12.3"),
+        (957_400, "957K"),
+        (1_123_456, "1.12M"),
+        (-2_500, "-2.5K"),
+        (3.2e9, "3.2B"),
+    ],
+)
+def test_counts_use_three_significant_figures_like_the_view(value, text):
+    assert count(value) == text
 
 
 def test_a_new_file_gets_the_first_free_name_and_never_overwrites(tmp_path):

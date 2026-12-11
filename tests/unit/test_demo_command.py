@@ -203,12 +203,15 @@ def test_the_demo_prints_the_receipt_and_writes_one_self_contained_file(
     )
     assert len(payload["final_origins"]) == final["evaluated"] > 0
     assert all(origin["partition"] == "final" for origin in payload["final_origins"])
+    assert payload["forecast"]["primary_node_id"] == "model"
+    assert text.index("Next ") < text.index("Backtest on past days")
 
 
 def test_progress_goes_to_stderr_and_counts_every_origin(monkeypatch, capsys, offline):
     assert run_cli(monkeypatch, "npm", "vite") == 0
     err = capsys.readouterr().err
     assert "fetching npm downloads of vite..." in err
+    assert "forecasting the next days..." in err
     total = int(re.search(r"backtesting (\d+) origins\.\.\.", err).group(1))
     assert total > 0
     assert f"  {total} of {total} origins" in err

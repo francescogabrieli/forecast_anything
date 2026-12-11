@@ -135,6 +135,9 @@ button.quiet { background: none; color: var(--ink); padding: 0 0 4px; border-bot
 button.quiet:hover { color: var(--red); border-bottom-color: var(--red); }
 button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .status { min-height: 1.4em; margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+.made-with { margin: 10px 0 0; font-family: var(--mono); font-size: 0.8rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.made-with a { color: inherit; }
+.made-with a:hover { color: var(--red); }
 
 @media (max-width: 560px) {
   .figures { grid-template-columns: 1fr; }

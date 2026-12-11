@@ -25,6 +25,13 @@ it("renders the verdict, figures, chart and table in English", () => {
   expect(document.body).not.toHaveTextContent(/Confronto|Partizione|Apri|Errori/);
 });
 
+it("names the project and links the repository on every receipt", () => {
+  render(<Sheet receipt={receipt} status={undefined} onSave={() => undefined} onCopy={() => undefined} />);
+  const link = screen.getByRole("link", { name: "github.com/francescogabrieli/forecast_anything" });
+  expect(link).toHaveAttribute("href", "https://github.com/francescogabrieli/forecast_anything");
+  expect(link.closest("p")).toHaveTextContent("Made with Forecast Anything");
+});
+
 it("copies the full report ID and confirms it", async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
