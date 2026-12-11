@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-11-29T16:20:11.971Z",
         "reason": "the console is a separate surface with its own stylesheet; DESIGN.md now documents the site world (user chose overwrite, with the console kept separate)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "site/play/index.html"
+        ],
+        "createdAt": "2026-12-08T17:52:30.252Z",
+        "reason": "DESIGN.md defines paper #efe7d6 as the site ground; surface brief records the direction as chosen by the user; the game page reuses it"
       }
     ]
   }

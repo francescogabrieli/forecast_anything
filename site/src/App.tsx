@@ -312,6 +312,7 @@ export function App() {
         <nav aria-label="Primary">
           <a href="#how">How it works</a>
           <a href="#results">Results</a>
+          <a href="play/">Play</a>
           <a href="#start">Install</a>
           <a href={REPO}>
             GitHub <Arrow />
@@ -333,6 +334,9 @@ export function App() {
               </a>
               <a className="quiet-link" href="#start">
                 Install <Arrow direction="down" />
+              </a>
+              <a className="quiet-link" href="play/">
+                Beat the model <Arrow direction="right" />
               </a>
             </div>
           </div>

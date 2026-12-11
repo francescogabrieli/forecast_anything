@@ -1,0 +1,61 @@
+.play { max-width: 1040px; margin: 0 auto; padding: clamp(28px, 5vh, 56px) var(--gutter) clamp(48px, 8vh, 96px); }
+.play h1 { font-size: clamp(2.6rem, 8vw, 5rem); }
+.play .lede { margin: 18px 0 0; }
+.play section { margin-top: clamp(28px, 5vh, 48px); border-top: 1.5px solid var(--ink); padding-top: 20px; }
+.play [hidden] { display: none; }
+.round-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.round-head h2 { font-size: clamp(1.8rem, 5vw, 2.8rem); }
+.progress { margin: 0; font-family: var(--mono); font-size: 0.85rem; color: var(--blue); white-space: nowrap; }
+#question { margin: 8px 0 12px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 0; margin: 0 0 6px; font-size: 0.9rem; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.key i { display: inline-block; width: 24px; height: 3px; background: var(--ink); }
+.key .k-known { height: 2px; }
+.key .k-you { height: 5px; }
+.key .k-truth { background: var(--blue); }
+.key .k-model { background: var(--red); }
+.key .k-band { height: 12px; background: repeating-linear-gradient(45deg, transparent 0 3px, rgb(21 19 16 / 0.45) 3px 4px); }
+.play section:not(.revealed) .key .after { display: none; }
+
+#chart { display: block; width: 100%; height: clamp(300px, 56svh, 480px); touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.revealed #chart { cursor: default; touch-action: pan-y; }
+#chart .grid { stroke: var(--blue-faint); stroke-width: 0.8; }
+#chart text { font-family: var(--mono); font-size: 12px; fill: var(--blue); }
+#chart .prompt { font-family: var(--display); font-size: 22px; letter-spacing: 0.04em; fill: var(--ink-soft); }
+#chart .zone { fill: rgb(255 252 244 / 0.5); }
+#chart .axis { stroke: var(--ink); stroke-width: 1; }
+#chart .cut { stroke: var(--red); stroke-width: 1.6; }
+#chart .cut-dot { fill: var(--red); }
+#chart path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+#chart .known { stroke: var(--ink); stroke-width: 2; }
+#chart .you { stroke: var(--ink); stroke-width: 4.5; }
+#chart .band { fill: url(#hatch); stroke: var(--ink); stroke-width: 0.6; }
+#chart .model { stroke: var(--red); stroke-width: 2.6; }
+#chart .truth { stroke: var(--blue); stroke-width: 2.6; }
+#chart .dot { fill: var(--blue); }
+
+.status { min-height: 3.2em; margin: 12px 0; }
+.status strong { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.25rem; margin-right: 0.4em; }
+.status data { font-family: var(--mono); font-size: 0.9em; }
+.play button { cursor: pointer; border: 0; border-radius: 0; }
+.play .button:disabled { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1.5px var(--ink-soft); cursor: default; }
+.quiet { background: none; padding: 8px 0 5px; font-family: var(--display); font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); border-bottom: 1px solid var(--ink) !important; }
+.quiet:hover { color: var(--red); }
+
+#end h2 { font-size: clamp(2.4rem, 8vw, 4.6rem); max-width: 16ch; }
+#end h2:focus { outline: none; }
+#rounds-list { list-style: none; padding: 0; margin: 28px 0 32px; }
+#rounds-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid rgb(21 19 16 / 0.25); }
+#rounds-list b { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; font-size: 1.2rem; }
+#rounds-list em { font-style: normal; font-family: var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
+#rounds-list data { grid-column: 1 / -1; font-family: var(--mono); font-size: 0.8rem; color: var(--ink-soft); }
+
+@media (max-width: 640px) {
+  .play { padding-top: 20px; }
+  .play h1 { font-size: 2.4rem; }
+  .play .lede { font-size: 1rem; margin-top: 10px; }
+  .play section { margin-top: 18px; padding-top: 14px; }
+  #question { font-size: 1rem; margin-bottom: 8px; }
+  .key { font-size: 0.8rem; }
+  #chart { height: clamp(280px, 46svh, 420px); }
+}

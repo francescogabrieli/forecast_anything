@@ -2,8 +2,16 @@ import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { documents } from './scripts/documents.mjs';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   base: './',
+  build: isSsrBuild ? {} : {
+    rollupOptions: {
+      input: {
+        main: new URL('./index.html', import.meta.url).pathname,
+        play: new URL('./play/index.html', import.meta.url).pathname
+      }
+    }
+  },
   plugins: [
     {
       name: 'forecast-static-pages',
@@ -29,4 +37,4 @@ export default defineConfig({
       }
     }
   ]
-});
+}));
