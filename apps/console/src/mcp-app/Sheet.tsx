@@ -2,6 +2,7 @@ import { useState } from "react";
 import { shortId } from "./receipt/format";
 import type { Block, Caption, Receipt } from "./receipt/types";
 import type { ChartGeometry } from "./receipt/chart";
+import { MADE_WITH, REPO_LABEL, REPO_URL } from "./receipt/brand";
 import markup from "../../../../src/forecast_anything/mcp_adapter/icon.svg?raw";
 
 type Props = {
@@ -32,6 +33,9 @@ export function Sheet({ receipt, status, onSave, onCopy, onOpenBrowser }: Props)
           {onOpenBrowser && <button type="button" className="quiet" onClick={onOpenBrowser}>Open in browser</button>}
         </div>
         <p className="status" role="status" aria-live="polite">{status ?? ""}</p>
+        <p className="made-with">
+          {MADE_WITH} · <a href={REPO_URL} target="_blank" rel="noreferrer">{REPO_LABEL}</a>
+        </p>
       </footer>
     </article>
   );

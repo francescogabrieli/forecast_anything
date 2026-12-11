@@ -3,6 +3,7 @@ import type { BacktestForecastPage, BacktestPresentation } from "../api/schema.g
 import reportPage1 from "./fixtures/report-forecasts-page-1.json";
 import reportPage2 from "./fixtures/report-forecasts-page-2.json";
 import report from "./fixtures/report-presentation.json";
+import run from "./fixtures/run-presentation.json";
 import { EMBED_ID, STATIC_SCHEMA, readStaticReceipt } from "./static-receipt";
 
 const origins = [...(reportPage1 as unknown as BacktestForecastPage).origins, ...(reportPage2 as unknown as BacktestForecastPage).origins];
@@ -31,6 +32,18 @@ describe("readStaticReceipt", () => {
     if (result.kind !== "ready") throw new Error(`expected ready, got ${result.kind}`);
     expect(result.receipt.presentation.summary.report_id).toBe("report-7f3a9c21e04b8d52a61c");
     expect(result.receipt.final_origins).toHaveLength(origins.length);
+  });
+
+  it("reads the next forecast when the demo issued one", () => {
+    const result = readStaticReceipt(pageWith(JSON.stringify({ ...payload, forecast: run })));
+    if (result.kind !== "ready") throw new Error(`expected ready, got ${result.kind}`);
+    expect(result.receipt.forecast?.run_id).toBe("run-6d2b08f1c9a4e573");
+  });
+
+  it("rejects a forecast that is not a forecast presentation", () => {
+    expect(readStaticReceipt(pageWith(JSON.stringify({ ...payload, forecast: { schema_version: "x" } })))).toEqual({ kind: "invalid" });
+    expect(readStaticReceipt(pageWith(JSON.stringify({ ...payload, forecast: null })))).toEqual({ kind: "invalid" });
+    expect(readStaticReceipt(pageWith(JSON.stringify({ ...payload, forecast: run, recent_actuals: {} })))).toEqual({ kind: "invalid" });
   });
 
   it("rejects text that is not JSON, a foreign schema, or a malformed page list", () => {

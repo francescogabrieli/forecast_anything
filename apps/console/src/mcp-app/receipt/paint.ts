@@ -2,6 +2,7 @@
 // runs twice: once to measure the height, then to draw. It reads the same blocks
 // as the sheet, so the PNG carries the same numbers and wording.
 
+import { MADE_WITH, REPO_LABEL } from "./brand";
 import type { ChartGeometry } from "./chart";
 import type { Block, Caption, Receipt } from "./types";
 
@@ -317,7 +318,8 @@ function layout(receipt: Receipt, ctx: CanvasRenderingContext2D, draw: boolean):
   painter.text(receipt.verdict.toUpperCase(), display(38), C.ink, 40, 16);
   receipt.blocks.forEach(block => painter.block(block));
   painter.rule(1.5, C.ink, 14);
-  painter.text(`${receipt.recordLabel}: ${receipt.recordId}`, mono(12), C.inkSoft, 18, 0);
+  painter.text(`${receipt.recordLabel}: ${receipt.recordId}`, mono(12), C.inkSoft, 18, 6);
+  painter.text(`${MADE_WITH} · ${REPO_LABEL}`, mono(12), C.ink, 18, 0);
   return painter.y + PAD;
 }
 

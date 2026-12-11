@@ -2,8 +2,11 @@
 
 The run is in-process against a throwaway ledger and uses the same planning,
 runner, coverage and presentation code as the product's public-series backtests.
-Its only inputs are the public connector's daily series and the pinned Timestral
-28M model, which must already be prepared. Nothing is downloaded silently.
+After the backtest it issues one forecast from the latest published day, with the
+same model, horizon and comparator the backtest just scored, so the receipt shows
+what comes next and how far to trust it. Its only inputs are the public
+connector's daily series and the pinned Timestral 28M model, which must already
+be prepared. Nothing is downloaded silently.
 """
 
 from __future__ import annotations
@@ -21,13 +24,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from .backtesting.contracts import OriginOutcome
+from .backtesting.contracts import BacktestPlan, OriginOutcome
 from .backtesting.coverage import (
     forecast_origins,
     interval_coverage_by_partition,
     scored_cells_reader,
 )
-from .backtesting.planning import prepare_backtest
+from .backtesting.planning import build_forecast_graph, prepare_backtest
 from .backtesting.runner import execute_backtest
 from .backtesting.store import BacktestStore
 from .connectors.public import load_public_series, public_source_spec
@@ -43,6 +46,7 @@ from .demo_receipt import VIEW_PATH, receipt_document, static_payload, terminal_
 from .downloads import downloads_folder, write_exclusive
 from .presentations import present_backtest, summarize_backtest_records
 from .presentations.backtest import BacktestPresentation
+from .presentations.forecast import ForecastPresentation, present_run
 from .providers.base import ForecastProvider
 from .providers.baseline import SeasonalNaiveProvider
 from .providers.configuration import DEFAULT_TIMESTRAL_MODEL, pinned_timestral_provider
@@ -52,6 +56,7 @@ from .sources.catalog import SourceRevision, source_revision
 from .sources.profiling import _observations_from_rows
 from .sources.reading import source_assumptions
 from .store import Ledger
+from .temporal import freeze
 
 # The pre-registered public-series protocol (scripts/public_demo_series.py): the
 # selected model against a weekly seasonal comparator, seven-day horizon, and
@@ -205,10 +210,70 @@ def _fetch(target: DemoTarget) -> list[dict[str, Any]]:
     return rows
 
 
+@dataclass(frozen=True)
+class DemoRun:
+    """What one demo produces: the backtest, its final pages, and the next forecast."""
+
+    presentation: BacktestPresentation
+    final: tuple[BacktestForecastOrigin, ...]
+    forecast: ForecastPresentation | None
+    forecast_failure: str | None = None
+    # The last published values the forecast saw, for the receipt's chart.
+    recent: tuple[dict[str, Any], ...] = ()
+
+
+RECENT_DAYS = 28
+
+
+def _next_forecast(
+    runtime: Runtime, plan: BacktestPlan, presentation: BacktestPresentation
+) -> tuple[ForecastPresentation | None, str | None, tuple[dict[str, Any], ...]]:
+    """Forecast from everything published at capture, over the backtest's own leads.
+
+    Each backtest origin skipped the periods already under way when it was issued
+    and scored the next ``horizon`` ones, so this forecast reaches just as far:
+    skipped leads plus the horizon. The graph is the configured-run graph (model
+    and weekly comparator), named so its presentation shows the comparator. A
+    failure leaves the backtest receipt intact.
+    """
+    archive = plan.archive
+    leads = presentation.summary.scored_lead_steps
+    horizon = plan.selection.horizon + (max(leads) - 1 if leads else 0)
+    try:
+        snapshot = freeze(
+            archive.observations,
+            archive.captured_at,
+            (f"source_revision={archive.source_revision}", *archive.assumptions),
+        )
+        graph = build_forecast_graph(
+            archive.source_id,
+            snapshot,
+            plan.selection,
+            plan.frequency,
+            graph_id=f"configured-{plan.backtest_id}-next",
+            horizon=horizon,
+        )
+        run = runtime.run(
+            graph,
+            {archive.source_id: snapshot},
+            archive.captured_at,
+            f"demo/next/{plan.backtest_id}",
+        )
+    except DomainError as error:
+        return None, error.code, ()
+    if run.state != "completed":
+        return None, run.state, ()
+    recent = tuple(
+        {"timestamp": row.event_time.isoformat(), "value": row.value}
+        for row in snapshot.observations[-RECENT_DAYS:]
+    )
+    return present_run(run), None, recent
+
+
 def _backtest(
     target: DemoTarget, model: ForecastProvider, rows: list[dict[str, Any]]
-) -> tuple[BacktestPresentation, tuple[BacktestForecastOrigin, ...]]:
-    """Run the product's backtest on the fetched rows; return the receipt data."""
+) -> DemoRun:
+    """Run the product's backtest on the fetched rows, then the next forecast."""
     spec = target.spec
     assumptions = source_assumptions(spec, rows)
     observations = _observations_from_rows(spec, rows)
@@ -253,23 +318,31 @@ def _backtest(
             summarize_backtest_records(report, origins, interval_coverage=coverage)
         )
         final = _final_forecast_origins(ledger, store, plan.backtest_id)
-    return presentation, final
+        _say("forecasting the next days...")
+        forecast, failure, recent = _next_forecast(runtime, plan, presentation)
+    return DemoRun(presentation, final, forecast, failure, recent)
 
 
 def _demo(target: DemoTarget, model: ForecastProvider, *, open_browser: bool) -> int:
     started = time.monotonic()
     rows = _fetch(target)
-    presentation, final = _backtest(target, model, rows)
+    result = _backtest(target, model, rows)
+    if result.forecast_failure is not None:
+        _say(f"  the next forecast is not available ({result.forecast_failure})")
     folder, _ = downloads_folder()
     html = receipt_document(
-        VIEW_PATH.read_text(encoding="utf-8"), static_payload(presentation, final)
+        VIEW_PATH.read_text(encoding="utf-8"),
+        static_payload(
+            result.presentation, result.final, result.forecast, result.recent
+        ),
     )
     name = write_exclusive(folder, target.stem, ".html", html.encode("utf-8"))
     path = folder / name
     print(
         terminal_receipt(
             f"Forecast Anything demo: {target.label}",
-            presentation,
+            result.presentation,
+            forecast=result.forecast,
             data_line=f"{len(rows)} daily values, {rows[0]['date']} to {rows[-1]['date']} (UTC)",
             receipt_path=str(path),
             color=sys.stdout.isatty() and "NO_COLOR" not in os.environ,

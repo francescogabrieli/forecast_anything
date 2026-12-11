@@ -2,24 +2,15 @@
 
 [![Forecast Anything MCP server](https://glama.ai/mcp/servers/francescogabrieli/forecast_anything/badges/score.svg)](https://glama.ai/mcp/servers/francescogabrieli/forecast_anything)
 
-**Forecast anything, and check it later.** Ask whether something could have been predicted, and check the answer against what happened.
+**Forecast anything, and check it later.** Ask your assistant for a forecast, see how often the same model was right on past data, and score it when the real values arrive.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/francescogabrieli/forecast_anything/main/docs/media/claude-desktop-receipt.gif" width="640" alt="In Claude Desktop, a request for a 7-day forecast of vite's npm downloads opens a Forecast Anything receipt with the forecast, its 10-90% band, the baseline and the provenance.">
+</p>
 
 Forecast Anything runs a forecasting model on your machine and gives it to your assistant over MCP. The default model is Mistral's [Timestral](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/implementation/timestral.md). Connect a CSV file or name a public series. You write no code, and your data stays on your machine.
 
 It works on any series with a time, a value and an availability time: a local CSV file, a bounded HTTP JSON source, or a public npm, PyPI or Wikipedia series.
-
-### Example: npm downloads of vite
-
-In Claude Desktop, this prompt:
-
-> Could a forecasting model have anticipated the daily npm downloads of vite? Backtest it on the last two years against a weekly seasonal baseline. Show me the forecasts issued from past dates next to what actually happened, with the 80% intervals, and tell me how often the actual value fell inside the interval.
-
-The assistant registered the public npm series by name, with no file to prepare. It ran the backtest and reported only numbers that the core computed. The backtest forecast 7 days ahead and scored days 3 to 9 after each origin, because npm publishes with a delay.
-
-- **Relative error against the weekly seasonal baseline:** 0.85, 0.94 and 0.81 for the exploration, selection and held-out final periods. Below 1 favours the model.
-- **80% interval coverage:** 76%, 72% and 87% in those periods, and 78% overall. The nominal level is 80%.
-
-This is one series. In a test fixed in advance on 25 public series (npm, PyPI and Wikipedia), Timestral passed on 12 and failed on 13. React is among the failures.
 
 ### Try it in one command
 
@@ -28,7 +19,18 @@ uv tool install "forecast-anything[mcp]"
 forecast-anything demo
 ```
 
-No assistant and no account needed. It downloads two years of daily npm downloads of vite, backtests Timestral against a weekly seasonal baseline on your machine, prints the result and writes the receipt as an HTML file you can save as an image. Point it at your own package with `forecast-anything demo npm <package>`, or at `pypi <package>` or `wikipedia <lang:Title>`. If the model is not prepared yet, it prints the one command that prepares it.
+No assistant and no account needed. It downloads two years of daily npm downloads of vite and, on your machine, forecasts the next days with Timestral. It also backtests the same model against a weekly seasonal baseline on the past two years, so you see how often its band held before you trust it. It prints the result and writes the receipt as an HTML file you can save as an image. Point it at your own package with `forecast-anything demo npm <package>`, or at `pypi <package>` or `wikipedia <lang:Title>`. If the model is not prepared yet, it prints the one command that prepares it.
+
+### Why not just ask your assistant?
+
+You can ask Claude or ChatGPT for a forecast directly, and the number may be good. What you cannot do is check it later. Forecast Anything does not claim to forecast better than your assistant. It makes the forecast something you can hold it to:
+
+- **Recorded before the outcome.** Every forecast is stored immutably with its inputs, cutoff, model revision and assumptions. A chat answer can be regenerated or forgotten; this record cannot be rewritten after the fact.
+- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff. An assistant asked about the past may already know what happened; a backtest here cannot.
+- **Checked against what happened.** Backtests replay past cutoffs, and live forecasts are scored when the values arrive. You see the error against a seasonal-naive baseline and how often the actual value fell inside the 80% band, so you learn whether the bands deserve trust.
+- **Reproducible numbers.** The same snapshot and model give the same forecast. The assistant assembles the requests; the core validates them and computes every number, and model prose is never used as evidence.
+- **Your data stays local.** Long CSV histories and private series are read on your machine, not pasted into a chat.
+- **A receipt you can share.** In Claude Desktop the result opens as a receipt: verdict, coverage, forecast against actuals and provenance, saved as an image with one click.
 
 ### Quick start
 
@@ -47,16 +49,18 @@ In Claude Code, the plugin route installs the same server and a skill. After the
 
 **See it on real data.** Replay a daily retail forecast from a public CSV, and reopen the saved question: [real-data demo and 30-second video](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/real-data-demo.md).
 
-### Why not just ask your assistant?
+### Example: npm downloads of vite
 
-You can ask Claude or ChatGPT for a forecast directly, and the number may be good. What you cannot do is check it later. Forecast Anything does not claim to forecast better than your assistant. It makes the forecast something you can hold it to:
+In Claude Desktop, this prompt:
 
-- **Recorded before the outcome.** Every forecast is stored immutably with its inputs, cutoff, model revision and assumptions. A chat answer can be regenerated or forgotten; this record cannot be rewritten after the fact.
-- **No look-ahead.** Every observation records when it became available, and a forecast only sees what was known at its cutoff. An assistant asked about the past may already know what happened; a backtest here cannot.
-- **Checked against what happened.** Backtests replay past cutoffs, and live forecasts are scored when the values arrive. You see the error against a seasonal-naive baseline and how often the actual value fell inside the 80% band, so you learn whether the bands deserve trust.
-- **Reproducible numbers.** The same snapshot and model give the same forecast. The assistant assembles the requests; the core validates them and computes every number, and model prose is never used as evidence.
-- **Your data stays local.** Long CSV histories and private series are read on your machine, not pasted into a chat.
-- **A receipt you can share.** In Claude Desktop the result opens as a receipt: verdict, coverage, forecast against actuals and provenance, saved as an image with one click.
+> Could a forecasting model have anticipated the daily npm downloads of vite? Backtest it on the last two years against a weekly seasonal baseline. Show me the forecasts issued from past dates next to what actually happened, with the 80% intervals, and tell me how often the actual value fell inside the interval.
+
+The assistant registered the public npm series by name, with no file to prepare. It ran the backtest and reported only numbers that the core computed. The backtest forecast 7 days ahead and scored days 3 to 9 after each origin, because npm publishes with a delay.
+
+- **Relative error against the weekly seasonal baseline:** 0.85, 0.94 and 0.81 for the exploration, selection and held-out final periods. Below 1 favours the model.
+- **80% interval coverage:** 76%, 72% and 87% in those periods, and 78% overall. The nominal level is 80%.
+
+This is one series. In a test fixed in advance on 25 public series (npm, PyPI and Wikipedia), Timestral passed on 12 and failed on 13. React is among the failures.
 
 ### Measured once, on data no decision had seen
 

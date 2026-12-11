@@ -4,6 +4,9 @@ All notable changes are listed here. The project follows [semantic versioning](h
 
 ## Unreleased
 
+- `forecast-anything demo` also forecasts the days ahead. After the backtest it issues one forecast from the latest published day with the same model, horizon and weekly baseline, reaching as far as the backtest scored (skipped leads plus the 7-day horizon). The terminal receipt and the HTML receipt open with the days that had not started at issue (median and 10–90% band), then the backtest. The HTML receipt adds the backtest's overall coverage beside the forecast and the recent actual values to its chart; it computes no number of its own. The static receipt payload gains an optional `forecast` presentation. If the forecast fails, the demo says so and keeps the backtest receipt.
+- Every receipt names the project and links the repository: the MCP receipt view, the saved PNG, the demo's HTML file and its terminal text.
+- README: the first screen is the promise, a 16-second clip of Claude Desktop opening a receipt, the one-command demo and "Why not just ask your assistant?"; the vite example follows the quick start.
 - The public site lists every install route (the CLI with `setup` for Claude Desktop, Claude Code, Codex or none, the terminal `demo`, the Claude Desktop extension and the Claude Code plugin), adds a social preview image and a canonical link, and loads the real plate's data only when that figure nears the viewport.
 
 ## 0.4.0 (2026-12-08)

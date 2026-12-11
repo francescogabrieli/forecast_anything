@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { BacktestForecastPage, BacktestPresentation } from "../api/schema.generated";
+import type { BacktestForecastPage, BacktestPresentation, ForecastPresentation } from "../api/schema.generated";
 import reportPage1 from "./fixtures/report-forecasts-page-1.json";
 import reportPage2 from "./fixtures/report-forecasts-page-2.json";
 import report from "./fixtures/report-presentation.json";
+import run from "./fixtures/run-presentation.json";
 import { StaticView } from "./StaticView";
 import type { StaticReceipt } from "./static-receipt";
 
@@ -31,6 +32,14 @@ it("renders the verdict, figures and table from the embedded data alone", () => 
   expect(screen.getByText("0.71", { selector: "p.figure-value" })).toBeVisible();
   expect(screen.getByRole("img", { name: /Final partition, one point per scored period/ })).toBeVisible();
   expect(screen.getByRole("table")).toHaveTextContent("82% (9 of 11)");
+});
+
+it("leads with the next days when the demo issued a forecast", () => {
+  render(<StaticView receipt={{ ...receipt, forecast: run as unknown as ForecastPresentation }} />);
+  const headings = screen.getAllByRole("heading", { level: 2 }).map(node => node.textContent);
+  expect(headings[0]).toMatch(/^Next \d+ days$/);
+  expect(headings[1]).toBe("How it did on past days");
+  expect(screen.getAllByRole("table")[0]).toHaveTextContent("1.04M to 1.2M");
 });
 
 it("offers no action that needs the assistant's host", () => {

@@ -13,8 +13,11 @@ from pathlib import Path
 
 from .contracts import BacktestForecastOrigin, PartitionIntervalCoverage
 from .presentations.backtest import BacktestPresentation, BacktestSummary
+from .presentations.forecast import ForecastPresentation, ForecastPresentationPoint
 
 STATIC_SCHEMA = "forecast-anything-static-receipt-v1"
+# Printed on every receipt, so a shared screenshot says where it came from.
+REPO_URL = "https://github.com/francescogabrieli/forecast_anything"
 # The built receipt view (apps/console, MCP app build) that the HTML file embeds.
 VIEW_PATH = Path(__file__).resolve().parent / "mcp_adapter" / "ui_dist" / "context.html"
 EMBED_ID = "fa-static-receipt"
@@ -58,6 +61,67 @@ def _band(item: PartitionIntervalCoverage) -> str:
     return (
         f"{item.interval_coverage:.1%} ({item.covered_cells} of {item.interval_cells})"
     )
+
+
+def count(value: float | None) -> str:
+    """Three significant figures with a magnitude suffix, as the receipt view shows."""
+    if value is None:
+        return "-"
+    magnitude = abs(value)
+    scale, suffix = next(
+        (step for step in ((1e9, "B"), (1e6, "M"), (1e3, "K")) if magnitude >= step[0]),
+        (1.0, ""),
+    )
+    sign = "-" if value < 0 else ""
+    return f"{sign}{float(f'{magnitude / scale:.3g}'):g}{suffix}"
+
+
+def upcoming(forecast: ForecastPresentation) -> list[ForecastPresentationPoint]:
+    """The model's periods that had not started at issue, in time order."""
+    return sorted(
+        (
+            point
+            for point in forecast.points
+            if point.node_id == forecast.primary_node_id
+            and not point.started_before_issue
+        ),
+        key=lambda point: point.timestamp,
+    )
+
+
+def _median(point: ForecastPresentationPoint) -> float | None:
+    return point.point if point.point is not None else point.quantiles.get("0.5")
+
+
+def _next_lines(forecast: ForecastPresentation | None) -> list[str]:
+    if forecast is None:
+        return ["Next days  not available; the backtest below still applies.", ""]
+    points = upcoming(forecast)
+    if not points:
+        return ["Next days  no period after the issue time was forecast.", ""]
+    rows = [
+        (
+            point.timestamp.strftime("%a %Y-%m-%d"),
+            count(_median(point)),
+            f"{count(point.quantiles.get('0.1'))} to {count(point.quantiles.get('0.9'))}"
+            if "0.1" in point.quantiles and "0.9" in point.quantiles
+            else "-",
+        )
+        for point in points
+    ]
+    head = ("Day (UTC)", "Median", "10-90% band")
+    widths = [max(len(head[i]), *(len(row[i]) for row in rows)) for i in range(3)]
+    unit = points[0].unit
+    return [
+        f"Next {len(points)} days, {unit}, issued {forecast.as_of:%Y-%m-%d %H:%M} UTC",
+        *(
+            "  ".join(text.ljust(widths[i]) for i, text in enumerate(row)).rstrip()
+            for row in (head, *rows)
+        ),
+        "Days already under way at issue are forecast but left out here. The",
+        "backtest below shows how often this model's band held on past days.",
+        "",
+    ]
 
 
 def _table(summary: BacktestSummary) -> list[str]:
@@ -111,6 +175,7 @@ def terminal_receipt(
     title: str,
     presentation: BacktestPresentation,
     *,
+    forecast: ForecastPresentation | None = None,
     data_line: str,
     receipt_path: str | None,
     color: bool = False,
@@ -133,27 +198,38 @@ def terminal_receipt(
         f"({baseline_label(summary.selection.baseline_period)})",
         f"Data      {data_line}",
         "",
+        *_next_lines(forecast),
+        "Backtest on past days",
         *_table(summary),
         "",
         "Coverage is the share of scored periods whose actual fell inside the model's",
         "10-90% band; the nominal share is 80%.",
         summary.interpretation_limit,
     ]
+    lines += ["", f"Made with Forecast Anything: {REPO_URL}"]
     if receipt_path is not None:
-        lines += ["", f"Receipt file: {receipt_path}"]
+        lines += [f"Receipt file: {receipt_path}"]
     return "\n".join(lines) + "\n"
 
 
 def static_payload(
-    presentation: BacktestPresentation, final_origins: Sequence[BacktestForecastOrigin]
+    presentation: BacktestPresentation,
+    final_origins: Sequence[BacktestForecastOrigin],
+    forecast: ForecastPresentation | None = None,
+    recent: Sequence[dict] = (),
 ) -> dict:
-    """The JSON the receipt view reads in static mode: presentation plus final pages."""
-    return {
+    """The JSON the receipt view reads in static mode: presentation, final pages and,
+    when it was issued, the next forecast with the published values it saw last."""
+    payload = {
         "schema_version": STATIC_SCHEMA,
         "kind": "report",
         "presentation": presentation.model_dump(mode="json"),
         "final_origins": [origin.model_dump(mode="json") for origin in final_origins],
     }
+    if forecast is not None:
+        payload["forecast"] = forecast.model_dump(mode="json")
+        payload["recent_actuals"] = list(recent)
+    return payload
 
 
 def receipt_document(view_html: str, payload: dict) -> str:
