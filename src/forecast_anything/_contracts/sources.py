@@ -23,6 +23,7 @@ PublicSourceProvider = Literal[
     "wikipedia_pageviews",
     "unique_devices",
     "packagist_downloads",
+    "crates_downloads",
 ]
 
 
@@ -123,9 +124,10 @@ class PublicSourceRequest(Contract):
 
     target is an npm package (``react``, ``@scope/name``), a PyPI project, a Wikipedia
     article (``en:Christmas``) for ``wikipedia_pageviews``, a Wikipedia language
-    code (``it``) for ``unique_devices``, or a Packagist package
-    (``laravel/framework``) for ``packagist_downloads``. start bounds the
-    history. When omitted, the core uses its documented default window.
+    code (``it``) for ``unique_devices``, a Packagist package
+    (``laravel/framework``) for ``packagist_downloads``, or a Rust crate (``serde``)
+    for ``crates_downloads``. start bounds the history. When omitted, the core uses
+    its documented default window.
     """
 
     source_id: Identifier
