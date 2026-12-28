@@ -228,6 +228,9 @@ def _provisional_requalification_case(tmp_path, *, appended_days, qualified=True
         now,
         event_id=f"test-append/{snapshot.snapshot_id}",
     )
+    # Lease renewal reads these clocks: left at T, it cuts the lease of any job
+    # slow enough to be renewed.
+    ledger.clock = runtime.clock = lambda: now
     return ledger, runtime, question, now
 
 

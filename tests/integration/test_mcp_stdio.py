@@ -4,6 +4,7 @@ import asyncio
 import copy
 import json
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -31,7 +32,7 @@ def test_stdio_profile_of_changed_allowed_source_queues_durable_discovery(tmp_pa
             profile = await call(client, "get_source_profile", source_id="sales")
             assert profile != registered["profile"]
             # Observe the real API's queue; the profile response does not expose its job ID.
-            with sqlite3.connect(workspace.root / "state.db") as connection:
+            with closing(sqlite3.connect(workspace.root / "state.db")) as connection:
                 pending = connection.execute(
                     "SELECT job_id, payload FROM jobs WHERE state = 'pending'"
                 ).fetchall()

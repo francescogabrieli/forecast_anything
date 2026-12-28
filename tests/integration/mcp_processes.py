@@ -97,7 +97,14 @@ class LocalWorkspace:
     def set_clock(self, value):
         temporary = self.clock.with_suffix(".tmp")
         temporary.write_text(value)
-        temporary.replace(self.clock)
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                temporary.replace(self.clock)
+                return
+            except PermissionError:  # Windows, while a process reads the clock.
+                assert time.monotonic() < deadline
+                time.sleep(0.01)
 
     def write_history(self, *, actuals=False):
         rows = "time,value,published,note\n" + "".join(

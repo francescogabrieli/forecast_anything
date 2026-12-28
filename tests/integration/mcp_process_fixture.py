@@ -25,7 +25,12 @@ def fixture_main():
         sys.path.insert(0, str(Path(source_root) / "src"))
 
     def clock():
-        return datetime.fromisoformat((root / "clock.txt").read_text())
+        for _ in range(500):
+            try:
+                return datetime.fromisoformat((root / "clock.txt").read_text())
+            except PermissionError:  # Windows, while the parent replaces it.
+                time.sleep(0.01)
+        raise AssertionError("the test clock stayed unreadable")
 
     ledger = Ledger(root / "state.db", clock=clock)
     runtime = Runtime(
