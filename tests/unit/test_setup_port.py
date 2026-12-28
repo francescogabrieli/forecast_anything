@@ -9,6 +9,7 @@ import pytest
 from forecast_anything import local_services, setup_local
 from forecast_anything.contracts import DomainError
 from forecast_anything.local_services import worker_lock
+from forecast_anything.platform_files import is_private
 from forecast_anything.workspace_config import load_workspace
 
 
@@ -103,7 +104,7 @@ def test_a_stopped_workspace_moves_to_the_requested_port(setup, tmp_path, free):
     after = setup(free)
 
     assert after == {**before, "port": free}
-    assert config.stat().st_mode & 0o777 == 0o600
+    assert is_private(config)
     assert json.loads(config.read_text())["token"] == before["token"]
 
 

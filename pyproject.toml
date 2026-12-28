@@ -93,6 +93,11 @@ module = [
 disallow_untyped_defs = true
 
 # Module boundaries stated in CLAUDE.md and CONTRIBUTING.md. Run: lint-imports
+[[tool.mypy.overrides]]
+# Win32 calls: these names exist only in the Windows stubs.
+module = "forecast_anything.platform_windows"
+ignore_errors = true
+
 [tool.importlinter]
 root_package = "forecast_anything"
 include_external_packages = true

@@ -15,11 +15,11 @@ Ask Claude for a forecast, see how often the same model was right on past data, 
 
    > Forecast the daily npm downloads of vite for the next 7 days.
 
-You need macOS or Linux, [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. Windows is not supported yet.
+You need macOS, Linux or Windows, [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. On Windows, install [Git for Windows](https://git-scm.com/download/win).
 
 ## What the plugin contains
 
-- **An MCP server entry.** A short shell script, `scripts/start-mcp.sh`, starts the `forecast-anything` command installed on your machine. If the command or its workspace is missing, the script says so and exits. It never downloads or installs anything.
+- **An MCP server entry.** A short shell script, `scripts/start-mcp.sh`, starts the `forecast-anything` command installed on your machine. It runs through `git`, which provides `sh` on macOS, Linux and Windows alike. If the command or its workspace is missing, the script says so and exits. It never downloads or installs anything.
 - **The `forecast-anything` skill.** The steps for forecasting a CSV file or a public series, and for measuring accuracy.
 - **The `setup` skill.** The steps for installing, upgrading and removing the program, each with your approval.
 

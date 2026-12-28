@@ -19,6 +19,7 @@ from .connectors.csv import load_csv
 from .contracts import DomainError, GraphSpec
 from .graph import SourceConfig, parse_node_config
 from .model_commands import _forecast_model, verify_default_model
+from .platform_files import WINDOWS, use_utf8_output
 from .providers.configuration import (
     MODELS,
     TIMESTRAL_CHECKPOINT,
@@ -30,6 +31,13 @@ from .providers.models import LEGACY_MODEL, NEW_WORKSPACE_MODEL
 from .runtime import Runtime
 from .store import Ledger
 from .temporal import freeze
+
+# The supervisor asks a Windows worker to stop with a console break.
+_WORKER_STOP_SIGNALS: tuple[int, ...] = (signal.SIGTERM,)
+if WINDOWS:
+    from .platform_windows import BREAK_SIGNAL
+
+    _WORKER_STOP_SIGNALS = (signal.SIGTERM, BREAK_SIGNAL)
 
 
 def _stop_continuous_worker(signum, frame):
@@ -130,72 +138,16 @@ def _use_default_workspace() -> None:
 
 
 def main() -> int:  # noqa: C901 - predates the limit; split it when you change it
+    use_utf8_output()
     args = build_parser(TIMESTRAL_MODELS).parse_args()
     if args.command == "demo":
         from .demo import run_demo
 
         return run_demo(args)
     if args.command in {"setup", "service", "doctor"}:
-        from .diagnostics import diagnose_workspace
-        from .setup_local import default_workspace, setup, user_service
-        from .workspace_config import load_workspace
+        from .cli_service import run
 
-        try:
-            executable = Path(sys.argv[0]).resolve()
-            if args.command in {"setup", "service"} and (
-                executable.name != "forecast-anything"
-                or not os.access(executable, os.X_OK)
-            ):
-                raise DomainError(
-                    "installed_entrypoint_required",
-                    {
-                        "recovery": "Run the installed forecast-anything executable from its environment bin directory."
-                    },
-                )
-            if args.command == "setup":
-                result = setup(
-                    args.workspace or default_workspace(),
-                    args.csv_root,
-                    args.port,
-                    args.client_bin,
-                    args.mcp_name,
-                    args.prepare_model,
-                    executable,
-                    timestral_model=args.timestral_model,
-                    model=args.model,
-                    client=args.client,
-                )
-            elif args.command == "service":
-                result = user_service(args.config, executable).run(args.action)
-            else:
-                result = diagnose_workspace(load_workspace(args.config))
-        except DomainError as error:
-            print(error.model_dump_json(), file=sys.stderr)
-            return 2
-        except (OSError, ValueError, sqlite3.Error):
-            print(
-                json.dumps(
-                    {
-                        "code": "local_configuration_error",
-                        "details": {
-                            "recovery": "Check that the workspace config is valid and the workspace and service directories are accessible."
-                        },
-                    }
-                ),
-                file=sys.stderr,
-            )
-            return 2
-        print(json.dumps(result))
-        if args.command == "setup":
-            registered = result["mcp"]["registration"] in {
-                "added",
-                "existing",
-                "printed",
-            }
-            return 0 if result["ready"] and registered else 1
-        if args.command == "doctor" or args.action == "status":
-            return 0 if result["ready"] else 1
-        return 0
+        return run(args)
     if args.command == "permissions":
         from .workspace_config import manage_source_permissions
 
@@ -256,6 +208,10 @@ def main() -> int:  # noqa: C901 - predates the limit; split it when you change 
         except (OSError, ValueError, sqlite3.Error) as error:
             print(f"Workspace configuration error: {error}", file=sys.stderr)
             return 2
+    if args.command == "up" and args.service:
+        from .service_windows import run_service_mode
+
+        return run_service_mode(args.config, verify_model=args.verify_model)
     if args.command == "up":
         from .local_services import run_services
 
@@ -302,7 +258,7 @@ def main() -> int:  # noqa: C901 - predates the limit; split it when you change 
 
             return run_command(args)
         if args.command in {"serve", "worker"}:
-            from .local_services import worker_lock
+            from .local_services import reserve_port, worker_lock
             from .operators import register_builtin_operators
 
             ownership = (
@@ -350,12 +306,17 @@ def main() -> int:  # noqa: C901 - predates the limit; split it when you change 
                             if origin.strip()
                         ),
                     )
-                    if args.socket_fd is None:
+                    if args.socket_fd is None and not WINDOWS:
                         uvicorn.run(
                             app, host=args.host, port=args.port, access_log=False
                         )
                     else:
-                        with socket.socket(fileno=args.socket_fd) as listener:
+                        with (
+                            socket.socket(fileno=args.socket_fd)
+                            if args.socket_fd is not None
+                            # Bound here so that Windows gets it exclusively.
+                            else reserve_port(args.host, args.port)
+                        ) as listener:
                             uvicorn.Server(uvicorn.Config(app, access_log=False)).run(
                                 sockets=[listener]
                             )
@@ -392,9 +353,10 @@ def main() -> int:  # noqa: C901 - predates the limit; split it when you change 
                     return 0
                 from .forecast_policy import model_readiness
 
-                previous_sigterm = signal.signal(
-                    signal.SIGTERM, _stop_continuous_worker
-                )
+                previous_handlers = {
+                    signum: signal.signal(signum, _stop_continuous_worker)
+                    for signum in _WORKER_STOP_SIGNALS
+                }
                 try:
                     model_error = None
                     if args.verify_model:
@@ -411,7 +373,8 @@ def main() -> int:  # noqa: C901 - predates the limit; split it when you change 
                             worker.run_due(runtime.clock(), limit=args.limit)
                             time.sleep(args.poll_seconds)
                 finally:
-                    signal.signal(signal.SIGTERM, previous_sigterm)
+                    for signum, handler in previous_handlers.items():
+                        signal.signal(signum, handler)
         record = (
             _run(args)
             if args.command == "run"

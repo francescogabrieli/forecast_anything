@@ -425,7 +425,7 @@ export function App() {
                 <h3 className="route-title">Connect your assistant</h3>
                 <Command text={SETUP} label="Setup command" />
                 <p>
-                  Prepares the default model, runs the workspace as a login service on macOS or Linux, and registers it with Claude Desktop. Use <code>--client claude-code</code> or <code>codex</code> for those clients, or <code>none</code> for any other MCP client, which prints a config snippet instead.
+                  Prepares the default model, runs the workspace as a login service on macOS, Linux or Windows, and registers it with Claude Desktop. Use <code>--client claude-code</code> or <code>codex</code> for those clients, or <code>none</code> for any other MCP client, which prints a config snippet instead.
                 </p>
               </li>
               <li>

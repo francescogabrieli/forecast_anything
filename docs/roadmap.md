@@ -6,7 +6,7 @@ This page lists what has shipped, what comes next, and the limits you should kno
 
 ## Shipped
 
-- **Assistant setup.** `setup` registers the server with Claude Desktop, Claude Code or Codex, and runs the workspace as a login service on macOS and Linux.
+- **Assistant setup.** `setup` registers the server with Claude Desktop, Claude Code or Codex, and runs the workspace as a login service on macOS, Linux and Windows.
 - **Claude Desktop extension and Claude Code plugin.** A `.mcpb` extension for macOS (0.3.4), and a Claude Code plugin that installs the server and a skill (0.3.5).
 - **Public series by name.** Forecasts and backtests for npm downloads, PyPI downloads and Wikipedia pageviews, with no file to prepare (0.3.0). See [adding a public source](adding-a-public-source.md) to add a provider.
 - **More file formats and Google Sheets.** Excel files (0.6.0), Parquet files and CSV files separated by semicolons or tabs (1.0.0), and public Google Sheets tabs (1.1.0). See the [connector guide](connectors.md).
@@ -27,7 +27,7 @@ This page lists what has shipped, what comes next, and the limits you should kno
 5. **More assistants.** Registration for Cursor and VS Code.
 6. **Publication lags of a whole period or more.** Backtests forecast from the last available value over a longer horizon, and score only the target cells.
 7. **Uncertainty you can rely on.** Calibrate joint sample paths before making probability claims. Joint paths are experimental until then.
-8. **Windows support.** Process supervision that does not depend on POSIX. The [open issue](https://github.com/francescogabrieli/forecast_anything/issues/141) splits it into three steps.
+
 
 The optional console and scenarios are maintained, but they are not the focus. Autonomous discovery is deferred.
 
@@ -35,9 +35,9 @@ The optional console and scenarios are maintained, but they are not the focus. A
 
 - **A missing day excludes later backtest origins.** A backtest origin whose history contains a missing value is excluded with `missing_history`. One missing day, such as a public counter outage, therefore removes the later origins whose history includes it.
 - **Public series assume a two-day publication delay.** Each public daily value is treated as usable two days after its date. The providers' real publication times are not measured, and one delay applies to every public provider.
-- **The Claude Desktop extension (`.mcpb`) is macOS only.**
+- **The Claude Desktop extension (`.mcpb`) is for macOS and Windows.**
 - **ChatGPT needs a remote MCP server.** The ChatGPT app connects to remote MCP servers. Forecast Anything runs as a local stdio server, so it cannot be added to ChatGPT yet.
-- **Windows is not supported.** Process supervision is POSIX only.
+- **Windows is tested on GitHub's runners only.** The tests, the installed wheel, `setup` with the model, the plugin command and the service lifecycle run there. The start after a real sign-in, Claude Desktop with the extension and Claude Code with the plugin on a Windows desktop have not been checked by hand.
 - **Joint sample paths are experimental.** They are not calibrated, so they make no probability claim.
 - **Timestral's weights have their own license.** Mistral's modified MIT license applies to the weights, not to this project's Apache-2.0 code. See [NOTICE](../NOTICE).
 

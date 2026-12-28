@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .contracts import DomainError
 from .local_services import available_port, worker_lock
+from .platform_files import make_private_directory, restrict_to_owner
 from .providers.configuration import (
     DEFAULT_TIMESTRAL_MODEL,
     TIMESTRAL_MODEL_ENV,
@@ -56,7 +57,7 @@ def create_workspace(
         raise ValueError("choose either model or timestral_model")
     if model is not None and not _defaultable(model):
         raise ValueError("invalid workspace model")
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    make_private_directory(directory)
     directory = directory.resolve(strict=True)
     path = directory / "config.json"
     config = {
@@ -81,6 +82,7 @@ def create_workspace(
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as file:
+            restrict_to_owner(path)
             if binds_timestral:
                 checkpoint, _ = TIMESTRAL_MODELS[timestral_size]
                 Ledger(Path(config["db"])).bind_forecast_checkpoint(checkpoint)
@@ -117,6 +119,7 @@ def _replace_config(path: Path, config: dict) -> None:
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as file:
+            restrict_to_owner(temporary)
             json.dump(config, file, indent=2)
             file.write("\n")
         temporary.replace(path)
@@ -245,6 +248,7 @@ def write_workspace(path: Path, config: dict) -> None:
     descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            restrict_to_owner(temporary)
             json.dump(config, stream, indent=2)
             stream.write("\n")
             stream.flush()

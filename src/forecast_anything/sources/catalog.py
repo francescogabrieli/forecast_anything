@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -42,7 +44,7 @@ class SourceCatalog:
 
     def __init__(self, path: Path | str):
         self.path = Path(path)
-        with sqlite3.connect(self.path) as connection:
+        with self._connection() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS source_revisions (
                     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,6 +65,16 @@ class SourceCatalog:
                 BEGIN SELECT RAISE(ABORT, 'source revisions are append-only'); END
             """)
 
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        """Commit or roll back, then close: Windows cannot delete an open file."""
+        connection = sqlite3.connect(self.path)
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     @staticmethod
     def _decode(row) -> SourceRevision:
         return SourceRevision(
@@ -75,7 +87,7 @@ class SourceCatalog:
         self, spec: SourceSpec, assumptions: tuple[str, ...] = (), *, connection=None
     ) -> SourceRevision:
         if connection is None:
-            with sqlite3.connect(self.path) as own:
+            with self._connection() as own:
                 own.execute("BEGIN IMMEDIATE")
                 return self.append(spec, assumptions, connection=own)
         revision = source_revision(spec, assumptions)
@@ -96,7 +108,7 @@ class SourceCatalog:
         return self._decode((revision, spec_json, assumptions_json))
 
     def history(self, source_id: str) -> tuple[SourceRevision, ...]:
-        with sqlite3.connect(self.path) as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT revision, spec_json, assumptions_json FROM source_revisions "
                 "WHERE source_id = ? ORDER BY sequence",
@@ -105,7 +117,7 @@ class SourceCatalog:
         return tuple(self._decode(row) for row in rows)
 
     def get(self, source_id: str, revision: str | None = None) -> SourceRevision:
-        with sqlite3.connect(self.path) as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 "SELECT revision, spec_json, assumptions_json FROM source_revisions "
                 "WHERE source_id = ? AND (? IS NULL OR revision = ?) "
@@ -117,7 +129,7 @@ class SourceCatalog:
         return self._decode(row)
 
     def list(self) -> tuple[SourceRevision, ...]:
-        with sqlite3.connect(self.path) as connection:
+        with self._connection() as connection:
             ids = connection.execute(
                 "SELECT DISTINCT source_id FROM source_revisions ORDER BY source_id"
             ).fetchall()

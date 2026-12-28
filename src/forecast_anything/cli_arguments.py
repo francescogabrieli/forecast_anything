@@ -113,15 +113,17 @@ def build_parser(timestral_models: Collection[str]) -> argparse.ArgumentParser:
         action="store_true",
         help="Load the prepared default model in the worker at startup",
     )
+    # Set by the Windows login task: log to the workspace and restart on failure.
+    up.add_argument("--service", action="store_true", help=argparse.SUPPRESS)
     setup = commands.add_parser(
         "setup",
-        help="Set up a login service (macOS LaunchAgent or systemd user unit) and register its MCP server with an assistant",
+        help="Set up a login service (macOS LaunchAgent, systemd user unit or Windows scheduled task) and register its MCP server with an assistant",
     )
     setup.add_argument(
         "--workspace",
         type=Path,
         default=None,
-        help="Workspace folder (default: ~/Library/Application Support/Forecast Anything on macOS, ~/.local/share/forecast-anything on Linux)",
+        help="Workspace folder (default: ~/Library/Application Support/Forecast Anything on macOS, ~/.local/share/forecast-anything on Linux, %%LOCALAPPDATA%%\\Forecast Anything on Windows)",
     )
     setup.add_argument("--csv-root", type=Path)
     setup.add_argument("--port", type=int)

@@ -15,7 +15,7 @@ If the Forecast Anything tools are available, call `get_diagnostics`. When it re
 
 Otherwise run only these read-only checks:
 
-- The system: `uname -s`. Forecast Anything supports macOS and Linux. On Windows, say that it is not supported yet and stop.
+- The system: macOS, Linux or Windows. All three are supported.
 - uv: `command -v uv`.
 - git: `git --version`. uv needs it to fetch the pinned model code.
 - The Claude Code command: `command -v claude`. Setup uses it to add the server.

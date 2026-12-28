@@ -71,7 +71,9 @@ def test_installed_wheel_mcp_baseline_outside_checkout(tmp_path):
         assert not outside.is_relative_to(ROOT)
         venv = outside / "venv"
         run(["uv", "venv", str(venv), "--python", sys.executable], outside, env)
-        python = venv / "bin/python"
+        python = venv / (
+            "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
+        )
         run(
             [
                 "uv",

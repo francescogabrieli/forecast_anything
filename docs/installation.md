@@ -1,6 +1,6 @@
 # Local installation and maintenance
 
-The guided route uses a login service (a macOS user LaunchAgent, or a systemd user unit on Linux), an installed wheel, a local SQLite workspace and a stdio MCP entry in your assistant. It needs Python 3.12+, uv and, for `--client codex` or `--client claude-code`, that client's CLI on PATH. The tested machines are Apple Silicon (LaunchAgent), the Ubuntu GitHub runner (systemd lifecycle, without model weights) and a clean Ubuntu 22.04 arm64 container (systemd, with the model). The foreground route uses POSIX process supervision. The acceptance run here used macOS. See [models](models.md) and the [model guide](implementation/timestral.md) for the separate weights licences and pins.
+The guided route uses a login service (a macOS user LaunchAgent, a systemd user unit on Linux, or a Task Scheduler logon task on Windows), an installed wheel, a local SQLite workspace and a stdio MCP entry in your assistant. It needs Python 3.12+, uv and, for `--client codex` or `--client claude-code`, that client's CLI on PATH. The tested machines are Apple Silicon (LaunchAgent), the Ubuntu GitHub runner (systemd lifecycle, without model weights) and a clean Ubuntu 22.04 arm64 container (systemd, with the model). On Windows, a GitHub runner installs the wheel, runs `setup` with the model, forecasts a CSV file through the plugin command and removes the service. The acceptance run below used macOS. See [models](models.md) and the [model guide](implementation/timestral.md) for the separate weights licences and pins.
 
 ## Quick install
 
@@ -12,6 +12,16 @@ forecast-anything setup --client claude-desktop --prepare-model
 ```
 
 `--python 3.12` makes uv download that Python if your machine lacks it. Without it, uv can pick an older system Python, such as the 3.9 that comes with Apple's command line tools, and stop with "No solution found". `uv tool install` puts `forecast-anything` on your PATH in its own environment, with the MCP extra. The same install runs `forecast-anything demo` without an assistant or a workspace; it needs the pinned model prepared first (`forecast-anything model prepare`). See [Try it in one command](quickstart.md#try-it-in-one-command). The rest of this page is the reproducible route: checksums, the exact locked dependency set and a versioned environment.
+
+### Windows
+
+Install [Git for Windows](https://git-scm.com/download/win) and [uv](https://docs.astral.sh/uv/getting-started/installation/), then run the two commands above in PowerShell. If `forecast-anything` is not found, run `uv tool update-shell` and open a new terminal. Administrator rights are not needed.
+
+- The default workspace is `%LOCALAPPDATA%\Forecast Anything`. `setup` limits the access list of a workspace folder it creates, and of `config.json`, to your user and the system.
+- The service is a Task Scheduler task named `forecast-anything-<id>` that starts when you sign in. It runs without a console window and writes `runtime.stdout.log` and `runtime.stderr.log` in the workspace. It needs a signed-in desktop session, so it does not run while you are signed out.
+- A service stop ends the processes at once. Stored forecasts are not affected: an unfinished job is picked up again.
+- A CSV or Excel file is refused if its path goes through a symbolic link or a junction, or through a mapped network drive. Use the file's real path. OneDrive folders work.
+- `up` runs the workspace in the foreground on Windows too. Stop it with Ctrl+C.
 
 ### Upgrade
 
@@ -43,7 +53,7 @@ Put your CSV or Excel files in the folder you passed to `--csv-root`. The assist
 
 ## Install as a Claude Desktop extension
 
-The `.mcpb` file from each GitHub release is a Claude Desktop extension. Claude Desktop lists it under extensions, not under "Local dev". It contains no Python code and no model weights. It starts the `forecast-anything` command you install with uv, and that command connects to the background service that `setup` installs. The extension is for macOS, where the default workspace path below applies.
+The `.mcpb` file from each GitHub release is a Claude Desktop extension. Claude Desktop lists it under extensions, not under "Local dev". It contains no Python code and no model weights. It starts the `forecast-anything` command you install with uv, and that command connects to the background service that `setup` installs. The extension works on macOS and Windows.
 
 1. Install the command and the service once:
 
@@ -54,7 +64,7 @@ The `.mcpb` file from each GitHub release is a Claude Desktop extension. Claude 
 
    `--client none` writes nothing to Claude Desktop's configuration. The setup report it prints includes a generic MCP snippet.
 
-2. Open `forecast-anything-<version>.mcpb` from the release page and confirm it. The extension starts `~/.local/bin/forecast-anything`, where `uv tool install` puts the command, with the workspace `setup` creates by default, `~/Library/Application Support/Forecast Anything/config.json`. Claude Desktop does not read your shell PATH, so these paths are fixed. If you installed the command elsewhere or passed `--workspace` to `setup`, use `setup --client claude-desktop` instead of the extension.
+2. Open `forecast-anything-<version>.mcpb` from the release page and confirm it. The extension starts `~/.local/bin/forecast-anything`, where `uv tool install` puts the command, with the workspace `setup` creates by default, `~/Library/Application Support/Forecast Anything/config.json` on macOS and `%LOCALAPPDATA%\Forecast Anything\config.json` on Windows. Claude Desktop does not read your shell PATH, so these paths are fixed. If you installed the command elsewhere or passed `--workspace` to `setup`, use `setup --client claude-desktop` instead of the extension.
 
 3. If you earlier registered Forecast Anything with `setup --client claude-desktop`, remove that entry before using the extension. That command writes a `forecast-anything` entry into `claude_desktop_config.json`, and `--client none` does not. With both present, Claude Desktop runs two servers. Delete the `forecast-anything` key under `mcpServers` in that file and restart Claude Desktop. `setup` writes that file only when it is run with `--client claude-desktop`.
 
@@ -82,7 +92,7 @@ The Claude Code plugin gives Claude Code the `forecast-anything` MCP server and 
 
 3. Run `/mcp`, choose `forecast-anything` and then **Reconnect**. The server cannot start before setup, so Claude Code shows it as failed until then. A restart alone is not enough: Claude Code remembers the failed connection for about 15 minutes.
 
-The plugin's launcher starts `forecast-anything mcp --config` with the default workspace config: `~/Library/Application Support/Forecast Anything/config.json` on macOS and `~/.local/share/forecast-anything/config.json` on Linux. It runs `~/.local/bin/forecast-anything`, where uv puts the command, or the `forecast-anything` on your PATH if that file is missing.
+The plugin starts its launcher script through `git`, which provides `sh` on every system. The launcher starts `forecast-anything mcp --config` with the default workspace config: `~/Library/Application Support/Forecast Anything/config.json` on macOS, `~/.local/share/forecast-anything/config.json` on Linux and `%LOCALAPPDATA%\Forecast Anything\config.json` on Windows. It runs `~/.local/bin/forecast-anything`, where uv puts the command, or the `forecast-anything` on your PATH if that file is missing.
 
 Do not also run `setup --client claude-code`. That command registers the same server with `claude mcp add-json --scope user`, so using both creates two `forecast-anything` entries and two servers. Choose one route. To remove the user-scope entry, run `claude mcp list` to find its name, then `claude mcp remove <name> --scope user`.
 

@@ -73,7 +73,7 @@ def expand_location(location: str, roots) -> str:
         label = display(Path(root)) + "/"
         if label.startswith(".../") and location.startswith(label):
             return str(Path(root) / location[len(label) :])
-    if location.startswith("~/"):
+    if location.startswith(("~/", "~" + os.sep)):
         return str(Path.home() / location[2:])
     if not Path(location).is_absolute() and len(roots) == 1:
         return str(Path(roots[0]) / location)

@@ -43,6 +43,9 @@ class LocalWorkspace:
             launcher.chmod(0o755)
         else:
             self.executable = str(executable)
+        # Windows cannot start a script by its first line.
+        script = executable is None and sys.platform == "win32"
+        self.cli = [self.python, self.executable] if script else [self.executable]
         if source_root is None and executable is None:
             source_root = ROOT
         self.source_root = Path(source_root).resolve() if source_root else None
@@ -61,7 +64,19 @@ class LocalWorkspace:
         self.url = f"http://127.0.0.1:{self.port}"
         self.env = {
             key: os.environ[key]
-            for key in ("PATH", "HOME", "SYSTEMROOT")
+            for key in (
+                "PATH",
+                "HOME",
+                "SYSTEMROOT",
+                # Windows finds the home and temporary folders through these.
+                "USERPROFILE",
+                "APPDATA",
+                "LOCALAPPDATA",
+                "TEMP",
+                "TMP",
+                "PATHEXT",
+                "COMSPEC",
+            )
             if key in os.environ
         }
         if self.source_root is not None:

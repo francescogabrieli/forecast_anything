@@ -40,7 +40,7 @@ It works on any series with a time, a value and an availability time: a local CS
 
 ### Try it in a minute
 
-You need macOS or Linux, git and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv brings its own Python 3.12 if you do not have it.
+You need macOS, Linux or Windows, git and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv brings its own Python 3.12 if you do not have it.
 
 ```sh
 uv tool install --python 3.12 "forecast-anything[mcp]"
@@ -72,7 +72,7 @@ uv tool install --python 3.12 "forecast-anything[mcp]"
 forecast-anything setup --client claude-desktop --prepare-model
 ```
 
-Restart Claude Desktop, put a CSV or Excel file in the `sources` folder of the workspace that `setup` reports, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). On macOS and Linux, `setup` runs the workspace as a login service. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/reference.md) lists every tool, provider and operator.
+Restart Claude Desktop, put a CSV or Excel file in the `sources` folder of the workspace that `setup` reports, and ask: *"Forecast the next two weeks of this file and tell me how much to trust it."* `--client` also accepts `claude-code`, `codex`, and `none` (prints a config snippet for any other MCP client). `setup` runs the workspace as a login service on macOS and Linux, and as a logon task on Windows. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md) covers checksums, updates, removal and running without a service. The [generated reference](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/reference.md) lists every tool, provider and operator.
 
 To install on macOS as a Claude Desktop extension instead, run `forecast-anything setup --client none --prepare-model`, then open the `forecast-anything-<version>.mcpb` file from the [GitHub releases](https://github.com/francescogabrieli/forecast_anything/releases). The extension replaces the configuration-file entry that `setup --client claude-desktop` writes, which Claude Desktop labels "Local dev". If you already have that entry, remove it first so that two servers do not run. The [installation guide](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/installation.md#install-as-a-claude-desktop-extension) lists the steps.
 
@@ -121,7 +121,7 @@ The [quickstart](https://github.com/francescogabrieli/forecast_anything/blob/mai
 | Forecasting | Chronos-3 Small (default for new workspaces), Chronos-3 Mini, TimesFM 2.5, Timestral 28M and 123M: pinned, local, with point forecasts and quantiles. See [models](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/models.md). ETS, Theta, AutoARIMA and seasonal naive as comparators. | CPU only. Weights have their own license (see below). |
 | Model comparison | Ask "Which model errs least on this file?" and the comparison scores 2 to 5 ready models on the same held-out origins against the seasonal rule. It names a model only when that model was best in both held-out periods. Descriptive: it qualifies no watch and changes no default. | Needs two ready models and enough history (10 held-out origins per period). A short history gives no verdict. |
 | Evidence | Backtests over frozen past cutoffs report MAE, MAE relative to the seasonal baseline and interval coverage, plus later scoring against observed values and immutable records. | Results describe the frozen past origins they replay. The V1 holdout is reported separately, above. |
-| Setup | `setup` installs a login service on macOS (LaunchAgent) and Linux (systemd user unit). | Windows is not supported yet: [three steps to get there](https://github.com/francescogabrieli/forecast_anything/issues/141). |
+| Setup | `setup` installs a login service on macOS (LaunchAgent), Linux (systemd user unit) and Windows (Task Scheduler), without administrator rights. | Windows is tested on GitHub's runners; see [known limits](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/roadmap.md#known-limits). |
 | Experimental | Joint sample paths for sums and threshold events across a horizon. | Not calibrated; no probability-accuracy claim. |
 
 The [capability matrix](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/capabilities.md) has the precise boundaries, and the [generated reference](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/reference.md) lists every tool, provider and operator.

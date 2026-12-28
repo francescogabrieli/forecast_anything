@@ -6,7 +6,7 @@ Ask Claude Code for a forecast, see how often the same model was right on past d
 
 ## Start
 
-You need Claude Code on macOS or Linux, [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. Windows is not supported yet.
+You need Claude Code on macOS, Linux or Windows, [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
 
 1. Run `/forecast-anything:setup`. Claude checks what is missing and explains what the next two commands install.
 2. Run them in your terminal. Each can take several minutes:

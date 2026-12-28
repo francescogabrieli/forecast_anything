@@ -61,7 +61,9 @@ class Ledger(
                 raise DomainError("unsupported_schema", {"version": version})
             for name in MIGRATIONS[version:]:
                 migration = (
-                    files("forecast_anything").joinpath("migrations", name).read_text()
+                    files("forecast_anything")
+                    .joinpath("migrations", name)
+                    .read_text(encoding="utf-8")
                 )
                 connection.executescript(migration)
 

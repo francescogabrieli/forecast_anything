@@ -1,8 +1,8 @@
 import json
-import os
 
 import pytest
 
+from forecast_anything.platform_files import is_private
 from forecast_anything.workspace_config import (
     apply_workspace,
     create_workspace,
@@ -14,7 +14,7 @@ def test_workspace_is_private_and_never_overwrites(tmp_path):
     root = tmp_path / "sources"
     root.mkdir()
     path = create_workspace(tmp_path / "workspace", root, 8123)
-    assert os.stat(path).st_mode & 0o777 == 0o600
+    assert is_private(path)
     config = load_workspace(path)
     assert config["port"] == 8123
     assert config["csv_roots"] == [str(root.resolve())]

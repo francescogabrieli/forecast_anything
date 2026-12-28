@@ -75,6 +75,11 @@ def test_server_starts_the_installed_adapter_at_its_default_paths(tmp_path):
         "${HOME}/Library/Application Support/Forecast Anything/config.json",
     ]
     assert "user_config" not in manifest
+    assert manifest["compatibility"]["platforms"] == ["darwin", "win32"]
+    windows = server["mcp_config"]["platform_overrides"]["win32"]
+    assert windows["command"] == "${HOME}/.local/bin/forecast-anything.exe"
+    assert windows["args"][2] == ("${HOME}/AppData/Local/Forecast Anything/config.json")
+    assert windows["args"][3:] == server["mcp_config"]["args"][3:]
 
 
 def test_bundle_contains_no_python_package_or_weights(tmp_path):

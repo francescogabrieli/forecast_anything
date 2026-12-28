@@ -51,6 +51,7 @@ from ..contracts import (
     SourceProfile,
     SourceSpec,
 )
+from ..platform_files import open_without_links
 from ..temporal import freeze
 from .calendar_days import (
     is_daily,
@@ -216,22 +217,12 @@ def inspect_source(
 
 
 def _read_guided_csv(location: str, kind: str = "csv") -> bytes:
-    """Open each resolved path component without following replacement symlinks."""
-    fd = None
+    """Read a captured file only when no part of its path is a link."""
     try:
         path = Path(location)
-        parts = path.parts
-        if not path.is_absolute() or any(part in {".", ".."} for part in parts):
+        if not path.is_absolute() or any(part in {".", ".."} for part in path.parts):
             raise ValueError
-        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-        fd = os.open("/", directory_flags)
-        for part in parts[1:-1]:
-            next_fd = os.open(part, directory_flags, dir_fd=fd)
-            os.close(fd)
-            fd = next_fd
-        file_fd = os.open(
-            parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd
-        )
+        file_fd = open_without_links(path)
         try:
             if not stat.S_ISREG(os.fstat(file_fd).st_mode):
                 raise ValueError
@@ -248,9 +239,6 @@ def _read_guided_csv(location: str, kind: str = "csv") -> bytes:
         raise DomainError(
             "source_unavailable", {"reason": f"{kind}_read_failed"}
         ) from None
-    finally:
-        if fd is not None:
-            os.close(fd)
 
 
 def preview_csv(
