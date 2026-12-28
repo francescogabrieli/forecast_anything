@@ -123,7 +123,6 @@ def test_a_task_that_never_runs_is_reported_and_disabled(service, monkeypatch):
     task, fake = service
     task.install()
     monkeypatch.setattr(service_windows, "START_SECONDS", 0)
-    monkeypatch.setattr(fake, "release", lambda: None)
     original = fake.__call__
 
     def never_runs(command, **kwargs):

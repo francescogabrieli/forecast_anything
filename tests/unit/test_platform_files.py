@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -93,7 +94,7 @@ def test_a_lock_held_by_another_process_is_refused_until_it_dies(tmp_path):
                 return
         except DomainError:
             assert attempt < 99
-            __import__("time").sleep(0.05)
+            time.sleep(0.05)
 
 
 @windows_only
