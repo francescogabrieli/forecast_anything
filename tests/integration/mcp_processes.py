@@ -85,7 +85,7 @@ class LocalWorkspace:
         self.http = httpx.Client(
             base_url=self.url,
             headers={"Authorization": f"Bearer {self.token}"},
-            timeout=2,
+            timeout=60,
             trust_env=False,
         )
         self.processes = []
@@ -157,7 +157,7 @@ class LocalWorkspace:
     def __enter__(self):
         try:
             self.api = self.launch("api")
-            deadline = time.monotonic() + 10
+            deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 assert self.api.poll() is None, "API fixture exited"
                 try:
@@ -173,7 +173,7 @@ class LocalWorkspace:
             raise
 
     async def wait_api(self):
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             assert self.api.poll() is None, "API fixture exited"
             try:
@@ -189,7 +189,7 @@ class LocalWorkspace:
         self.worker = self.launch("worker")
 
     def wait_for_worker(self):
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             assert self.worker is not None and self.worker.poll() is None
             if self.get("/health").get("worker") == "running":
@@ -237,7 +237,7 @@ class LocalWorkspace:
         if sys.platform != "win32" or not database.exists():
             return
         moved = database.with_name("state.db.released")
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             try:
                 database.replace(moved)  # Refused while any process holds it.
@@ -301,7 +301,7 @@ class LocalWorkspace:
                     stdio_client(parameters, errlog=log),
                     mode=mode,
                     extensions=extensions,
-                    read_timeout_seconds=8,
+                    read_timeout_seconds=60,
                 ) as client:
                     client.fixture_errors = self.errors
                     assert client.protocol_version

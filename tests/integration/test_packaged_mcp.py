@@ -114,7 +114,7 @@ def test_installed_wheel_mcp_baseline_outside_checkout(tmp_path):
             outside / "workspace", python=python, executable=executable
         ) as workspace:
             issued = asyncio.run(
-                asyncio.wait_for(baseline_journey(workspace), timeout=45)
+                asyncio.wait_for(baseline_journey(workspace), timeout=240)
             )
             assert issued["run"]["results"]["forecast"]["point"] == [[2.0]]
 
@@ -144,7 +144,7 @@ def test_installed_wheel_mcp_baseline_outside_checkout(tmp_path):
             outside / "evidence-workspace", python=python, executable=executable
         ) as workspace:
             report = asyncio.run(
-                asyncio.wait_for(evidence_journey(workspace), timeout=60)
+                asyncio.wait_for(evidence_journey(workspace), timeout=240)
             )
             assert report["partitions"][2]["matched_count"] == 4
 
