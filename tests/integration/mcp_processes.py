@@ -213,6 +213,7 @@ class LocalWorkspace:
     def __exit__(self, *_):
         for process in reversed(self.processes):
             self.stop(process)
+        self.wait_until_released()
         self.http.close()
         for log in self.logs:
             log.close()
@@ -222,6 +223,22 @@ class LocalWorkspace:
             )
         assert "Traceback" not in "\n".join(self.stderr)
         assert not self.command_marker.exists()
+
+    def wait_until_released(self):
+        """On Windows the interpreter behind a venv launcher exits a moment later."""
+        database = self.root / "state.db"
+        if sys.platform != "win32" or not database.exists():
+            return
+        moved = database.with_name("state.db.released")
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                database.replace(moved)  # Refused while any process holds it.
+                break
+            except PermissionError:
+                assert time.monotonic() < deadline, "a process still holds state.db"
+                time.sleep(0.05)
+        moved.replace(database)
 
     def get(self, path):
         response = self.http.get(path)

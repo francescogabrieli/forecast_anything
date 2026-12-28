@@ -1,7 +1,7 @@
 """Offline Sheets body-framing checks through urllib and the source API."""
 
 import io
-from http.client import HTTPResponse
+from http.client import HTTPMessage, HTTPResponse
 from urllib.request import HTTPSHandler, build_opener
 
 import pytest
@@ -9,6 +9,7 @@ from api_fixtures import setup, source
 from openpyxl import Workbook
 
 from forecast_anything.connectors import google_sheets
+from forecast_anything.contracts import DomainError
 
 _ORIGIN = (
     "https://docs.google.com/spreadsheets/d/fictional-sheet/export?format=xlsx&gid=42"
@@ -121,7 +122,7 @@ def test_short_declared_export_does_not_change_catalog(tmp_path, monkeypatch, re
             "invalid_sheets_content_length",
         ),
         ([b"Content-Length: 65"], _COMPLETE, "response_too_large"),
-        ([b"Content-Length: " + b"9" * 4400], _COMPLETE, "response_too_large"),
+        ([b"Content-Length: " + b"9" * 4000], _COMPLETE, "response_too_large"),
         ([], b"x" * 65, "response_too_large"),
     ],
 )
@@ -171,3 +172,15 @@ def test_anonymous_export_preserves_complete_quantity(
     )
     assert response.status_code == 201, response.text
     assert response.json()["profile"]["sample_rows"][0]["value"] == 12
+
+
+def test_a_length_too_long_for_int_is_refused_without_parsing_it():
+    # Recent Python releases fail on such a header inside http.client, so this
+    # checks our own guard directly.
+    headers = HTTPMessage()
+    headers["Content-Length"] = "9" * 4400
+
+    with pytest.raises(DomainError) as refused:
+        google_sheets._declared_length(headers)
+
+    assert refused.value.details == {"reason": "response_too_large"}

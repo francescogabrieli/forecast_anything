@@ -75,7 +75,10 @@ def reserve_port(host: str, port: int) -> socket.socket:
         option = platform_windows.EXCLUSIVE_BIND if WINDOWS else socket.SO_REUSEADDR
         listener.setsockopt(socket.SOL_SOCKET, option, 1)
         listener.bind((host, port))
-        listener.listen()
+        # Windows cannot hand this socket to the API, so listening here would only
+        # queue connections that closing it then resets.
+        if not WINDOWS:
+            listener.listen()
     except OSError as error:
         listener.close()
         if error.errno in _PORT_TAKEN:

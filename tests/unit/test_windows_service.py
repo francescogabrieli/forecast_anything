@@ -51,7 +51,7 @@ class FakeScheduler:
 
 @pytest.fixture
 def service(monkeypatch, tmp_path):
-    config = create_workspace(tmp_path / "work & <spaces>", tmp_path, 8093)
+    config = create_workspace(tmp_path / "work & spaces é", tmp_path, 8093)
     fake = FakeScheduler(config.parent)
     monkeypatch.setattr(service_windows.sys, "platform", "win32")
     monkeypatch.setattr(service_windows, "_user_sid", lambda: "S-1-5-21-1")
@@ -73,7 +73,7 @@ def test_install_registers_a_disabled_logon_task_for_this_user(service):
     assert "<RunLevel>LeastPrivilege</RunLevel>" in fake.task
     assert "<Enabled>false</Enabled>" in fake.task
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in fake.task
-    assert "work &amp; &lt;spaces&gt;" in fake.task
+    assert "work &amp; spaces é" in fake.task
     assert "pythonw.exe</Command>" in fake.task
     record = json.loads(task.record.read_text(encoding="utf-8"))
     assert record["arguments"][-2:] == ["--verify-model", "--service"]

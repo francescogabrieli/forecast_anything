@@ -2,10 +2,9 @@
 
 import json
 import os
-import select
 import subprocess
 import sys
-import time
+import threading
 from pathlib import Path
 
 import pytest
@@ -104,21 +103,20 @@ def test_stdio_catalog_stdout_contains_only_jsonrpc_and_no_private_config():
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env={**os.environ, "FORECAST_ANYTHING_WORKSPACE_TOKEN": "SECRET-TOKEN"},
+        bufsize=0,
     )
     output = bytearray()
+    # select() cannot watch a pipe on Windows, so a timer ends a stuck read.
+    watchdog = threading.Timer(30, process.kill)
+    watchdog.start()
     try:
         process.stdin.write(
             "".join(json.dumps(message) + "\n" for message in messages).encode()
         )
         process.stdin.flush()
-        deadline = time.monotonic() + 10
         while output.count(b"\n") < 4:
-            ready, _, _ = select.select(
-                [process.stdout], [], [], max(0, deadline - time.monotonic())
-            )
-            assert ready, "MCP subprocess response timed out"
-            chunk = os.read(process.stdout.fileno(), 65536)
-            assert chunk, "MCP subprocess exited before all replies"
+            chunk = process.stdout.readline()
+            assert chunk, "MCP subprocess exited or timed out before all replies"
             output.extend(chunk)
         process.stdin.close()
         process.stdin = None
@@ -126,6 +124,7 @@ def test_stdio_catalog_stdout_contains_only_jsonrpc_and_no_private_config():
         output.extend(tail)
         assert process.returncode == 0, stderr.decode()
     finally:
+        watchdog.cancel()
         if process.poll() is None:
             process.kill()
             process.communicate()
