@@ -14,6 +14,7 @@ jobs:
   checks:
     name: Python ${{ matrix.python-version }} on Windows
     runs-on: windows-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -33,8 +34,10 @@ jobs:
       - name: Run tests
         # A failed check above must not hide the test results.
         if: ${{ !cancelled() }}
-        run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q
+        # Report every failure in one run, and name a test that hangs.
+        run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q --continue-on-collection-errors -o faulthandler_timeout=300
       - name: Build and verify the installed artifact outside the checkout
+        if: ${{ !cancelled() }}
         run: |
           uv build
           uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_release.py --dist dist --artifact-only

@@ -7,6 +7,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+pytest.importorskip("resource", reason="the benchmark runners need Unix")
+
 from benchmarks import pipeline_ablation
 from benchmarks.prepare import digest
 
