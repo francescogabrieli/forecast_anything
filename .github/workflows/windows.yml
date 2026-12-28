@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces the run it makes obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     name: Python ${{ matrix.python-version }} on Windows
@@ -35,7 +40,7 @@ jobs:
         # A failed check above must not hide the test results.
         if: ${{ !cancelled() }}
         # Report every failure in one run, and name a test that hangs.
-        run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q --continue-on-collection-errors --durations=15 -o faulthandler_timeout=300
+        run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q -n auto --continue-on-collection-errors --durations=15 -o faulthandler_timeout=300
       - name: Build and verify the installed artifact outside the checkout
         if: ${{ !cancelled() }}
         run: |

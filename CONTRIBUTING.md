@@ -25,7 +25,7 @@ scripts/check.sh
 
 ## Run the checks
 
-CI runs the Python checks below on Python 3.12 and 3.14. It also builds the wheel and source distribution, verifies the built artifact, and runs a dependency audit that is reported for information only. `scripts/check.sh` runs the checks in this order. Pass pytest arguments to narrow the test run, for example `scripts/check.sh -k csv`.
+CI runs the Python checks below on Python 3.12 and 3.14. It also builds the wheel and source distribution, verifies the built artifact, and runs a dependency audit that is reported for information only. `scripts/check.sh` runs the checks in this order. Pass pytest arguments to narrow the test run, for example `scripts/check.sh -k csv`. The tests run in parallel, one process per core; add `-n 0` to run them one at a time.
 
 ```sh
 uv run --locked --extra dev --extra mcp --extra statistical ruff check src tests scripts
@@ -36,7 +36,7 @@ uv run --locked --extra dev --extra mcp --extra statistical python scripts/check
 uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1 --check
 uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api --check
 uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_reference.py --check
-uv run --locked --extra dev --extra mcp --extra statistical pytest -q
+uv run --locked --extra dev --extra mcp --extra statistical pytest -q -n auto
 ```
 
 To run one test file or one test:
