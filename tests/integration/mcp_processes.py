@@ -144,10 +144,17 @@ class LocalWorkspace:
                 str(self.root),
                 str(self.port),
             ]
+        env = self.env
+        if sys.platform == "win32":
+            # A venv's python.exe only launches the real interpreter, which can
+            # outlive it: stop() would return while the database is still held.
+            # Start the real one and tell it the venv, as multiprocessing does.
+            env = {**env, "__PYVENV_LAUNCHER__": command[0]}
+            command[0] = str(Path(sys.base_prefix) / "python.exe")
         process = subprocess.Popen(
             command,
             cwd=self.root,
-            env=self.env,
+            env=env,
             stdout=log,
             stderr=log,
         )
@@ -169,7 +176,7 @@ class LocalWorkspace:
                 time.sleep(0.03)
             raise AssertionError("API fixture did not start")
         except BaseException:
-            self.__exit__(None, None, None)
+            self.__exit__(*sys.exc_info())
             raise
 
     async def wait_api(self):
@@ -217,12 +224,15 @@ class LocalWorkspace:
         self.worker.wait(timeout=4)
         self.worker = None
 
-    def __exit__(self, *_):
+    def __exit__(self, failure=None, *_):
         for process in reversed(self.processes):
             self.stop(process)
         self.wait_until_released()
         self.http.close()
         for log in self.logs:
+            if failure is not None:  # pytest shows this only for a failed test.
+                log.seek(0)
+                print(f"--- {Path(log.name).name}\n{log.read()[-4000:]}")
             log.close()
         for private in (self.token, str(self.root), self.instruction):
             assert private not in "\n".join(self.stderr + self.errors), (

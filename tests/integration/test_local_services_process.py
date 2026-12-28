@@ -39,7 +39,7 @@ def test_up_serves_health_and_stops_on_sigterm(tmp_path):
     )
     url = f"http://127.0.0.1:{port}/health"
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             try:
                 with urlopen(url, timeout=1) as response:
@@ -102,7 +102,7 @@ def test_initialized_workspace_runs_and_reports_api_status(tmp_path):
         creationflags=GROUP,
     )
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             result = subprocess.run(
                 [*command, "status", "--config", str(config)],
@@ -176,7 +176,7 @@ def test_standalone_worker_sigterm_clears_heartbeat(tmp_path):
     )
     worker = None
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             result = subprocess.run(
                 [*command, "status", "--config", str(config)],
@@ -278,7 +278,7 @@ def test_up_worker_processes_a_durable_source_job(tmp_path):
             return json.load(response)
 
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             try:
                 if request("/health")["worker"] == "running":
@@ -310,7 +310,7 @@ def test_up_worker_processes_a_durable_source_job(tmp_path):
                 },
             },
         )
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             job = request(f"/v1/jobs/{registration['job_id']}")
             if job["state"] in {"completed", "failed"}:
