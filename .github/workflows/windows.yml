@@ -31,6 +31,8 @@ jobs:
           uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1 --check
           uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api --check
       - name: Run tests
+        # A failed check above must not hide the test results.
+        if: ${{ !cancelled() }}
         run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q
       - name: Build and verify the installed artifact outside the checkout
         run: |

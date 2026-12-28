@@ -80,6 +80,8 @@ def export_contracts(output: Path) -> None:
             (output / name).write_text(
                 json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
                 encoding="utf-8",
+                # The committed files are compared byte for byte on every system.
+                newline="\n",
             )
 
 

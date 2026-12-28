@@ -38,7 +38,8 @@ class LocalWorkspace:
                 "import sys\n"
                 f"sys.path.insert(0, {str(ROOT / 'src')!r})\n"
                 "from forecast_anything.cli import main\n"
-                "raise SystemExit(main())\n"
+                "raise SystemExit(main())\n",
+                newline="\n",
             )
             launcher.chmod(0o755)
         else:

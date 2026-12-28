@@ -32,7 +32,8 @@ def _json(path: Path) -> dict:
 
 
 def _write_executable(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8")
+    # A shell script with CRLF endings does not run, on any system.
+    path.write_text(text, encoding="utf-8", newline="\n")
     path.chmod(0o755)
 
 
@@ -131,14 +132,14 @@ def test_the_configured_command_starts_the_installed_program(tmp_path):
         _server_command(),
         env=env,
         cwd=tmp_path,
-        input="request\n",
+        # Bytes: the adapter's messages must reach the program unchanged.
+        input=b"request\n",
         capture_output=True,
-        text=True,
         check=False,
     )
 
     # Standard input and output pass straight through, and nothing else is printed.
-    assert result.stdout == "mcp request", result.stderr
+    assert result.stdout == b"mcp request", result.stderr
 
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX PATH")

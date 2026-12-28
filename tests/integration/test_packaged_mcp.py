@@ -104,7 +104,11 @@ def test_installed_wheel_mcp_baseline_outside_checkout(tmp_path):
         for location in imported["paths"]:
             assert Path(location).resolve().is_relative_to(venv)
             assert not Path(location).resolve().is_relative_to(ROOT)
-        executable = venv / "bin/forecast-anything"
+        executable = venv / (
+            "Scripts/forecast-anything.exe"
+            if sys.platform == "win32"
+            else "bin/forecast-anything"
+        )
         assert executable.is_file()
         with LocalWorkspace(
             outside / "workspace", python=python, executable=executable
