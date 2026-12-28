@@ -44,11 +44,12 @@ async def call(client, name, *, error=None, **arguments):
 
 
 async def poll_job(client, job_id):
-    deadline = time.monotonic() + 12
+    # Only a stuck job waits this long; Windows runners are several times slower.
+    deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
         job = await call(client, "get_job", job_id=job_id)
         assert job["state"] not in {"failed", "cancelled"}, job
         if job["state"] == "completed":
             return job
         await asyncio.sleep(0.03)
-    raise AssertionError(f"job did not complete: {job_id}")
+    raise AssertionError(f"job did not complete: {job}")

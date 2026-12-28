@@ -9,6 +9,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+pytest.importorskip("resource", reason="the benchmark runners need Unix")
+
 from benchmarks.phase1b_data import SeriesPanel
 from benchmarks.phase7b_origins import PRIMARY_DATASETS, enumerate_origins
 from benchmarks.phase7b_panels import CHECKPOINT, _read_checkpoint

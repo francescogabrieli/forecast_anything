@@ -9,10 +9,12 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 from .contracts import DomainError
+from .platform_files import WINDOWS
 
 CLIENTS = ("codex", "claude-code", "claude-desktop", "none")
 DEFAULT_CLIENT_BINARIES = {"codex": "codex", "claude-code": "claude"}
@@ -20,7 +22,14 @@ DEFAULT_CLIENT_BINARIES = {"codex": "codex", "claude-code": "claude"}
 
 def _run(command):
     try:
-        return subprocess.run(command, capture_output=True, text=True, timeout=20)
+        return subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+        )
     except (OSError, subprocess.TimeoutExpired):
         raise DomainError("local_command_failed", {"operation": command[1]}) from None
 
@@ -28,6 +37,24 @@ def _run(command):
 def _check_name(name: str) -> None:
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
         raise DomainError("invalid_mcp_name", {})
+
+
+def _is_batch_file(binary: str) -> bool:
+    return WINDOWS and Path(binary).suffix.lower() in {".cmd", ".bat"}
+
+
+def _check_batch_arguments(command: list[str]) -> None:
+    """Refuse text that cmd.exe would expand or run instead of passing on."""
+    for argument in command[1:]:
+        # Arguments with spaces are quoted, which keeps the operators literal.
+        unsafe = '"%!' if any(c in argument for c in " \t") else '"%!&|<>^()'
+        if any(char in argument for char in unsafe):
+            raise DomainError(
+                "unsafe_client_path",
+                {
+                    "recovery": "Choose a workspace path without shell characters, or use --client none and add the printed entry yourself."
+                },
+            )
 
 
 def server_args(config_path: Path) -> list[str]:
@@ -91,7 +118,10 @@ def register_codex(codex: str, name: str, executable: Path, config_path: Path) -
     if _codex_entry(codex, name, executable, config_path) == "existing":
         return "existing"
     command = [codex, "mcp", "add", name, "--", str(executable)]
-    result = _run([*command, *server_args(config_path)])
+    command += server_args(config_path)
+    if _is_batch_file(codex):
+        _check_batch_arguments(command)
+    result = _run(command)
     if result.returncode:
         raise DomainError("codex_mcp_add_failed", {"name": name})
     return "added"
@@ -120,7 +150,8 @@ def _claude_code_entry(name: str, executable: Path, config_path: Path) -> str:
     _check_name(name)
     state = _claude_code_state()
     try:
-        servers = json.loads(state.read_text()).get("mcpServers") or {}
+        content = state.read_text(encoding="utf-8-sig")
+        servers = json.loads(content).get("mcpServers") or {}
     except FileNotFoundError:
         return "pending"
     except (OSError, ValueError, AttributeError):
@@ -142,9 +173,15 @@ def register_claude_code(
         "command": str(executable),
         "args": server_args(config_path),
     }
-    result = _run(
-        [claude, "mcp", "add-json", "--scope", "user", name, json.dumps(entry)]
-    )
+    if _is_batch_file(claude):
+        # npm installs claude.cmd, and cmd.exe mangles the quotes inside JSON.
+        command = [claude, "mcp", "add", "--scope", "user", name, "--"]
+        command += [str(executable), *server_args(config_path)]
+        _check_batch_arguments(command)
+    else:
+        command = [claude, "mcp", "add-json", "--scope", "user", name]
+        command.append(json.dumps(entry))
+    result = _run(command)
     if result.returncode:
         raise DomainError("claude_code_mcp_add_failed", {"name": name})
     return "added"
@@ -157,12 +194,25 @@ def claude_desktop_config() -> Path:
     override = os.environ.get("FORECAST_ANYTHING_CLAUDE_DESKTOP_CONFIG")
     if override:
         return Path(override)
+    if sys.platform == "win32":
+        return _windows_desktop_config()
     return Path.home() / "Library/Application Support/Claude/claude_desktop_config.json"
+
+
+def _windows_desktop_config() -> Path:
+    """The file Claude Desktop reads, which depends on how it was installed."""
+    home = Path.home()
+    local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData/Local")
+    # The packaged (MSIX) app sees a private copy of AppData.
+    for package in sorted(local.glob("Packages/Claude_*/LocalCache/Roaming/Claude")):
+        return package / "claude_desktop_config.json"
+    roaming = Path(os.environ.get("APPDATA") or home / "AppData/Roaming")
+    return roaming / "Claude" / "claude_desktop_config.json"
 
 
 def _read_desktop(path: Path) -> dict:
     try:
-        document = json.loads(path.read_text())
+        document = json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {}
     except (OSError, ValueError):
@@ -195,7 +245,7 @@ def register_claude_desktop(name: str, executable: Path, config_path: Path) -> s
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".fa-", suffix=".json")
     try:
-        with os.fdopen(handle, "w") as stream:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
             json.dump(document, stream, indent=2)
             stream.write("\n")
         os.chmod(temporary, mode)

@@ -1,5 +1,6 @@
 """systemd --user unit for Linux workspaces, with systemctl simulated."""
 
+import sys
 from pathlib import Path
 from subprocess import CompletedProcess
 
@@ -9,6 +10,8 @@ from forecast_anything.contracts import DomainError
 from forecast_anything.workspace_config import create_workspace
 
 EXECUTABLE = Path("/opt/fa/bin/forecast-anything")
+# systemd units hold POSIX paths.
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Linux only")
 
 
 class FakeSystemd:
@@ -122,6 +125,6 @@ def test_platform_factory_and_default_workspace(monkeypatch, tmp_path):
     monkeypatch.setattr(setup_local.sys, "platform", "linux")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     assert setup_local.default_workspace() == tmp_path / "data" / "forecast-anything"
-    monkeypatch.setattr(setup_local.sys, "platform", "win32")
+    monkeypatch.setattr(setup_local.sys, "platform", "freebsd14")
     with pytest.raises(DomainError, match="login_service_unsupported"):
         setup_local.user_service(tmp_path / "config.json", EXECUTABLE)

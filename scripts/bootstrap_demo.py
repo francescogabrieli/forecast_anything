@@ -7,6 +7,8 @@ import os
 import secrets
 from pathlib import Path
 
+from forecast_anything.platform_files import restrict_to_owner
+
 
 def bootstrap_demo(workspace: Path) -> Path:
     """Create and return the workspace environment file without overwriting it."""
@@ -24,6 +26,7 @@ def bootstrap_demo(workspace: Path) -> Path:
         descriptor = os.open(config, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
         return config
+    restrict_to_owner(config)  # Windows ignores the mode above.
     with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
         stream.write(content)
     return config

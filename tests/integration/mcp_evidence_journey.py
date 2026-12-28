@@ -8,12 +8,13 @@ import asyncio
 import json
 import sqlite3
 import time
+from contextlib import closing
 
 from mcp_processes import call, poll_job, source_spec, stored_part
 
 
 async def wait_file(path):
-    deadline = time.monotonic() + 12
+    deadline = time.monotonic() + 90
     while not path.exists():
         assert time.monotonic() < deadline, f"worker did not reach {path.name}"
         await asyncio.sleep(0.03)
@@ -21,7 +22,7 @@ async def wait_file(path):
 
 def stored(workspace, table, backtest_id):
     assert table in {"backtest_plans", "backtest_origins", "backtest_reports"}
-    with sqlite3.connect(workspace.root / "state.db") as db:
+    with closing(sqlite3.connect(workspace.root / "state.db")) as db:
         return [
             json.loads(row[0])
             for row in db.execute(
@@ -226,7 +227,7 @@ async def evidence_journey(workspace):
         == frozen_bytes
     )
     assert stored(workspace, "backtest_reports", identity) == [report]
-    with sqlite3.connect(workspace.root / "state.db") as db:
+    with closing(sqlite3.connect(workspace.root / "state.db")) as db:
         assert (
             db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 7
         )  # 6 origins (one failed) + configured

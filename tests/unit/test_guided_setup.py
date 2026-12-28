@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 from subprocess import CompletedProcess
 
@@ -7,6 +8,8 @@ import pytest
 from forecast_anything.contracts import DomainError
 from forecast_anything.mcp_clients import register_codex
 from forecast_anything.workspace_config import create_workspace
+
+launchd = pytest.mark.skipif(sys.platform == "win32", reason="macOS LaunchAgent")
 
 
 def test_registration_preserves_existing_entry(monkeypatch, tmp_path):
@@ -36,6 +39,7 @@ def test_registration_preserves_existing_entry(monkeypatch, tmp_path):
     assert len(calls) == 2
 
 
+@launchd
 def test_stop_waits_for_asynchronous_bootout(monkeypatch, tmp_path):
     from forecast_anything.setup_local import LaunchAgent
 
@@ -59,6 +63,7 @@ def test_stop_waits_for_asynchronous_bootout(monkeypatch, tmp_path):
     assert list(observations) == []
 
 
+@launchd
 @pytest.mark.parametrize("tamper", ["executable", "environment", "arguments"])
 def test_conflicting_plist_cannot_be_used(monkeypatch, tmp_path, tamper):
     import plistlib
@@ -82,6 +87,7 @@ def test_conflicting_plist_cannot_be_used(monkeypatch, tmp_path, tamper):
         agent._existing()
 
 
+@launchd
 def test_foreign_loaded_launchagent_is_not_disabled(monkeypatch, tmp_path):
     from forecast_anything.setup_local import LaunchAgent
 

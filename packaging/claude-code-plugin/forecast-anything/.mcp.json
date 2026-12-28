@@ -1,8 +1,13 @@
 {
   "mcpServers": {
     "forecast-anything": {
-      "command": "sh",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.sh"]
+      "command": "git",
+      "args": [
+        "-c",
+        "alias.forecast-anything=!sh",
+        "forecast-anything",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.sh"
+      ]
     }
   }
 }

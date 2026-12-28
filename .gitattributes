@@ -1,0 +1,6 @@
+# Same bytes on every checkout: Windows would otherwise rewrite line endings,
+# which changes file digests and the generated contracts.
+* text=auto eol=lf
+apps/console/public/fonts/OFL.txt -text
+examples/release-demo/observations.csv -text
+examples/retail-demo/observations.csv -text

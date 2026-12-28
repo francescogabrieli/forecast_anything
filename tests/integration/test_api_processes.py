@@ -100,7 +100,7 @@ def test_serve_and_worker_recover_killed_job_via_http(tmp_path):
         return process
 
     def wait_for(predicate):
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             try:
                 if value := predicate():

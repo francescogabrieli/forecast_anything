@@ -38,11 +38,15 @@ class LocalWorkspace:
                 "import sys\n"
                 f"sys.path.insert(0, {str(ROOT / 'src')!r})\n"
                 "from forecast_anything.cli import main\n"
-                "raise SystemExit(main())\n"
+                "raise SystemExit(main())\n",
+                newline="\n",
             )
             launcher.chmod(0o755)
         else:
             self.executable = str(executable)
+        # Windows cannot start a script by its first line.
+        script = executable is None and sys.platform == "win32"
+        self.cli = [self.python, self.executable] if script else [self.executable]
         if source_root is None and executable is None:
             source_root = ROOT
         self.source_root = Path(source_root).resolve() if source_root else None
@@ -61,7 +65,19 @@ class LocalWorkspace:
         self.url = f"http://127.0.0.1:{self.port}"
         self.env = {
             key: os.environ[key]
-            for key in ("PATH", "HOME", "SYSTEMROOT")
+            for key in (
+                "PATH",
+                "HOME",
+                "SYSTEMROOT",
+                # Windows finds the home and temporary folders through these.
+                "USERPROFILE",
+                "APPDATA",
+                "LOCALAPPDATA",
+                "TEMP",
+                "TMP",
+                "PATHEXT",
+                "COMSPEC",
+            )
             if key in os.environ
         }
         if self.source_root is not None:
@@ -69,7 +85,7 @@ class LocalWorkspace:
         self.http = httpx.Client(
             base_url=self.url,
             headers={"Authorization": f"Bearer {self.token}"},
-            timeout=2,
+            timeout=60,
             trust_env=False,
         )
         self.processes = []
@@ -81,7 +97,14 @@ class LocalWorkspace:
     def set_clock(self, value):
         temporary = self.clock.with_suffix(".tmp")
         temporary.write_text(value)
-        temporary.replace(self.clock)
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                temporary.replace(self.clock)
+                return
+            except PermissionError:  # Windows, while a process reads the clock.
+                assert time.monotonic() < deadline
+                time.sleep(0.01)
 
     def write_history(self, *, actuals=False):
         rows = "time,value,published,note\n" + "".join(
@@ -121,10 +144,17 @@ class LocalWorkspace:
                 str(self.root),
                 str(self.port),
             ]
+        env = self.env
+        if sys.platform == "win32":
+            # A venv's python.exe only launches the real interpreter, which can
+            # outlive it: stop() would return while the database is still held.
+            # Start the real one and tell it the venv, as multiprocessing does.
+            env = {**env, "__PYVENV_LAUNCHER__": command[0]}
+            command[0] = str(Path(sys.base_prefix) / "python.exe")
         process = subprocess.Popen(
             command,
             cwd=self.root,
-            env=self.env,
+            env=env,
             stdout=log,
             stderr=log,
         )
@@ -134,7 +164,7 @@ class LocalWorkspace:
     def __enter__(self):
         try:
             self.api = self.launch("api")
-            deadline = time.monotonic() + 10
+            deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 assert self.api.poll() is None, "API fixture exited"
                 try:
@@ -146,11 +176,11 @@ class LocalWorkspace:
                 time.sleep(0.03)
             raise AssertionError("API fixture did not start")
         except BaseException:
-            self.__exit__(None, None, None)
+            self.__exit__(*sys.exc_info())
             raise
 
     async def wait_api(self):
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             assert self.api.poll() is None, "API fixture exited"
             try:
@@ -166,7 +196,7 @@ class LocalWorkspace:
         self.worker = self.launch("worker")
 
     def wait_for_worker(self):
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             assert self.worker is not None and self.worker.poll() is None
             if self.get("/health").get("worker") == "running":
@@ -194,11 +224,15 @@ class LocalWorkspace:
         self.worker.wait(timeout=4)
         self.worker = None
 
-    def __exit__(self, *_):
+    def __exit__(self, failure=None, *_):
         for process in reversed(self.processes):
             self.stop(process)
+        self.wait_until_released()
         self.http.close()
         for log in self.logs:
+            if failure is not None:  # pytest shows this only for a failed test.
+                log.seek(0)
+                print(f"--- {Path(log.name).name}\n{log.read()[-4000:]}")
             log.close()
         for private in (self.token, str(self.root), self.instruction):
             assert private not in "\n".join(self.stderr + self.errors), (
@@ -206,6 +240,22 @@ class LocalWorkspace:
             )
         assert "Traceback" not in "\n".join(self.stderr)
         assert not self.command_marker.exists()
+
+    def wait_until_released(self):
+        """On Windows the interpreter behind a venv launcher exits a moment later."""
+        database = self.root / "state.db"
+        if sys.platform != "win32" or not database.exists():
+            return
+        moved = database.with_name("state.db.released")
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                database.replace(moved)  # Refused while any process holds it.
+                break
+            except PermissionError:
+                assert time.monotonic() < deadline, "a process still holds state.db"
+                time.sleep(0.05)
+        moved.replace(database)
 
     def get(self, path):
         response = self.http.get(path)
@@ -261,7 +311,7 @@ class LocalWorkspace:
                     stdio_client(parameters, errlog=log),
                     mode=mode,
                     extensions=extensions,
-                    read_timeout_seconds=8,
+                    read_timeout_seconds=60,
                 ) as client:
                     client.fixture_errors = self.errors
                     assert client.protocol_version

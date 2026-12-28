@@ -197,7 +197,7 @@ def check_release(  # noqa: C901 - predates the limit; split it when you change 
         if created.returncode:
             report["errors"].append(f"venv creation failed: {created.stderr.strip()}")
             return report
-        python = venv / "bin" / "python"
+        python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         installed = _run(
             ["uv", "pip", "install", "--python", str(python), str(wheel)],
             workspace,

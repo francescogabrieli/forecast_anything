@@ -39,4 +39,4 @@ def test_stdio_configured_forecast_selects_ensemble_provider(tmp_path):
         assert run["results"]["model"]["point"] == [[3.0]]
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(journey(workspace), timeout=30))
+        asyncio.run(asyncio.wait_for(journey(workspace), timeout=240))

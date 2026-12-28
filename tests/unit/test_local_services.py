@@ -1,6 +1,20 @@
+import signal
 import subprocess
+import sys
+
+import pytest
 
 from forecast_anything.local_services import run_services
+
+WINDOWS = sys.platform == "win32"
+
+
+@pytest.fixture(autouse=True)
+def keep_pytest_out_of_the_job_object(monkeypatch):
+    if WINDOWS:
+        from forecast_anything import platform_windows
+
+        monkeypatch.setattr(platform_windows, "contain_descendants", lambda: None)
 
 
 class Process:
@@ -18,6 +32,9 @@ class Process:
     def wait(self, timeout=None):
         return self.result
 
+    def send_signal(self, signum):
+        self.terminated = True
+
     def kill(self):
         self.killed = True
 
@@ -33,13 +50,11 @@ def test_child_failure_stops_other_service(monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, "Popen", start)
     assert run_services(tmp_path / "state.db", "127.0.0.1", 0) == 1
     assert worker.terminated
-    assert calls[0][-2] == "--socket-fd"
+    assert calls[0][-2] == ("--port" if WINDOWS else "--socket-fd")
     assert calls[1][-2:] == ["--db", str(tmp_path / "state.db")]
 
 
 def test_worker_timeout_restarts_worker_without_stopping_api(monkeypatch, tmp_path):
-    import signal
-
     api, timed_out, replacement = Process(), Process(124), Process()
     calls = []
     api_stopped_on_restart = []
@@ -90,15 +105,12 @@ def test_start_failure_cleans_up_started_child(monkeypatch, tmp_path):
 def test_interrupt_during_spawn_tracks_api_and_never_starts_worker(
     monkeypatch, tmp_path
 ):
-    import os
-    import signal
-
     api = Process()
     calls = []
 
     def start(command, **kwargs):
         calls.append(command)
-        os.kill(os.getpid(), signal.SIGTERM)
+        signal.raise_signal(signal.SIGTERM)
         return api
 
     monkeypatch.setattr(subprocess, "Popen", start)

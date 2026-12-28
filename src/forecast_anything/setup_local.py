@@ -30,6 +30,7 @@ from .model_commands import (
     prepare_with_report,
     provider_size,
 )
+from .platform_files import make_private_directory
 from .providers.configuration import configured_providers
 from .workspace_config import (
     create_workspace,
@@ -37,6 +38,8 @@ from .workspace_config import (
     move_workspace_port,
     workspace_model,
 )
+from .workspace_paths import client_lock as _client_lock
+from .workspace_paths import default_workspace as default_workspace
 
 
 def _identity(config_path: Path) -> str:
@@ -282,24 +285,21 @@ class LaunchAgent:
 
 
 def user_service(config_path: Path, executable: Path):
-    """The login service for this platform: a LaunchAgent or a systemd unit."""
+    """The login service for this platform: LaunchAgent, systemd unit or task."""
     if sys.platform == "darwin":
         return LaunchAgent(config_path, executable)
     if sys.platform.startswith("linux"):
         from .service_systemd import SystemdUserService
 
         return SystemdUserService(config_path, executable)
+    if sys.platform == "win32":
+        from .service_windows import WindowsTaskService
+
+        return WindowsTaskService(config_path, executable)
     raise DomainError(
         "login_service_unsupported",
         {"recovery": "Use init and up for a foreground workspace."},
     )
-
-
-def default_workspace() -> Path:
-    if sys.platform == "darwin":
-        return Path.home() / "Library/Application Support/Forecast Anything"
-    base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
-    return Path(base).expanduser() / "forecast-anything"
 
 
 def setup(
@@ -315,7 +315,7 @@ def setup(
     model=None,
     client="codex",
 ):
-    if sys.platform != "darwin" and not sys.platform.startswith("linux"):
+    if sys.platform not in ("darwin", "win32") and not sys.platform.startswith("linux"):
         raise DomainError(
             "login_service_unsupported",
             {"recovery": "Use init and up for a foreground workspace."},
@@ -336,12 +336,12 @@ def setup(
                     "recovery": "Install the client CLI, supply its absolute path with --client-bin, or use --client none.",
                 },
             )
-    workspace.mkdir(parents=True, exist_ok=True, mode=0o700)
+    make_private_directory(workspace)
     workspace = workspace.resolve()
     with local_lock(workspace / ".setup.lock", "setup_busy"):
         config_path = (workspace / "config.json").resolve()
-        client_lock = _client_lock(client)
-        with local_lock(client_lock, "mcp_setup_busy"):
+        registration_lock = _client_lock(client)
+        with local_lock(registration_lock, "mcp_setup_busy"):
             name = mcp_name or default_name(
                 client, binary, executable, config_path, _identity(config_path)
             )
@@ -366,7 +366,7 @@ def setup(
             port = available_port("127.0.0.1", port)
             root = csv_root or workspace / "sources"
             if csv_root is None:
-                root.mkdir(exist_ok=True, mode=0o700)
+                make_private_directory(root)
             create_workspace(
                 workspace,
                 root,
@@ -425,7 +425,7 @@ def setup(
             report["mcp"]["config"] = client_snippet(name, executable, config_path)
         if report["ready"]:
             try:
-                with local_lock(client_lock, "mcp_setup_busy"):
+                with local_lock(registration_lock, "mcp_setup_busy"):
                     report["mcp"]["registration"] = register_client(
                         client, binary, name, executable, config_path
                     )
@@ -437,13 +437,3 @@ def setup(
                     "The service is running. Check the client configuration or choose a free --mcp-name, then rerun setup."
                 )
         return report
-
-
-def _client_lock(client: str) -> Path:
-    if client == "codex":
-        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-        lock = home / ".forecast-anything-setup.lock"
-    else:
-        lock = default_workspace() / ".mcp-setup.lock"
-    lock.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    return lock

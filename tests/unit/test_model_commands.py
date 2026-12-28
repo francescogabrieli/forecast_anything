@@ -1,14 +1,13 @@
 """Model choice for workspaces: defaults, switching, refusal and preparation."""
 
 import json
-import os
-import stat
 from types import SimpleNamespace
 
 import pytest
 
 from forecast_anything import model_commands
 from forecast_anything.contracts import DomainError
+from forecast_anything.platform_files import is_private
 from forecast_anything.providers.models import NEW_WORKSPACE_MODEL
 from forecast_anything.workspace_config import (
     create_workspace,
@@ -107,7 +106,7 @@ def test_use_switches_default_and_keeps_owner_only_permissions(
     assert config["timestral_model"] == "123m"
     assert result["previous"] == "timestral"
     assert result["restart_required"] is True
-    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    assert is_private(path)
 
 
 def test_setup_refuses_to_switch_an_existing_area_silently(tmp_path, csv_root):

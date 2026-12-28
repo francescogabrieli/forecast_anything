@@ -40,4 +40,4 @@ def test_stdio_configured_forecast_selects_pipeline_provider(tmp_path):
         assert run["actual_provider"]["model"] == "pipeline"
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(journey(workspace), timeout=30))
+        asyncio.run(asyncio.wait_for(journey(workspace), timeout=240))
