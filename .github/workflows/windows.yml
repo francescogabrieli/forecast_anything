@@ -1,0 +1,130 @@
+name: Windows
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run it makes obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Python ${{ matrix.python-version }} on Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.3"
+          python-version: ${{ matrix.python-version }}
+      - name: Install locked dependencies
+        run: uv sync --locked --extra dev --extra mcp --extra statistical
+      - name: Check exported contract drift
+        run: |
+          uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py contracts/v1 --check
+          uv run --locked --extra dev --extra mcp --extra statistical python scripts/export_contracts.py apps/console/src/api --check
+      - name: Run tests
+        # A failed check above must not hide the test results.
+        if: ${{ !cancelled() }}
+        env:
+          # Temporary files go to the runner's work drive, not the slower C:.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        # Report every failure in one run, and name a test that hangs.
+        run: uv run --locked --extra dev --extra mcp --extra statistical pytest -q -n auto --continue-on-collection-errors --durations=15 -o faulthandler_timeout=300
+      - name: Build and verify the installed artifact outside the checkout
+        if: ${{ !cancelled() }}
+        run: |
+          uv build
+          uv run --locked --extra dev --extra mcp --extra statistical python scripts/check_release.py --dist dist --artifact-only
+
+  install:
+    name: Set up and forecast as a user would
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.3"
+          python-version: "3.12"
+      - name: Measure what a database commit costs on each drive
+        run: |
+          @'
+          import sqlite3, sys, tempfile, time
+          from pathlib import Path
+          for root in sys.argv[1:]:
+              for mode in ("delete", "truncate", "wal"):
+                  with tempfile.TemporaryDirectory(dir=root) as folder:
+                      db = sqlite3.connect(Path(folder) / "x.db", isolation_level=None)
+                      db.execute(f"PRAGMA journal_mode={mode}")
+                      db.execute("PRAGMA synchronous=FULL")
+                      db.execute("CREATE TABLE t (v TEXT)")
+                      start = time.perf_counter()
+                      for _ in range(100):
+                          db.execute("INSERT INTO t VALUES ('x')")
+                      cost = (time.perf_counter() - start) * 10
+                      db.close()
+                  print(f"{root[:2]} {mode:8} {cost:7.1f} ms per commit")
+          '@ | uv run --no-project python - "$env:TEMP" "$env:RUNNER_TEMP"
+      - name: Install the built wheel as a uv tool
+        run: |
+          uv build --out-dir "$env:RUNNER_TEMP\dist"
+          if ($LASTEXITCODE) { exit 1 }
+          $wheel = (Get-ChildItem "$env:RUNNER_TEMP\dist\*.whl").FullName
+          uv tool install --python 3.12 "$wheel[mcp]"
+          if ($LASTEXITCODE) { exit 1 }
+          "$env:USERPROFILE\.local\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Set up the workspace, the model and the logon task
+        run: |
+          forecast-anything setup --client none --prepare-model | Tee-Object setup.json
+          if ($LASTEXITCODE) { exit 1 }
+          $report = Get-Content setup.json -Raw | ConvertFrom-Json
+          if (-not ($report.ready -and $report.service.loaded)) { throw "setup is not ready" }
+      - name: Only this user can read the workspace token
+        run: icacls "$env:LOCALAPPDATA\Forecast Anything\config.json"
+      - name: Forecast a CSV through the plugin command
+        run: |
+          & "$(uv tool dir)\forecast-anything\Scripts\python.exe" scripts/check_plugin_mcp.py
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Run the demo
+        run: forecast-anything demo
+      - name: Stop, start, restart and remove the service
+        run: |
+          $config = "$env:LOCALAPPDATA\Forecast Anything\config.json"
+          function Service($action) {
+            $report = forecast-anything service $action --config $config | ConvertFrom-Json
+            Write-Host "$action -> $($report.service | ConvertTo-Json -Compress) ready=$($report.ready)"
+            return $report
+          }
+          function Expect($condition, $message) { if (-not $condition) { throw $message } }
+          $task = (Service status).service.label
+          Expect (-not (Service stop).service.loaded) "still running after stop"
+          Expect (-not (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)) "port still in use"
+          Expect (Service start).service.loaded "did not start"
+          Expect (Service restart).service.loaded "did not restart"
+          Expect (-not (Service remove).service.installed) "still installed"
+          schtasks /Query /TN $task
+          Expect ($LASTEXITCODE -ne 0) "the task was left behind"
+          exit 0
+      - name: Show the service logs
+        if: failure()
+        run: |
+          Get-ChildItem "$env:LOCALAPPDATA\Forecast Anything" -ErrorAction SilentlyContinue
+          Get-Content "$env:LOCALAPPDATA\Forecast Anything\runtime.*.log" -Tail 80 -ErrorAction SilentlyContinue
+          schtasks /Query /V /FO LIST | Select-String -Context 0,30 "forecast-anything"

@@ -7,7 +7,6 @@ local weight execution; downstream license applicability remains separate.
 import json
 import os
 import platform
-import resource
 import time
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import distribution
@@ -20,6 +19,7 @@ from forecast_anything.contracts import ForecastRequest, Observation, Snapshot
 from forecast_anything.providers.timestral import TimestralProvider
 
 ROOT = Path(__file__).resolve().parents[2]
+resource = pytest.importorskip("resource", reason="peak memory needs Unix")
 
 
 @pytest.mark.skipif(

@@ -1,6 +1,8 @@
 from pathlib import Path
 from runpy import run_path
 
+from forecast_anything.platform_files import is_private
+
 bootstrap_demo = run_path("scripts/bootstrap_demo.py")["bootstrap_demo"]
 
 
@@ -23,4 +25,4 @@ def test_demo_bootstrap_has_local_credentials_and_no_external_keys(tmp_path: Pat
     assert "FORECAST_ANYTHING_CONSOLE_ORIGINS=" in content
     assert "OPENAI_API_KEY" not in content
     assert "MISTRAL_API_KEY" not in content
-    assert config.stat().st_mode & 0o777 == 0o600
+    assert is_private(config)

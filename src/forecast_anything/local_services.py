@@ -12,25 +12,46 @@ from pathlib import Path
 from uuid import uuid4
 
 from .contracts import DomainError
+from .platform_files import WINDOWS, open_lock_file, try_lock
 from .store import Ledger
 
 DEFAULT_PORT = 8000
 PORT_CANDIDATES = 20
+if WINDOWS:
+    from . import platform_windows
+
+    _PORT_TAKEN = {errno.EADDRINUSE} | platform_windows.PORT_TAKEN
+    _STOP_SIGNALS: tuple[int, ...] = (
+        signal.SIGTERM,
+        signal.SIGINT,
+        platform_windows.BREAK_SIGNAL,
+    )
+else:
+    _PORT_TAKEN = {errno.EADDRINUSE}
+    _STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT)
+
+
+def _spawn(command, env, output, **options):
+    if output is not None:
+        options["stdout"], options["stderr"] = output
+    if WINDOWS:
+        options["creationflags"] = platform_windows.NEW_PROCESS_GROUP
+    return subprocess.Popen(command, env=env, **options)
+
+
+def _request_stop(child) -> None:
+    if WINDOWS:
+        platform_windows.request_stop(child)
+    else:
+        child.terminate()
 
 
 @contextmanager
 def local_lock(path: Path, busy_code: str):
     """A stable inode allows the OS to release ownership even on process death."""
-    try:
-        import fcntl
-    except ImportError:
-        raise DomainError("local_process_lock_unsupported", {}) from None
-    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(fd, "rb") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise DomainError(busy_code, {}) from None
+    with os.fdopen(open_lock_file(path), "rb") as lock:
+        if not try_lock(lock.fileno()):
+            raise DomainError(busy_code, {})
         yield
 
 
@@ -50,12 +71,17 @@ def reserve_port(host: str, port: int) -> socket.socket:
         )
     listener = socket.socket()
     try:
-        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # SO_REUSEADDR on Windows would let another process take over the port.
+        option = platform_windows.EXCLUSIVE_BIND if WINDOWS else socket.SO_REUSEADDR
+        listener.setsockopt(socket.SOL_SOCKET, option, 1)
         listener.bind((host, port))
-        listener.listen()
+        # Windows cannot hand this socket to the API, so listening here would only
+        # queue connections that closing it then resets.
+        if not WINDOWS:
+            listener.listen()
     except OSError as error:
         listener.close()
-        if error.errno == errno.EADDRINUSE:
+        if error.errno in _PORT_TAKEN:
             raise DomainError(
                 "port_in_use",
                 {
@@ -86,9 +112,17 @@ def available_port(host: str, port: int | None) -> int:
     )
 
 
-def run_services(db: Path, host: str, port: int, *, verify_model: bool = False) -> int:
-    if os.name != "posix":
-        raise DomainError("local_supervisor_unsupported", {})
+def run_services(
+    db: Path,
+    host: str,
+    port: int,
+    *,
+    verify_model: bool = False,
+    output: tuple | None = None,
+) -> int:
+    """Run the API and worker until a stop signal or a child's failure."""
+    if WINDOWS:
+        platform_windows.contain_descendants()
     children = []
     stopped = False
 
@@ -97,8 +131,7 @@ def run_services(db: Path, host: str, port: int, *, verify_model: bool = False) 
         stopped = True
 
     previous = {
-        signum: signal.signal(signum, stop_on_signal)
-        for signum in (signal.SIGTERM, signal.SIGINT)
+        signum: signal.signal(signum, stop_on_signal) for signum in _STOP_SIGNALS
     }
     try:
         base = [sys.executable, "-m", "forecast_anything.cli"]
@@ -106,25 +139,31 @@ def run_services(db: Path, host: str, port: int, *, verify_model: bool = False) 
             **os.environ,
             "FORECAST_ANYTHING_SUPERVISOR_ID": uuid4().hex,
             "FORECAST_ANYTHING_SUPERVISOR_PID": str(os.getpid()),
+            "PYTHONUTF8": "1",
         }
+        serve = [*base, "serve", "--db", str(db)]
         with reserve_port(host, port) as listener:
             with worker_lock(db):
                 Ledger(db)
             if stopped:
                 return 0
-            fd = listener.fileno()
-            api = subprocess.Popen(
-                [*base, "serve", "--db", str(db), "--socket-fd", str(fd)],
-                pass_fds=(fd,),
-                env=env,
-            )
+            if not WINDOWS:
+                fd = listener.fileno()
+                api = _spawn(
+                    [*serve, "--socket-fd", str(fd)], env, output, pass_fds=(fd,)
+                )
+                children.append(api)
+        if WINDOWS:
+            # Windows cannot hand a descriptor to a child, so the API binds the
+            # port itself, exclusively, once this check has released it.
+            api = _spawn([*serve, "--host", host, "--port", str(port)], env, output)
             children.append(api)
         worker = [*base, "worker", "--db", str(db)]
         if verify_model:
             worker.append("--verify-model")
         if stopped:
             return 0
-        worker_process = subprocess.Popen(worker, env=env)
+        worker_process = _spawn(worker, env, output)
         children.append(worker_process)
         while not stopped:
             api_code = api.poll()
@@ -149,7 +188,7 @@ def run_services(db: Path, host: str, port: int, *, verify_model: bool = False) 
                 time.sleep(1)
                 if stopped:
                     break
-                worker_process = subprocess.Popen(worker, env=env)
+                worker_process = _spawn(worker, env, output)
                 children.append(worker_process)
             time.sleep(0.2)
         return 0
@@ -162,7 +201,7 @@ def run_services(db: Path, host: str, port: int, *, verify_model: bool = False) 
             for child in children:
                 if child.poll() is None:
                     with suppress(ProcessLookupError):
-                        child.terminate()
+                        _request_stop(child)
             for child in children:
                 try:
                     child.wait(timeout=5)

@@ -11,6 +11,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+pytest.importorskip("resource", reason="the benchmark runners need Unix")
+
 from benchmarks.prepare import prepare_suite
 from benchmarks.run import run_suite
 

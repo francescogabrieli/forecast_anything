@@ -27,7 +27,8 @@
   ],
   "compatibility": {
     "platforms": [
-      "darwin"
+      "darwin",
+      "win32"
     ]
   },
   "server": {
@@ -41,7 +42,19 @@
         "${HOME}/Library/Application Support/Forecast Anything/config.json",
         "--profile",
         "essential"
-      ]
+      ],
+      "platform_overrides": {
+        "win32": {
+          "command": "${HOME}/.local/bin/forecast-anything.exe",
+          "args": [
+            "mcp",
+            "--config",
+            "${HOME}/AppData/Local/Forecast Anything/config.json",
+            "--profile",
+            "essential"
+          ]
+        }
+      }
     }
   },
   "tools": []

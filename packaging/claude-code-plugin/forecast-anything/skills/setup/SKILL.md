@@ -11,11 +11,11 @@ The plugin holds no program and no model. It starts the `forecast-anything` comm
 
 Run only these read-only checks:
 
-- The system: `uname -s`. Forecast Anything supports macOS and Linux. On Windows, say that it is not supported yet and stop.
-- uv: `command -v uv`.
-- git: `git --version`. uv needs it to fetch the pinned model code.
-- The command: `ls ~/.local/bin/forecast-anything`.
-- The workspace: `ls "$HOME/Library/Application Support/Forecast Anything/config.json"` on macOS, or `ls "${XDG_DATA_HOME:-$HOME/.local/share}/forecast-anything/config.json"` on Linux.
+- The system: macOS, Linux or Windows. All three are supported.
+- uv: `uv --version`.
+- git: `git --version`. The plugin starts its server through it.
+- The command: `ls ~/.local/bin/forecast-anything` (`forecast-anything.exe` on Windows).
+- The workspace: `ls "$HOME/Library/Application Support/Forecast Anything/config.json"` on macOS, `ls "${XDG_DATA_HOME:-$HOME/.local/share}/forecast-anything/config.json"` on Linux, or `ls "$LOCALAPPDATA/Forecast Anything/config.json"` on Windows (in PowerShell, `$env:LOCALAPPDATA`).
 
 If the command and the workspace are both there, do not install again. Run `forecast-anything doctor --config <that config path>`, report what it says, and follow its recovery steps.
 
@@ -25,10 +25,10 @@ If uv or git is missing, do not install it yourself. Point the user to https://d
 
 Tell the user all of this, then wait for a clear yes:
 
-- It installs the `forecast-anything` package from PyPI in its own environment, with PyTorch. That takes about 700 MB on macOS and 900 MB on Linux.
+- It installs the `forecast-anything` package from PyPI in its own environment, with PyTorch. That takes about 700 MB on macOS, 900 MB on Linux and 1 GB on Windows.
 - It downloads the Chronos-3 Small weights from Hugging Face (about 0.3 GB, Apache-2.0) and the pinned model code from PyPI, both at pinned revisions.
 - The Chronos-3 Small weights are Apache-2.0. If you choose Timestral, its weights are Modified MIT: a company with more than USD 20 million in global consolidated monthly revenue needs a separate license from Mistral. The text is at https://huggingface.co/mistralai/Timestral-28M/blob/main/LICENSE.
-- It adds a background service that starts at login and listens only on this machine, at 127.0.0.1, on port 8000 or the next free one.
+- It adds a background service (on Windows, a scheduled task) that starts at login and listens only on this machine, at 127.0.0.1, on port 8000 or the next free one.
 - CSV files and forecasts are stored on this machine. The results that the tools return appear in this conversation, like any tool result.
 
 If the user says no, stop. Nothing has changed.

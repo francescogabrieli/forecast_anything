@@ -6,7 +6,7 @@ Ask Claude Code for a forecast, see how often the same model was right on past d
 
 ## Start
 
-You need Claude Code on macOS or Linux, [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. Windows is not supported yet.
+You need Claude Code on macOS, Linux or Windows, [uv](https://docs.astral.sh/uv/getting-started/installation/) and git.
 
 1. Run `/forecast-anything:setup`. Claude checks what is missing and explains what the next two commands install.
 2. Run them in your terminal. Each can take several minutes:
@@ -44,7 +44,7 @@ Chronos-3 Small's weights are Apache-2.0. Timestral's weights have a separate [M
 
 ## Data and network
 
-The plugin sends nothing. The program keeps your CSV files and forecasts on your machine. When you ask for a public series, it requests that series by name from npm, PyPI Stats or Wikimedia. The results that its tools return go into your conversation with Claude, like any other tool result. There is no telemetry, and no account or API key. The [privacy page](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/privacy.md) has the details.
+The plugin sends nothing. The program keeps your CSV files and forecasts on your machine. When you ask for a public series, it requests that series by name from npm, PyPI Stats, Packagist or Wikimedia. The results that its tools return go into your conversation with Claude, like any other tool result. There is no telemetry, and no account or API key. The [privacy page](https://github.com/francescogabrieli/forecast_anything/blob/main/docs/privacy.md) has the details.
 
 ## Remove
 

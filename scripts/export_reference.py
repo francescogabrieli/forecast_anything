@@ -180,7 +180,8 @@ def main() -> int:
     args = parser.parse_args()
     content = render()
     if args.check:
-        current = args.output.read_text() if args.output.exists() else ""
+        exists = args.output.exists()
+        current = args.output.read_text(encoding="utf-8") if exists else ""
         if current != content:
             print(
                 f"{args.output} is out of date; run scripts/export_reference.py",
@@ -188,7 +189,7 @@ def main() -> int:
             )
             return 1
         return 0
-    args.output.write_text(content)
+    args.output.write_text(content, encoding="utf-8", newline="\n")
     return 0
 
 

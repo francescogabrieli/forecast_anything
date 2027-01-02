@@ -273,7 +273,7 @@ def test_assistant_corrects_temporal_mapping_and_persists_source_grants(tmp_path
         for action, expected in (("grant", ["sales"]), ("revoke", [])):
             result = subprocess.run(
                 [
-                    workspace.executable,
+                    *workspace.cli,
                     "permissions",
                     action,
                     "sales",

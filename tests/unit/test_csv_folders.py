@@ -31,6 +31,7 @@ def home(monkeypatch, tmp_path):
     (root / ".hidden.csv").write_text("x\n")
     (root / "notes.txt").write_text("x\n")
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))  # Path.home() on Windows.
     monkeypatch.setenv("FORECAST_ANYTHING_MCP_CSV_ROOTS", json.dumps([str(root)]))
     return root
 

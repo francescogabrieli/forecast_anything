@@ -1,8 +1,10 @@
 """The Claude Code plugin matches the package version, the launcher and the MCP catalog."""
 
 import json
+import os
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -30,7 +32,8 @@ def _json(path: Path) -> dict:
 
 
 def _write_executable(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8")
+    # A shell script with CRLF endings does not run, on any system.
+    path.write_text(text, encoding="utf-8", newline="\n")
     path.chmod(0o755)
 
 
@@ -88,14 +91,61 @@ def test_marketplace_lists_the_plugin_directory_under_the_same_name():
     assert _json(PLUGIN / ".claude-plugin" / "plugin.json")["name"] == entry["name"]
 
 
+def _server_command() -> list[str]:
+    server = _json(PLUGIN / ".mcp.json")["mcpServers"]["forecast-anything"]
+    return [
+        server["command"],
+        *(a.replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN)) for a in server["args"]),
+    ]
+
+
 def test_mcp_server_is_named_forecast_anything_and_runs_the_launcher():
-    servers = _json(PLUGIN / ".mcp.json")["mcpServers"]
+    assert list(_json(PLUGIN / ".mcp.json")["mcpServers"]) == ["forecast-anything"]
+    command = _server_command()
+    assert command[:3] == ["git", "-c", "alias.forecast-anything=!sh"]
+    assert Path(command[-1]) == LAUNCHER
 
-    assert list(servers) == ["forecast-anything"]
-    [script] = servers["forecast-anything"]["args"]
-    assert script.replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN)) == str(LAUNCHER)
+
+def test_the_configured_command_starts_the_installed_program(tmp_path):
+    """Run .mcp.json as written, with the real git, on the system under test."""
+    home = tmp_path / "home"
+    for relative in (*CONFIGS.values(), "AppData/Local/Forecast Anything/config.json"):
+        (home / relative).parent.mkdir(parents=True, exist_ok=True)
+        (home / relative).write_text("{}", encoding="utf-8")
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    # Git's sh runs a script by its first line, on Windows too.
+    _write_executable(
+        fake_bin / "forecast-anything",
+        '#!/bin/sh\nread line\nprintf "%s %s" "$1" "$line"\n',
+    )
+    env = {
+        **os.environ,
+        "HOME": str(home),
+        "USERPROFILE": str(home),
+        "LOCALAPPDATA": str(home / "AppData" / "Local"),
+        "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+    }
+    env.pop("XDG_DATA_HOME", None)
+
+    result = subprocess.run(
+        _server_command(),
+        env=env,
+        cwd=tmp_path,
+        # Bytes: the adapter's messages must reach the program unchanged.
+        input=b"request\n",
+        capture_output=True,
+        check=False,
+    )
+
+    # Standard input and output pass straight through, and nothing else is printed.
+    assert result.stdout == b"mcp request", result.stderr
 
 
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX PATH")
+
+
+@posix_only
 @pytest.mark.parametrize(("uname", "config"), CONFIGS.items())
 def test_launcher_starts_the_installed_command_with_the_default_config(
     tmp_path, uname, config
@@ -110,6 +160,7 @@ def test_launcher_starts_the_installed_command_with_the_default_config(
     ]
 
 
+@posix_only
 def test_launcher_names_the_install_command_when_forecast_anything_is_missing(
     tmp_path,
 ):
@@ -120,6 +171,7 @@ def test_launcher_names_the_install_command_when_forecast_anything_is_missing(
     assert "/forecast-anything:setup" in result.stderr
 
 
+@posix_only
 @pytest.mark.parametrize("uname", CONFIGS)
 def test_launcher_names_setup_when_the_workspace_is_missing(tmp_path, uname):
     result, _, argv_file = _run_launcher(tmp_path, uname, set_up=False)

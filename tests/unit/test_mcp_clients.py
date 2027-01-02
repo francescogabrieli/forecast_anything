@@ -1,6 +1,7 @@
 """Registration of the stdio MCP entry with Claude Code and Claude Desktop."""
 
 import json
+import sys
 from pathlib import Path
 from subprocess import CompletedProcess
 
@@ -41,13 +42,13 @@ def test_desktop_adds_entry_and_preserves_other_settings(desktop):
     assert document["preferences"] == {"x": 1}
     assert document["mcpServers"]["other"] == {"command": "/o"}
     assert document["mcpServers"]["fa"] == {"command": str(EXECUTABLE), "args": ARGS}
-    assert desktop.stat().st_mode & 0o777 == 0o640
+    assert sys.platform == "win32" or desktop.stat().st_mode & 0o777 == 0o640
     assert register_claude_desktop("fa", EXECUTABLE, CONFIG) == "existing"
 
 
 def test_desktop_creates_missing_config_privately(desktop):
     assert register_claude_desktop("fa", EXECUTABLE, CONFIG) == "added"
-    assert desktop.stat().st_mode & 0o777 == 0o600
+    assert sys.platform == "win32" or desktop.stat().st_mode & 0o777 == 0o600
     assert list(desktop.parent.glob(".fa-*")) == []
 
 

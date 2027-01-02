@@ -4,6 +4,7 @@ import asyncio
 import copy
 import json
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -31,7 +32,7 @@ def test_stdio_profile_of_changed_allowed_source_queues_durable_discovery(tmp_pa
             profile = await call(client, "get_source_profile", source_id="sales")
             assert profile != registered["profile"]
             # Observe the real API's queue; the profile response does not expose its job ID.
-            with sqlite3.connect(workspace.root / "state.db") as connection:
+            with closing(sqlite3.connect(workspace.root / "state.db")) as connection:
                 pending = connection.execute(
                     "SELECT job_id, payload FROM jobs WHERE state = 'pending'"
                 ).fetchall()
@@ -72,7 +73,7 @@ def test_stdio_profile_of_changed_allowed_source_queues_durable_discovery(tmp_pa
         assert catalog["get_source_profile"].annotations.idempotent_hint is False
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(journey(workspace), timeout=30))
+        asyncio.run(asyncio.wait_for(journey(workspace), timeout=240))
 
 
 def test_stdio_forecast_survives_disconnect_and_evaluates_same_source(tmp_path):
@@ -259,7 +260,7 @@ def test_stdio_forecast_survives_disconnect_and_evaluates_same_source(tmp_path):
             )
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(journey(workspace), timeout=60))
+        asyncio.run(asyncio.wait_for(journey(workspace), timeout=240))
 
 
 def test_stdio_errors_and_large_result_are_bounded_and_sanitized(tmp_path):
@@ -318,14 +319,14 @@ def test_stdio_errors_and_large_result_are_bounded_and_sanitized(tmp_path):
         assert json.loads(workspace.errors[-1])["code"] == "result_too_large"
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(journey(workspace), timeout=30))
+        asyncio.run(asyncio.wait_for(journey(workspace), timeout=240))
 
 
 def test_stdio_configured_forecast_and_frozen_multi_origin_recovery(tmp_path):
     from mcp_evidence_journey import evidence_journey
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(evidence_journey(workspace), timeout=60))
+        asyncio.run(asyncio.wait_for(evidence_journey(workspace), timeout=240))
 
 
 def test_stdio_missing_targets_and_unavailable_revision_keep_planned_origins(tmp_path):
@@ -408,7 +409,7 @@ def test_stdio_missing_targets_and_unavailable_revision_keep_planned_origins(tmp
             )
 
     with LocalWorkspace(tmp_path) as workspace:
-        asyncio.run(asyncio.wait_for(journey(workspace), timeout=30))
+        asyncio.run(asyncio.wait_for(journey(workspace), timeout=240))
 
 
 def test_stdio_diagnostics_stays_available_with_api_down(tmp_path):

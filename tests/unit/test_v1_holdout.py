@@ -8,6 +8,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+pytest.importorskip("resource", reason="the benchmark runners need Unix")
+
 from benchmarks import v1_holdout
 from benchmarks.phase1b_data import SeriesPanel, forecast_jobs
 from benchmarks.phase1b_pipeline import _metric_rows

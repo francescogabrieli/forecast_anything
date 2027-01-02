@@ -12,4 +12,4 @@ run python scripts/check_types.py
 run python scripts/export_contracts.py contracts/v1 --check
 run python scripts/export_contracts.py apps/console/src/api --check
 run python scripts/export_reference.py --check
-run pytest -q "$@"
+run pytest -q -n auto "$@"

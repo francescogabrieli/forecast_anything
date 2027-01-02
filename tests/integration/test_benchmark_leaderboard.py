@@ -19,6 +19,7 @@ MANIFEST = Path("tests/fixtures/benchmarks/manifest.yaml")
 
 
 def test_repeated_runs_publish_stable_leaderboard_and_reference_table(tmp_path):
+    pytest.importorskip("resource", reason="the benchmark runners need Unix")
     prepared = tmp_path / "prepared"
     prepare_suite(MANIFEST, prepared)
     split_file = tmp_path / "phase0-splits.json"

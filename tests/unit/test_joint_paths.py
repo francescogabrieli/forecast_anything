@@ -215,6 +215,7 @@ def test_fixture_experiment_uses_frozen_final_origins_and_preserves_inputs(tmp_p
     import hashlib
     import json
 
+    pytest.importorskip("resource", reason="the benchmark runners need Unix")
     from benchmarks.run import run_suite
 
     manifest = Path("tests/fixtures/benchmarks/manifest.yaml")
@@ -257,6 +258,7 @@ def test_fixture_experiment_uses_frozen_final_origins_and_preserves_inputs(tmp_p
 def test_final_panel_and_provider_contamination_rejected(tmp_path):
     import json
 
+    pytest.importorskip("resource", reason="the benchmark runners need Unix")
     from benchmarks.run import run_suite
 
     source = tmp_path / "m4"
@@ -313,6 +315,7 @@ def test_final_actual_perturbation_cannot_change_event_or_sample_probabilities(
     import json
     import sqlite3
 
+    pytest.importorskip("resource", reason="the benchmark runners need Unix")
     from benchmarks.run import run_suite
 
     source = tmp_path / "m4"

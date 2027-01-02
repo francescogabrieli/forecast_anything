@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 from typing import Literal
 
+from .platform_files import O_BINARY, O_NOFOLLOW, is_link
+
 # A label, never a path: the home fallback must not echo the account name to an assistant.
 FolderLabel = Literal["Downloads", "home folder"]
 MAX_NAME_ATTEMPTS = 1000
@@ -31,9 +33,12 @@ def create_exclusive(folder: Path, stem: str, suffix: str) -> tuple[int, str]:
     The file is created with O_EXCL, so an existing file or a link is never
     followed or overwritten. Raises FileExistsError when no name is free.
     """
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | O_NOFOLLOW | O_BINARY
     for attempt in range(1, MAX_NAME_ATTEMPTS + 1):
         name = f"{stem}{suffix}" if attempt == 1 else f"{stem}-{attempt}{suffix}"
+        # Windows would follow a dangling link and create its target.
+        if is_link(folder / name):
+            continue
         try:
             return os.open(folder / name, flags, 0o600), name
         except FileExistsError:

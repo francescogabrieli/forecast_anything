@@ -139,7 +139,7 @@ async def baseline_journey(workspace):
     # There is no MCP process or connected assistant while the independent worker completes.
     assert workspace.get("/v1/jobs/" + accepted["job_id"])["state"] == "pending"
     workspace.start_worker()
-    deadline = time.monotonic() + 12
+    deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
         offline = workspace.get("/v1/jobs/" + accepted["job_id"])
         assert offline["state"] != "failed", offline

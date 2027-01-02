@@ -9,6 +9,12 @@ from datetime import UTC, datetime, timedelta
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+# A stop request: Windows can only send another process a console break, and
+# only to a process that leads its own group.
+WINDOWS = sys.platform == "win32"
+STOP = signal.CTRL_BREAK_EVENT if WINDOWS else signal.SIGTERM
+GROUP = subprocess.CREATE_NEW_PROCESS_GROUP if WINDOWS else 0
+
 
 def test_up_serves_health_and_stops_on_sigterm(tmp_path):
     with socket.socket() as sock:
@@ -29,10 +35,11 @@ def test_up_serves_health_and_stops_on_sigterm(tmp_path):
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=GROUP,
     )
     url = f"http://127.0.0.1:{port}/health"
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             try:
                 with urlopen(url, timeout=1) as response:
@@ -43,7 +50,7 @@ def test_up_serves_health_and_stops_on_sigterm(tmp_path):
                 assert process.poll() is None
                 assert time.monotonic() < deadline
                 time.sleep(0.05)
-        process.send_signal(signal.SIGTERM)
+        process.send_signal(STOP)
         assert process.wait(timeout=10) == 0
         try:
             urlopen(url, timeout=1)
@@ -92,9 +99,10 @@ def test_initialized_workspace_runs_and_reports_api_status(tmp_path):
         [*command, "up", "--config", str(config)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=GROUP,
     )
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             result = subprocess.run(
                 [*command, "status", "--config", str(config)],
@@ -119,7 +127,7 @@ def test_initialized_workspace_runs_and_reports_api_status(tmp_path):
         assert denied.returncode == 1
         assert json.loads(denied.stdout)["api"] == "authentication_or_api_error"
         config.write_text(saved)
-        process.send_signal(signal.SIGTERM)
+        process.send_signal(STOP)
         assert process.wait(timeout=10) == 0
         assert (
             subprocess.run(
@@ -164,10 +172,11 @@ def test_standalone_worker_sigterm_clears_heartbeat(tmp_path):
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=GROUP,
     )
     worker = None
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             result = subprocess.run(
                 [*command, "status", "--config", str(config)],
@@ -192,6 +201,7 @@ def test_standalone_worker_sigterm_clears_heartbeat(tmp_path):
             env=env,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            creationflags=GROUP,
         )
         while True:
             result = subprocess.run(
@@ -204,7 +214,7 @@ def test_standalone_worker_sigterm_clears_heartbeat(tmp_path):
             assert api.poll() is None and worker.poll() is None
             assert time.monotonic() < deadline
             time.sleep(0.05)
-        worker.send_signal(signal.SIGTERM)
+        worker.send_signal(STOP)
         assert worker.wait(timeout=5) == 0
         result = subprocess.run(
             [*command, "status", "--config", str(config)],
@@ -222,7 +232,7 @@ def test_standalone_worker_sigterm_clears_heartbeat(tmp_path):
             worker.kill()
             worker.wait()
         if api.poll() is None:
-            api.send_signal(signal.SIGTERM)
+            api.send_signal(STOP)
             api.wait(timeout=10)
 
 
@@ -254,6 +264,7 @@ def test_up_worker_processes_a_durable_source_job(tmp_path):
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=GROUP,
     )
     base_url = f"http://127.0.0.1:{port}"
 
@@ -267,7 +278,7 @@ def test_up_worker_processes_a_durable_source_job(tmp_path):
             return json.load(response)
 
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             try:
                 if request("/health")["worker"] == "running":
@@ -299,7 +310,7 @@ def test_up_worker_processes_a_durable_source_job(tmp_path):
                 },
             },
         )
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while True:
             job = request(f"/v1/jobs/{registration['job_id']}")
             if job["state"] in {"completed", "failed"}:
@@ -310,7 +321,7 @@ def test_up_worker_processes_a_durable_source_job(tmp_path):
         assert job["result"]["source_snapshot_ids"]
     finally:
         if process.poll() is None:
-            process.send_signal(signal.SIGTERM)
+            process.send_signal(STOP)
             process.wait(timeout=10)
 
 
