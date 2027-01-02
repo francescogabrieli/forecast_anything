@@ -2,15 +2,17 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/) from its first PyPI release.
 
-## Unreleased
+## 1.2.0 (2027-01-02)
 
-Forecast Anything now runs on Windows.
+Forecast Anything now runs on Windows, and Packagist downloads work as a public series.
 
 - `init`, `up`, `setup`, `service`, `doctor`, the MCP server, the demo and the model commands work on Windows. `setup` adds a Task Scheduler task that starts the service at sign-in, without administrator rights. The default workspace is `%LOCALAPPDATA%\Forecast Anything`.
 - The Claude Desktop extension and the Claude Code plugin support Windows. The plugin now starts its launcher through `git`; it behaves as before on macOS and Linux.
 - On Windows the API port is taken exclusively, the workspace token is limited to your user and the system, and a CSV file behind a symbolic link or junction is refused.
 - Claude Desktop, Claude Code and Codex registration read and write their configuration as UTF-8 on every system.
 - Tested on GitHub's Windows runners. The start after a real sign-in and the two assistants on a Windows desktop have not been checked by hand.
+- New public series `packagist_downloads`: daily installs of a Packagist package, such as `laravel/framework`. A day without a count reads as zero, and the endpoint is not part of Packagist's documented API. See `docs/connectors.md`. Thanks to Hug0x0.
+- A new data recipe forecasts daily CO2 at Mauna Loa, in `examples/mauna-loa-co2`. Thanks to Hug0x0.
 
 ## 1.1.0 (2026-12-21)
 
