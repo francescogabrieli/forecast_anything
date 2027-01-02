@@ -1,4 +1,4 @@
-"""Named daily series from npm, PyPI, Wikipedia and Packagist.
+"""Named daily series from npm, PyPI, Wikipedia, Packagist and crates.io.
 
 The core, not the caller, fixes each provider's host, URL, mapping and
 availability delay. A public source therefore cannot widen what the connector
@@ -30,6 +30,7 @@ from urllib.parse import quote, urlsplit
 from urllib.request import Request, build_opener
 
 from ..contracts import DomainError, PublicSourceRequest, SourceSpec
+from .crates import crates_rows, crates_target, crates_url
 from .http_json import _origin, _OriginRedirect
 from .packagist import packagist_rows, packagist_target, packagist_url
 from .public_values import count as _count
@@ -39,7 +40,15 @@ from .public_values import invalid_data as _invalid_data
 USER_AGENT = (
     "forecast-anything (+https://github.com/francescogabrieli/forecast_anything)"
 )
-_HOSTS = frozenset({"api.npmjs.org", "packagist.org", "pypistats.org", "wikimedia.org"})
+_HOSTS = frozenset(
+    {
+        "api.npmjs.org",
+        "crates.io",
+        "packagist.org",
+        "pypistats.org",
+        "wikimedia.org",
+    }
+)
 _MAX_BYTES = 5 * 1024 * 1024
 _NPM_CHUNK_DAYS = 500  # npm silently truncates ranges longer than 18 months.
 _WIKIPEDIA_LANGUAGE = r"[a-z]{2,3}(?:-[a-z]{2,10})?"
@@ -217,6 +226,10 @@ def _packagist_rows(target: str, start: date, end: date) -> list[tuple[date, int
     return packagist_rows(fetch_json(packagist_url(target, start)), target, start, end)
 
 
+def _crates_rows(target: str, start: date, end: date) -> list[tuple[date, int]]:
+    return crates_rows(fetch_json(crates_url(target)), start, end)
+
+
 @dataclass(frozen=True)
 class _Provider:
     unit: str
@@ -284,6 +297,21 @@ _PROVIDERS = {
             "cannot be told from a day with no installs. Zeros before the first "
             "counted day in the requested range are dropped.",
         ),
+    ),
+    "crates_downloads": _Provider(
+        "downloads",
+        date(2014, 11, 11),
+        crates_target,
+        _crates_rows,
+        (
+            "crates.io counts every download of every version, including automated "
+            "builds, and serves only the last 90 days, today included; each refresh "
+            "drops the oldest days.",
+            "crates.io has no row for a day without downloads. Such a day counts as "
+            "zero from the first reported day through yesterday, so an outage cannot "
+            "be told from a day with no downloads. Earlier days are absent.",
+        ),
+        default_start=False,
     ),
 }
 
