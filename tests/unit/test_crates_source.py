@@ -81,11 +81,11 @@ def test_both_lists_are_summed_and_today_is_left_out(serve):
             [other("2026-10-20", 10), other("2026-10-19", 2), other("2026-10-24", 1)],
         )
     )
-    # The 21st has no row and is missing; the 22nd is a reported zero.
+    # The 21st has no row and the 22nd is a reported zero: both are zeros.
     assert public.load_public_series(spec()) == (
         {"date": "2026-10-19", "value": 2},
         {"date": "2026-10-20", "value": 17},
-        {"date": "2026-10-21", "value": ""},
+        {"date": "2026-10-21", "value": 0},
         {"date": "2026-10-22", "value": 0},
         {"date": "2026-10-23", "value": 5},
     )
@@ -95,18 +95,36 @@ def test_start_bounds_the_history(serve):
     serve(payload([recent(1, "2026-10-20", 3)], [other("2026-10-19", 2)]))
     assert public.load_public_series(spec(start=date(2026, 10, 20))) == (
         {"date": "2026-10-20", "value": 3},
+        {"date": "2026-10-21", "value": 0},
+        {"date": "2026-10-22", "value": 0},
+        {"date": "2026-10-23", "value": 0},
     )
 
 
-def test_a_day_without_a_row_is_missing_in_the_snapshot(serve):
-    serve(payload([recent(1, "2026-10-19", 3)], [other("2026-10-21", 0)]))
+def test_a_start_after_the_first_reported_day_keeps_its_leading_zeros(serve):
+    serve(payload([recent(1, "2026-10-19", 3), recent(1, "2026-10-22", 4)], []))
+    assert public.load_public_series(spec(start=date(2026, 10, 21))) == (
+        {"date": "2026-10-21", "value": 0},
+        {"date": "2026-10-22", "value": 4},
+        {"date": "2026-10-23", "value": 0},
+    )
+
+
+def test_a_crate_first_reported_today_has_no_complete_day(serve):
+    serve(payload([recent(1, "2026-10-24", 3)], []))
+    assert public.load_public_series(spec()) == ()
+
+
+def test_a_day_without_a_row_is_a_zero_in_the_snapshot(serve):
+    serve(payload([recent(1, "2026-10-19", 3)], [other("2026-10-21", 2)]))
     snapshot = ingest_source(spec(), datetime(2026, 10, 24, tzinfo=UTC))
     assert [(o.event_time.day, o.value) for o in snapshot.observations] == [
         (19, 3),
-        (20, None),
-        (21, 0),
+        (20, 0),
+        (21, 2),
+        (22, 0),
     ]
-    assert any("missing, not zero" in item for item in snapshot.assumptions)
+    assert any("an outage cannot be told" in item for item in snapshot.assumptions)
 
 
 def test_an_unknown_crate_is_reported_as_not_found(monkeypatch):

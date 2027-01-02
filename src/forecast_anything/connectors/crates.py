@@ -22,7 +22,7 @@ def crates_url(target: str) -> str:
     return f"https://crates.io/api/v1/crates/{target}/downloads"
 
 
-def crates_rows(payload: Any, start: date, end: date) -> list[tuple[date, int | None]]:
+def crates_rows(payload: Any, start: date, end: date) -> list[tuple[date, int]]:
     """Add the recent versions' rows to the total crates.io gives for the others."""
     meta = payload.get("meta") if isinstance(payload, dict) else None
     recent = payload.get("version_downloads") if isinstance(payload, dict) else None
@@ -42,12 +42,11 @@ def crates_rows(payload: Any, start: date, end: date) -> list[tuple[date, int | 
             parts[key] = count(item.get("downloads"))
     totals: dict[date, int] = {}
     for (when, _), downloads in parts.items():
-        if start <= when <= end:
-            totals[when] = totals.get(when, 0) + downloads
+        totals[when] = totals.get(when, 0) + downloads
     if not totals:
         return []
-    # crates.io omits a day without a row; as a gap in the grid it would stop a
-    # forecast, and nothing says it was a zero, so it is a missing value.
-    first, last = min(totals), max(totals)
-    days = (first + timedelta(days=n) for n in range((last - first).days + 1))
-    return [(when, totals.get(when)) for when in days]
+    # crates.io writes a row only when it counts downloads, so a later day without
+    # one is a zero. Before the first reported day, nothing is known.
+    first = max(start, min(totals))
+    days = (first + timedelta(days=n) for n in range((end - first).days + 1))
+    return [(when, totals.get(when, 0)) for when in days]

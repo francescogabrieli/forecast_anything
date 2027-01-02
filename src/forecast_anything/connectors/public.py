@@ -226,7 +226,7 @@ def _packagist_rows(target: str, start: date, end: date) -> list[tuple[date, int
     return packagist_rows(fetch_json(packagist_url(target, start)), target, start, end)
 
 
-def _crates_rows(target: str, start: date, end: date) -> list[tuple[date, int | None]]:
+def _crates_rows(target: str, start: date, end: date) -> list[tuple[date, int]]:
     return crates_rows(fetch_json(crates_url(target)), start, end)
 
 
@@ -307,7 +307,9 @@ _PROVIDERS = {
             "crates.io counts every download of every version, including automated "
             "builds, and serves only the last 90 days, today included; each refresh "
             "drops the oldest days.",
-            "A day crates.io omits between two reported days is missing, not zero.",
+            "crates.io has no row for a day without downloads. Such a day counts as "
+            "zero from the first reported day through yesterday, so an outage cannot "
+            "be told from a day with no downloads. Earlier days are absent.",
         ),
         default_start=False,
     ),
