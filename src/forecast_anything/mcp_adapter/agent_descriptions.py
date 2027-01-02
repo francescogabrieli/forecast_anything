@@ -71,13 +71,14 @@ DESCRIPTIONS = {
         "@scope/name), pypi_downloads (a PyPI project), wikipedia_pageviews "
         "(<language>:<article title>, for example en:Christmas), unique_devices "
         "(a Wikipedia language code such as it), packagist_downloads "
-        "(a Packagist package such as laravel/framework) or crates_downloads "
-        "(a Rust crate such as serde). Returns daily "
+        "(a Packagist package such as laravel/framework), crates_downloads "
+        "(a Rust crate such as serde) or jsdelivr_requests "
+        "(CDN requests for an npm package such as jquery). Returns daily "
         "sample rows and the fixed assumptions: values are UTC day totals, usable "
         "one day after the day closes. Optional start (YYYY-MM-DD) bounds the "
         "history; npm, Wikipedia and Packagist default to two years, PyPI keeps about "
-        "180 days and crates.io 90 "
-        "days. The provider receives the package name, article or language code. "
+        "180 days, crates.io 90 days and jsDelivr one year. "
+        "The provider receives the package name, article or language code. "
         "Read-only."
     ),
     "register_public_source": (

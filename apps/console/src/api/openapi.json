@@ -3847,7 +3847,7 @@
       },
       "PublicSourceRequest": {
         "additionalProperties": false,
-        "description": "A named public daily series; the core fixes its URL, mapping and timing.\n\ntarget is an npm package (``react``, ``@scope/name``), a PyPI project, a Wikipedia\narticle (``en:Christmas``) for ``wikipedia_pageviews``, a Wikipedia language\ncode (``it``) for ``unique_devices``, a Packagist package\n(``laravel/framework``) for ``packagist_downloads``, or a Rust crate (``serde``)\nfor ``crates_downloads``. start bounds the history. When omitted, the core uses\nits documented default window.",
+        "description": "A named public daily series; the core fixes its URL, mapping and timing.\n\ntarget is an npm package (``react``, ``@scope/name``), a PyPI project, a Wikipedia\narticle (``en:Christmas``) for ``wikipedia_pageviews``, a Wikipedia language\ncode (``it``) for ``unique_devices``, a Packagist package\n(``laravel/framework``) for ``packagist_downloads``, a Rust crate (``serde``)\nfor ``crates_downloads``, or an npm package for ``jsdelivr_requests``. start\nbounds the history. When omitted, the core uses its documented default window.",
         "properties": {
           "provider": {
             "enum": [
@@ -3856,7 +3856,8 @@
               "wikipedia_pageviews",
               "unique_devices",
               "packagist_downloads",
-              "crates_downloads"
+              "crates_downloads",
+              "jsdelivr_requests"
             ],
             "title": "Provider",
             "type": "string"

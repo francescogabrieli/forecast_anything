@@ -1,4 +1,4 @@
-"""Named daily series from npm, PyPI, Wikipedia, Packagist and crates.io.
+"""Named daily series from npm, PyPI, Wikipedia, Packagist, crates.io and jsDelivr.
 
 The core, not the caller, fixes each provider's host, URL, mapping and
 availability delay. A public source therefore cannot widen what the connector
@@ -32,6 +32,7 @@ from urllib.request import Request, build_opener
 from ..contracts import DomainError, PublicSourceRequest, SourceSpec
 from .crates import crates_rows, crates_target, crates_url
 from .http_json import _origin, _OriginRedirect
+from .jsdelivr import jsdelivr_rows, jsdelivr_url
 from .packagist import packagist_rows, packagist_target, packagist_url
 from .public_values import count as _count
 from .public_values import day as _day
@@ -44,6 +45,7 @@ _HOSTS = frozenset(
     {
         "api.npmjs.org",
         "crates.io",
+        "data.jsdelivr.com",
         "packagist.org",
         "pypistats.org",
         "wikimedia.org",
@@ -93,12 +95,12 @@ def _today() -> date:
     return datetime.now(UTC).date()
 
 
-def _npm_target(target: str) -> str:
+def _npm_target(target: str, provider: str = "npm_downloads") -> str:
     name = target.strip()
     if len(name) > 214 or not re.fullmatch(
         r"(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*", name
     ):
-        raise DomainError("invalid_public_target", {"provider": "npm_downloads"})
+        raise DomainError("invalid_public_target", {"provider": provider})
     return name
 
 
@@ -230,6 +232,14 @@ def _crates_rows(target: str, start: date, end: date) -> list[tuple[date, int]]:
     return crates_rows(fetch_json(crates_url(target)), start, end)
 
 
+def _jsdelivr_target(target: str) -> str:
+    return _npm_target(target, "jsdelivr_requests")
+
+
+def _jsdelivr_rows(target: str, start: date, end: date) -> list[tuple[date, int]]:
+    return jsdelivr_rows(fetch_json(jsdelivr_url(target)), start, end)
+
+
 @dataclass(frozen=True)
 class _Provider:
     unit: str
@@ -310,6 +320,20 @@ _PROVIDERS = {
             "crates.io has no row for a day without downloads. Such a day counts as "
             "zero from the first reported day through yesterday, so an outage cannot "
             "be told from a day with no downloads. Earlier days are absent.",
+        ),
+        default_start=False,
+    ),
+    "jsdelivr_requests": _Provider(
+        "requests",
+        date(2015, 1, 1),
+        _jsdelivr_target,
+        _jsdelivr_rows,
+        (
+            "jsDelivr counts CDN requests for files of the npm package, not installs "
+            "or visitors, and covers only the last year; each refresh drops its "
+            "oldest days.",
+            "A package without one request in the whole year cannot be told from an "
+            "unknown one, so both are refused.",
         ),
         default_start=False,
     ),
