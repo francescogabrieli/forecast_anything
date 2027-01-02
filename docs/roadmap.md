@@ -7,8 +7,9 @@ This page lists what has shipped, what comes next, and the limits you should kno
 ## Shipped
 
 - **Assistant setup.** `setup` registers the server with Claude Desktop, Claude Code or Codex, and runs the workspace as a login service on macOS, Linux and Windows.
+- **Windows.** Windows 10 and 11, with setup, the login service, the extension and the plugin (1.2.0). See [known limits](#known-limits) for what has not been checked by hand.
 - **Claude Desktop extension and Claude Code plugin.** A `.mcpb` extension for macOS (0.3.4), and a Claude Code plugin that installs the server and a skill (0.3.5).
-- **Public series by name.** Forecasts and backtests for npm downloads, PyPI downloads and Wikipedia pageviews, with no file to prepare (0.3.0). See [adding a public source](adding-a-public-source.md) to add a provider.
+- **Public series by name.** Forecasts and backtests for npm downloads, PyPI downloads and Wikipedia pageviews, with no file to prepare (0.3.0), and Packagist downloads (1.2.0). See [adding a public source](adding-a-public-source.md) to add a provider.
 - **More file formats and Google Sheets.** Excel files (0.6.0), Parquet files and CSV files separated by semicolons or tabs (1.0.0), and public Google Sheets tabs (1.1.0). See the [connector guide](connectors.md).
 - **Backtests with coverage.** Backtests over frozen past cutoffs report error relative to a seasonal baseline and the share of outcomes inside the 80% interval (0.3.2).
 - **Receipts.** The MCP view shows a forecast or backtest as a receipt, which can be saved as a PNG (0.3.5, 0.3.6).

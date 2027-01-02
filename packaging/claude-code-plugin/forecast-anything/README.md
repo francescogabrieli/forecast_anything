@@ -35,7 +35,7 @@ Chronos-3 Small's weights are Apache-2.0. Timestral's weights have a separate [M
 
 ## Data and network
 
-Your CSV files and forecasts stay on your machine. When you ask for a public series, the local program requests it by name from npm, PyPI Stats or Wikimedia. The results that the tools return go into your conversation with Claude, like any other tool result. The plugin has no telemetry and needs no account or API key.
+Your CSV files and forecasts stay on your machine. When you ask for a public series, the local program requests it by name from npm, PyPI Stats, Packagist or Wikimedia. The results that the tools return go into your conversation with Claude, like any other tool result. The plugin has no telemetry and needs no account or API key.
 
 ## More
 
